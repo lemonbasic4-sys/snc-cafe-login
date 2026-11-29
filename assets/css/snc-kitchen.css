@@ -96,6 +96,12 @@ button:focus-visible {
 }
 
 .snc-kitchen-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 12px 0;
+  background: var(--snc-color-ivory);
+  border-bottom: 1px solid var(--snc-color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -179,6 +185,11 @@ button:focus-visible {
 
 .snc-ticket__head {
   min-height: 44px;
+  margin: -14px -16px 0;
+  padding: 10px 16px;
+  border-radius: calc(var(--snc-radius-lg) - 2px) calc(var(--snc-radius-lg) - 2px) 0 0;
+  background: var(--snc-color-bistre);
+  color: var(--snc-text-on-dark);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -187,15 +198,24 @@ button:focus-visible {
 
 .snc-ticket__num {
   margin: 0;
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
+.snc-ticket__reference {
+  margin: 3px 0 0;
+  color: var(--snc-text-on-dark-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .snc-ticket__meta {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--snc-text-secondary);
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--snc-text-on-dark);
 }
 
 .snc-ticket__badge {
@@ -211,11 +231,11 @@ button:focus-visible {
 
 .snc-ticket__age {
   display: block;
-  min-height: 1.4em;
-  margin-top: -6px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--snc-text-secondary);
+  margin: 0;
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.2;
+  color: var(--snc-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -323,3 +343,51 @@ button:focus-visible {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+.snc-kitchen-alerts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.snc-kitchen-alerts label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; font-weight: 650; }
+.snc-kitchen-alerts select { min-height: 34px; padding: 5px 9px; border: 1px solid var(--snc-color-border); border-radius: var(--snc-radius-md); background: var(--snc-color-surface); color: var(--snc-text-primary); font: inherit; }
+.snc-kitchen-alerts select:focus-visible { outline: 3px solid #a67a50; outline-offset: 2px; }
+.snc-kitchen-alert-hint, .snc-kitchen-alert-status { color: var(--snc-text-secondary); font-size: 12px; line-height: 1.4; }
+.snc-kitchen-alert-status { flex-basis: 100%; }
+.snc-ticket.snc-ticket--overdue { border-color: #c76b56; border-top-color: #a13928; background: #fff7f3; }
+.snc-ticket__age[data-overdue="true"] { color: #a13928; font-weight: 750; }
+
+.snc-kitchen-volume input { width: 110px; max-width: 100%; accent-color: var(--snc-color-bistre); cursor: pointer; }
+.snc-kitchen-volume output { min-width: 4ch; font-variant-numeric: tabular-nums; }
+.snc-kitchen-volume input:focus-visible { outline: 3px solid #a67a50; outline-offset: 3px; }
+.snc-kitchen-updates [hidden] { display: none; }
+:fullscreen { background: var(--snc-color-ivory); }
+
+.snc-ticket__head > div:first-child { min-width: 0; }
+.snc-ticket__head-right { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; gap: 10px; }
+.snc-ticket__received { font-size: 12px; color: var(--snc-text-on-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.snc-ticket__timing { display: grid; grid-template-rows: auto minmax(29px,auto); align-content: start; gap: 6px; padding-block: 2px; }
+.snc-ticket__timing-label { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-ticket__overdue { padding: 4px 7px; border-radius: 5px; background: #f8e1da; color: #a13928; font-size: 10px; font-weight: 750; }
+.snc-ticket__overdue[hidden] { display: none; }
+
+.snc-ticket__meta { font-size: 15px; margin-top: 4px; overflow-wrap: anywhere; }
+.snc-ticket__timers { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 6px 12px; }
+.snc-ticket__preparation { display: grid; grid-template-rows: auto minmax(29px,auto); align-content: start; gap: 6px; padding-block: 2px; }
+.snc-ticket__prep-time { font-size: 24px; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.snc-ticket__timers .snc-ticket__age { font-size: 24px; }
+.snc-ticket__prep-time--unknown { font-size: 12px; font-weight: 500; color: var(--snc-text-secondary); }
+.snc-ticket__progress { display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
+.snc-ticket__progress progress { width: 100%; height: 7px; accent-color: #2f8056; }
+.snc-ticket__item { grid-template-columns: 20px minmax(0,1fr) auto; }
+.snc-ticket__check { width: 17px; height: 17px; margin: 3px 0 0; accent-color: #2f8056; }
+.snc-ticket__item.is-prepared .snc-ticket__name { color: #2d704d; }
+.snc-ticket__item .snc-ticket__note { grid-column: 2 / -1; }
+.snc-ticket__prepared-control { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-ticket__prepared-step { flex-shrink: 0; width: 34px; height: 34px; border: 1px solid var(--snc-color-border); border-radius: 7px; background: #f8f1e9; color: var(--snc-text-primary); font: inherit; font-size: 18px; font-weight: 700; }
+.snc-ticket__prepared-step:hover:not(:disabled) { background: #efe3d3; }
+.snc-ticket__prepared-step:disabled { opacity: .45; cursor: not-allowed; }
+.snc-ticket__prepared-count { font-variant-numeric: tabular-nums; }
+.snc-ticket__item.is-prepared .snc-ticket__prepared-count { color: #2d704d; font-weight: 650; }
+.snc-ticket__progress-hint { color: var(--snc-text-secondary); font-size: 11px; line-height: 1.4; }
+.snc-ticket__check:focus-visible, .snc-ticket__prepared-step:focus-visible { outline: 3px solid #a67a50; outline-offset: 2px; }
+
+.snc-ticket__prepared-icon { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-top: 3px; border-radius: 4px; background: #2f8056; color: #fff; font-size: 13px; font-weight: 750; line-height: 1; }
+
+.snc-ticket__timer-alerts { grid-column: 1 / -1; min-height: 22px; display: flex; align-items: flex-start; }

@@ -15,10 +15,10 @@ $flash = snc_pop_flash();
   <title>Kitchen Orders | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=1.6">
+  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.4">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-kitchen.js?v=1.5" defer></script>
+  <script src="../assets/js/snc-kitchen.js?v=2.4" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-kitchen-bar">
@@ -50,8 +50,27 @@ $flash = snc_pop_flash();
       </div>
       <div class="snc-kitchen-updates">
         <span class="snc-kitchen-update-status" id="snc-kitchen-update-status" role="status">Loading queue…</span>
+        <button class="snc-kitchen-refresh" id="snc-kitchen-fullscreen" type="button" aria-pressed="false" hidden>Full screen</button>
         <button class="snc-kitchen-refresh" id="snc-kitchen-refresh" type="button">Refresh</button>
       </div>
+    </div>
+
+    <div class="snc-kitchen-alerts" aria-label="Kitchen alert controls">
+      <button type="button" class="snc-kitchen-refresh" id="snc-kitchen-sound" aria-pressed="false">Enable sound</button>
+      <label class="snc-kitchen-volume" for="snc-kitchen-volume">Volume
+        <input id="snc-kitchen-volume" type="range" min="0" max="100" step="5" value="70" aria-valuetext="70%">
+        <output id="snc-kitchen-volume-value" for="snc-kitchen-volume">70%</output>
+      </label>
+      <label for="snc-kitchen-overdue">Overdue after
+        <select id="snc-kitchen-overdue">
+          <option value="10">10 minutes</option>
+          <option value="15" selected>15 minutes</option>
+          <option value="20">20 minutes</option>
+          <option value="30">30 minutes</option>
+        </select>
+      </label>
+      <span class="snc-kitchen-alert-hint">Pending and Preparing orders only.</span>
+      <span class="snc-kitchen-alert-status" id="snc-kitchen-alert-status" role="status">Enable sound to hear new orders.</span>
     </div>
 
     <section class="snc-ticket-grid" id="snc-ticket-grid" aria-label="Active kitchen tickets">

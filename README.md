@@ -659,3 +659,51 @@ lahat ng users password and password by default
 Search beside the category filters matches menu names and categories, within the selected category. Each cart row has an optional kitchen note (up to 240 characters), applying to every unit of that menu item. Notes persist in held discount carts and paid orders, appear on kitchen tickets, order details, and receipts, and form part of checkout retry and discount approval identity. Notes describe preparation instructions; recipe stock deductions still use the configured recipe.
 
 Existing installations: apply `database/item-notes.sql` before deploying this change. Fresh installations include the column in `database/schema.sql`. Run `D:/xampp/php/php.exe tests/item-notes.php` and `D:/xampp/php/php.exe tests/discounts.php`.
+
+### Sold-out cards, general holds, and active cashier orders
+
+The cashier menu includes unavailable products with a Sold out badge and disabled ordering. Availability refreshes with recent orders every 15 seconds, and checkout always checks current availability. Menu search and category filters include sold-out cards. Availability follows the owner's menu availability setting; ingredient stock is independently enforced at checkout.
+
+**Hold Order**, below Payment, saves an unfinished cart to the database and resets the POS for the next customer. **Held Orders** lists Saved carts and Discount requests separately. General holds preserve quantities, item notes (including an open note draft), customer/table, order type, selected payment method, and an applied owner discount. Cash received is cleared on resume. Holds create no payment or kitchen order and deduct no stock. Resume checks current menu prices and availability and warns when a saved discount changed. Recipe stock is checked at payment. General holds are editable after resuming; holding again updates the existing saved cart. Clear removes the current working cart while leaving its saved hold available. Remove Hold dismisses the saved copy.
+
+Held carts belong to their cashier. Revision checks reject stale copies, save request keys make retries safe, and checkout completes a hold atomically with the paid order to prevent duplicate payment from separate tabs. A resumed general cart sent for custom discount approval is converted into the existing discount hold without leaving a second saved cart. Existing discount approval holds keep their current behavior.
+
+**Active Orders** is separate from Recent Orders and transaction history. All Active, Pending, Preparing, and Ready filters show paid kitchen orders with counts, details links, 20 orders per page, oldest first, and a 15-second refresh. Completed, voided, unpaid, and held carts are excluded.
+
+Existing installations: apply `database/held-carts.sql` after the existing discount and item-note migrations. The migration is included in the fresh schema and applied locally. Run `D:/xampp/php/php.exe tests/cashier-workflow.php`, `tests/discounts.php`, and `tests/item-notes.php`. Browser checks were omitted at the user's request.
+
+### Kitchen sound and overdue alerts
+
+Kitchen staff can select **Enable sound** to activate and preview the existing new-order chime, then **Mute sound** to silence it. New arrivals after the first successful queue load play one chime per refresh batch, independently of the selected status filter. The initial backlog, repeated refreshes, and status changes stay silent. A failed fetch preserves tickets and the arrival baseline. Playback failures show an Enable sound recovery message instead of reporting sound as active. Sound preference is saved in this browser; a newly opened tab may need Enable sound again.
+
+**Overdue after** defaults to 15 minutes and offers 10, 15, 20, or 30 minutes, saved in this browser. Pending and Preparing tickets at or beyond that age receive a red border, subtle background, and explicit OVERDUE timer label. Ready tickets are excluded. Age is elapsed time since order creation, based on the server age plus time since the last response, and refreshes locally each second. No database migration is needed.
+
+Run `node tests/kitchen-alerts.js` for code-only checks of arrival sounds, muting, playback recovery, refresh deduplication, filtering, failure retention, overdue timing, and preferences. Physical audio and visual browser checks were not performed.
+
+### Kitchen display controls
+
+Kitchen tickets prominently show the short order suffix (for example #0194), with the full transaction reference below it. Status filters and Refresh remain sticky while scrolling. Waiting timers update each second as MM:SS, expanding to HH:MM:SS for orders over an hour. The existing overdue rules still apply.
+
+Full screen in the toolbar enters browser fullscreen, changes to Exit full screen, and follows normal Escape exits. Unsupported browsers hide the button; failed requests display a retry message. The Volume slider adjusts only the kitchen chime from 0–100%, defaults to 70%, and saves the selection in this browser. Adjusting volume does not unmute alerts. At 0%, the controls explicitly indicate the chime cannot be heard.
+
+`node tests/kitchen-alerts.js` also checks timer boundaries, volume application and persistence, fullscreen controls, and fullscreen rejection recovery using simulated DOM/audio APIs. No browser or physical audio verification was performed.
+
+### Kitchen item progress and preparation timing
+
+Ticket headers put the table/customer before the order type with less vertical padding. Item checkboxes become available after Start Preparing. Checking a row prepares its whole quantity; multi-unit rows also have a Prepared quantity field for partial progress, such as 1 of 2 drinks. The progress count/bar measures units, keeps prepared names readable, and persists across refreshes and kitchen screens. Every unit must be prepared before Mark Ready is enabled, with the same rule enforced on the server. Ready tickets cannot have item progress changed.
+
+Preparation time starts on the server at Start Preparing and stops at Mark Ready, independently of total waiting time. Historical tickets without timestamps show Not recorded. Existing ready/completed rows are migrated to fully prepared; historical timestamps are not fabricated. Item updates require kitchen permissions, a paid Preparing order, valid item ownership and quantity, and an expected prior quantity to reject conflicting stale edits. Repeating an already-applied update is safe. Writes are audited and serialized with order status changes and voiding.
+
+Existing installations: apply `database/kitchen-preparation.sql`; it is applied locally. Fresh schema includes the columns. Run `D:/xampp/php/php.exe tests/kitchen-preparation.php`, `node tests/kitchen-alerts.js`, and `D:/xampp/php/php.exe tests/audit-trail.php`. No browser checks were performed.
+
+Kitchen multi-unit progress now uses minus/plus buttons with “2 / 5 prepared” and “All 5 prepared” on completion. The checkbox remains a whole-row shortcut. Counts are bounded by zero and the ordered quantity; controls are disabled outside Preparing and during saves. The ticket summary reads “Prepared: 2 / 5” with an explanation when Mark Ready is disabled.
+
+### Cashier ready-order notifications
+
+New Mark Ready transitions save one in-app notification for the active cashier who created the order, atomically with the kitchen status and audit update. It includes the short order number, table/customer when entered, and dine-in/takeout context. Notifications link to the original order, stay in the inbox until read, and update the unread badge. Previously ready orders are not backfilled.
+
+Visible pages poll notification events every 10 seconds. The first load updates the badge without replaying the backlog. Later ready events show a detailed pop-up; batches are grouped and duplicate refreshes do not repeat events. Failed requests retain the cursor, hidden pages pause polling, and returning focus refreshes. The existing toast audio behavior applies and depends on browser audio permissions. This does not send SMS, email, or browser push.
+
+Waitresses/runners can receive the handoff from the cashier or watch the shared kitchen Ready view. A separate read-only pickup screen and staff-specific delivery have not been added. Table/customer entry identifies where to serve the food.
+
+Existing installations: apply `database/order-ready-notifications.sql` after discount notifications. It is applied locally and included in the fresh schema. Checks: `D:/xampp/php/php.exe tests/kitchen-preparation.php`, `D:/xampp/php/php.exe tests/in-app-notifications.php`, `D:/xampp/php/php.exe tests/discounts.php`, `node tests/inbox-alerts.js`, and `node tests/kitchen-alerts.js`. No browser checks were performed.

@@ -34,7 +34,8 @@ if ($method === 'GET') {
 
     if ($role === 'kitchen') {
         $stmt = $pdo->query(
-            "SELECT id, order_number, order_type, table_or_note, kitchen_status, created_at,
+            "SELECT id, order_number, order_type, table_or_note, kitchen_status, created_at, preparation_started_at, preparation_ready_at,
+                    TIMESTAMPDIFF(SECOND, preparation_started_at, COALESCE(preparation_ready_at,NOW())) AS preparation_seconds,
                     TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age_seconds
              FROM orders
              WHERE payment_status = 'paid'
@@ -48,7 +49,7 @@ if ($method === 'GET') {
             $ids = array_map(static fn (array $o): int => (int) $o['id'], $orders);
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
             $itemStmt = $pdo->prepare(
-                "SELECT order_id, item_name, notes, quantity
+                "SELECT id, order_id, item_name, notes, quantity, prepared_quantity
                  FROM order_items
                  WHERE order_id IN ($placeholders)
                  ORDER BY id ASC"
@@ -57,6 +58,8 @@ if ($method === 'GET') {
             $byOrder = [];
             foreach ($itemStmt->fetchAll() as $row) {
                 $byOrder[(int) $row['order_id']][] = [
+                    'id' => (int) $row['id'],
+                    'prepared_quantity' => (int) $row['prepared_quantity'],
                     'name' => (string) $row['item_name'],
                     'notes' => (string) $row['notes'],
                     'quantity' => (int) $row['quantity'],
@@ -72,6 +75,11 @@ if ($method === 'GET') {
         snc_orders_json(200, ['ok' => true, 'orders' => $orders]);
     }
 
+    if(isset($_GET['active'])){
+        require_once __DIR__.'/../includes/active-orders.php';
+        try{snc_orders_json(200,snc_cashier_active_orders($pdo,(string)($_GET['status']??'all'),filter_input(INPUT_GET,'page',FILTER_VALIDATE_INT)?:1));}
+        catch(InvalidArgumentException $e){snc_orders_json(422,['ok'=>false,'message'=>$e->getMessage()]);}
+    }
     // Cashier or Admin summary + recent orders
     $recentStmt = $pdo->query(
         "SELECT o.id, o.order_number, o.order_type, o.table_or_note, o.total_amount,
@@ -104,6 +112,7 @@ if ($method === 'GET') {
         ],
         'orders' => $recent,
         'payment_methods' => $enabledMethods,
+        'menu_availability' => $pdo->query('SELECT id,is_available FROM menu_items')->fetchAll(),
     ]);
 }
 
@@ -130,7 +139,7 @@ if ($method === 'POST') {
     } catch (InvalidArgumentException $e) {
         snc_orders_json(422, ['ok' => false, 'message' => $e->getMessage()]);
     } catch (RuntimeException $e) {
-        if (!($e instanceof PDOException) && in_array($e->getCode(), [403, 409], true)) {
+        if (!($e instanceof PDOException) && in_array($e->getCode(), [403, 404, 409], true)) {
             snc_orders_json($e->getCode(), ['ok' => false, 'message' => $e->getMessage()]);
         }
         snc_orders_json(500, ['ok' => false, 'message' => 'Unable to confirm this order. Retry the same checkout to check its result.']);

@@ -37,51 +37,12 @@ if (!is_array($payload)) {
     snc_kitchen_json(400, ['ok' => false, 'message' => 'Invalid request payload.']);
 }
 
-$orderId = (int) ($payload['order_id'] ?? 0);
-$nextStatus = (string) ($payload['next_status'] ?? '');
-
-$allowedTransitions = [
-    'preparing' => 'pending',
-    'ready' => 'preparing',
-    'completed' => 'ready',
-];
-
-if ($orderId <= 0 || !isset($allowedTransitions[$nextStatus])) {
-    snc_kitchen_json(422, ['ok' => false, 'message' => 'Invalid order or status transition.']);
-}
-
-$expectedCurrent = $allowedTransitions[$nextStatus];
-
+require_once __DIR__.'/../includes/kitchen-preparation.php';
 try {
-    $pdo = snc_get_db();
-    $pdo->beginTransaction();
-    $q=$pdo->prepare("SELECT order_number,kitchen_status FROM orders WHERE id=? AND payment_status='paid' FOR UPDATE");$q->execute([$orderId]);$previous=$q->fetch();
-    if(!$previous||$previous['kitchen_status']!==$expectedCurrent){$pdo->rollBack();snc_kitchen_json(409,['ok'=>false,'message'=>'Order status already changed or order not found.']);}
-    $completedExpr = $nextStatus === 'completed' ? ', completed_at = NOW()' : '';
-    $stmt = $pdo->prepare(
-        "UPDATE orders
-         SET kitchen_status = :next_status{$completedExpr}
-         WHERE id = :id AND payment_status = 'paid' AND kitchen_status = :expected_current"
-    );
-    $stmt->execute([
-        ':next_status' => $nextStatus,
-        ':id' => $orderId,
-        ':expected_current' => $expectedCurrent,
-    ]);
-
-    if ($stmt->rowCount() === 0) {
-        $pdo->rollBack();snc_kitchen_json(409, ['ok' => false, 'message' => 'Order status already changed or order not found.']);
-    }
-    snc_audit_write($pdo,$user,'kitchen','status_changed','order',$orderId,$previous['order_number'],['kitchen_status'=>$expectedCurrent],['kitchen_status'=>$nextStatus]);
-    $pdo->commit();
+    snc_kitchen_json(200,snc_kitchen_prepare(snc_get_db(),$user,$payload));
+} catch (InvalidArgumentException $e) {
+    snc_kitchen_json(422,['ok'=>false,'message'=>$e->getMessage()]);
 } catch (Throwable $e) {
-    if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();
-    snc_kitchen_json(500, ['ok' => false, 'message' => 'Unable to update order status.']);
+    $code=!($e instanceof PDOException)&&in_array($e->getCode(),[403,409],true)?$e->getCode():500;
+    snc_kitchen_json($code,['ok'=>false,'message'=>$code===500?'Unable to confirm preparation. Refresh the queue before retrying.':$e->getMessage()]);
 }
-
-snc_kitchen_json(200, [
-    'ok' => true,
-    'message' => 'Order marked as ' . $nextStatus . '.',
-    'order_id' => $orderId,
-    'kitchen_status' => $nextStatus,
-]);

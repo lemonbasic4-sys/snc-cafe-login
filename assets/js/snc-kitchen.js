@@ -12,8 +12,112 @@
 
   let currentFilter = 'all';
   let latestOrders = [];
+  let preparationBusy = false;
   let requestSeq = 0;
-  let knownPendingIds = new Set();
+  let highestOrderId = 0;
+  const soundBtn = document.getElementById('snc-kitchen-sound');
+  const alertStatus = document.getElementById('snc-kitchen-alert-status');
+  const overdueSelect = document.getElementById('snc-kitchen-overdue');
+  const readPreference = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const savePreference = (key,value) => { try { localStorage.setItem(key,String(value)); } catch {} };
+  const volumeInput = document.getElementById('snc-kitchen-volume');
+  const volumeValue = document.getElementById('snc-kitchen-volume-value');
+  const savedVolume = readPreference('snc-kitchen-volume');
+  let soundVolume = savedVolume === null ? 70 : Number(savedVolume);
+  if (!Number.isFinite(soundVolume) || soundVolume < 0 || soundVolume > 100) soundVolume = 70;
+  function updateVolumeControl() {
+    if (volumeInput) { volumeInput.value = String(soundVolume); volumeInput.setAttribute('aria-valuetext',soundVolume + '%'); }
+    if (volumeValue) volumeValue.textContent = soundVolume + '%';
+    if (alertAudio) alertAudio.volume = soundVolume / 100;
+  }
+  volumeInput?.addEventListener('input',()=>{
+    const value = Number(volumeInput.value);
+    if (!Number.isFinite(value)) return;
+    soundVolume = Math.min(100,Math.max(0,value));
+    updateVolumeControl();savePreference('snc-kitchen-volume',soundVolume);
+    if (alertStatus) alertStatus.textContent = soundVolume === 0 ? 'Chime volume is 0%. Increase volume to hear alerts.' : `Chime volume: ${soundVolume}%.${soundEnabled && soundReady ? '' : ' Select Enable sound to hear alerts.'}`;
+  });
+  const fullscreenBtn = document.getElementById('snc-kitchen-fullscreen');
+  let fullscreenBusy = false;
+  function updateFullscreenControl() {
+    if (!fullscreenBtn) return;
+    const active = Boolean(document.fullscreenElement);
+    fullscreenBtn.textContent = active ? 'Exit full screen' : 'Full screen';
+    fullscreenBtn.setAttribute('aria-pressed',String(active));
+    fullscreenBtn.disabled = fullscreenBusy;
+  }
+  if (fullscreenBtn) {
+    fullscreenBtn.hidden = !document.documentElement?.requestFullscreen;
+    document.addEventListener('fullscreenchange',updateFullscreenControl);
+    fullscreenBtn.addEventListener('click',async()=>{
+      if (fullscreenBusy) return;
+      fullscreenBusy = true;updateFullscreenControl();
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        if (alertStatus) alertStatus.textContent = 'Full screen unavailable. Try the Full screen button again.';
+      } finally { fullscreenBusy = false;updateFullscreenControl(); }
+    });
+    updateFullscreenControl();
+  }
+  const limits = [10,15,20,30];
+  let overdueMinutes = Number(readPreference('snc-kitchen-overdue-minutes'));
+  if (!limits.includes(overdueMinutes)) overdueMinutes = 15;
+  if (overdueSelect) overdueSelect.value = String(overdueMinutes);
+  let soundEnabled = readPreference('snc-kitchen-sound') === 'true';
+  let soundReady = false;
+  let soundBusy = false;
+  let alertAudio = null;
+  updateVolumeControl();
+  const scriptSrc = document.currentScript?.src;
+  const alertSoundUrl = scriptSrc ? new URL('../sounds/new_notif.wav',scriptSrc).href : '../assets/sounds/new_notif.wav';
+  function updateSoundControl() {
+    if (!soundBtn) return;
+    soundBtn.textContent = soundEnabled && soundReady ? 'Mute sound' : 'Enable sound';
+    soundBtn.setAttribute('aria-pressed',String(soundEnabled && soundReady));
+    soundBtn.disabled = soundBusy;
+  }
+  async function playOrderSound() {
+    if (!soundEnabled) return false;
+    try {
+      if (!alertAudio) { alertAudio = new Audio(alertSoundUrl); alertAudio.preload = 'auto'; }
+      alertAudio.volume = soundVolume / 100;
+      alertAudio.currentTime = 0;
+      await alertAudio.play();
+      soundReady = true;
+      updateSoundControl();
+      return true;
+    } catch {
+      soundReady = false;
+      if (alertStatus) alertStatus.textContent = 'Sound unavailable. Select Enable sound to try again; check the tab and device volume.';
+      updateSoundControl();
+      return false;
+    }
+  }
+  soundBtn?.addEventListener('click',async()=>{
+    if (soundBusy) return;
+    if (soundEnabled && soundReady) {
+      soundEnabled = false;
+      if (alertAudio) { alertAudio.pause(); alertAudio.currentTime = 0; }
+      savePreference('snc-kitchen-sound',false);
+      if (alertStatus) alertStatus.textContent = 'New-order sound muted.';
+      updateSoundControl();return;
+    }
+    soundBusy = true;soundEnabled = true;updateSoundControl();
+    const played = await playOrderSound();
+    savePreference('snc-kitchen-sound',true);
+    if (played && alertStatus) alertStatus.textContent = soundVolume === 0 ? 'Sound enabled, but volume is 0%. Increase volume to hear alerts.' : `New-order sound enabled at ${soundVolume}%. A chime plays when new orders arrive.`;
+    soundBusy = false;updateSoundControl();
+  });
+  overdueSelect?.addEventListener('change',()=>{
+    const value = Number(overdueSelect.value);
+    if (!limits.includes(value)) return;
+    overdueMinutes = value;savePreference('snc-kitchen-overdue-minutes',value);updateTicketAges();
+  });
+  updateSoundControl();
+  if (alertStatus && soundEnabled) alertStatus.textContent = 'Select Enable sound to activate alerts for this tab.';
+
   let firstLoad = true;
   let ordersReceivedAt = Date.now();
   let lastUpdatedAt = 0;
@@ -32,20 +136,34 @@
   }
 
   function formatAge(seconds) {
-    const minutes = Math.floor(Math.max(0, seconds) / 60);
-    if (minutes < 1) return 'Just received';
-    if (minutes < 60) return `${minutes} min ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} hr ${minutes % 60} min ago`;
-    return `${Math.floor(hours / 24)} day ${hours % 24} hr ago`;
+    const total = Number.isFinite(seconds) ? Math.floor(Math.max(0,seconds)) : 0;
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor(total / 60) % 60;
+    const remainder = total % 60;
+    const pad = value => String(value).padStart(2,'0');
+    return hours ? `${pad(hours)}:${pad(minutes)}:${pad(remainder)}` : `${pad(minutes)}:${pad(remainder)}`;
   }
 
   function updateTicketAges() {
     const elapsed = Math.max(0, (Date.now() - ordersReceivedAt) / 1000);
     ticketGrid.querySelectorAll('.snc-ticket__age').forEach((time) => {
       const age = Number(time.dataset.ageSeconds);
-      const label = formatAge(age + elapsed);
-      time.textContent = `${time.dataset.receivedLabel} · Order age: ${label}`;
+      const seconds = age + elapsed;
+      const card = time.closest('.snc-ticket');
+      const overdue = Number.isFinite(seconds) && seconds >= overdueMinutes * 60
+        && ['pending','preparing'].includes(card.dataset.status);
+      card.classList.toggle('snc-ticket--overdue',overdue);
+      time.dataset.overdue = String(overdue);
+      const label = formatAge(seconds);
+      time.textContent = label;
+      const overdueLabel = card.querySelector('.snc-ticket__overdue');
+      if (overdueLabel) overdueLabel.hidden = !overdue;
+      time.title = overdue ? `Waiting longer than ${overdueMinutes} minutes` : `Received ${time.dateTime.replace('T',' ')}`;
+    });
+    ticketGrid.querySelectorAll('.snc-ticket__prep-time').forEach(time=>{
+      if(time.dataset.seconds === undefined)return;
+      const seconds=Number(time.dataset.seconds);
+      if(Number.isFinite(seconds))time.textContent=formatAge(seconds+(time.dataset.running==='true'?elapsed:0));
     });
   }
 
@@ -84,6 +202,7 @@
     filtered.forEach((order) => {
       const card = document.createElement('article');
       card.className = `snc-ticket snc-ticket--${order.kitchen_status}`;
+      card.dataset.status = order.kitchen_status;
 
       const head = document.createElement('div');
       head.className = 'snc-ticket__head';
@@ -91,19 +210,27 @@
       const left = document.createElement('div');
       const num = document.createElement('h2');
       num.className = 'snc-ticket__num';
-      num.textContent = order.order_number;
+      const fullReference = String(order.order_number || '');
+      const numberMatch = /^SNC-\d{8}-(\d+)$/.exec(fullReference);
+      num.textContent = numberMatch ? '#' + numberMatch[1].padStart(4, '0') : fullReference;
+      const reference = document.createElement('p');
+      reference.className = 'snc-ticket__reference';
+      reference.textContent = fullReference;
 
       const meta = document.createElement('p');
       meta.className = 'snc-ticket__meta';
       const typeLabel = order.order_type === 'takeout' ? 'Takeout' : 'Dine-In';
-      meta.textContent = order.table_or_note ? `${typeLabel} · ${order.table_or_note}` : typeLabel;
+      meta.textContent = order.table_or_note ? `${order.table_or_note} · ${typeLabel}` : (order.order_type === 'takeout' ? 'Takeout' : 'Dine-In · Table not set');
 
       left.appendChild(num);
       left.appendChild(meta);
+      if (numberMatch) left.appendChild(reference);
 
       const received = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/.exec(String(order.created_at || ''));
       const ageSeconds = Number(order.age_seconds);
       let receivedTime = null;
+      let timing = null;
+      let overdueLabel = null;
       if (received && Number.isFinite(ageSeconds) && order.age_seconds !== null) {
         const time = document.createElement('time');
         time.className = 'snc-ticket__age';
@@ -112,7 +239,19 @@
         const hour = Number(received[2]);
         time.dataset.receivedLabel = `${hour % 12 || 12}:${received[3]} ${hour >= 12 ? 'PM' : 'AM'}`;
         time.dataset.ageSeconds = String(ageSeconds);
+        time.setAttribute('aria-label','Total waiting time');
         receivedTime = time;
+        timing = document.createElement('div');
+        timing.className = 'snc-ticket__timing';
+        const timingLabel = document.createElement('p');
+        timingLabel.className = 'snc-ticket__timing-label';
+        timingLabel.textContent = 'Total waiting time';
+        overdueLabel = document.createElement('span');
+        overdueLabel.className = 'snc-ticket__overdue';
+        overdueLabel.textContent = 'OVERDUE';
+        overdueLabel.hidden = true;
+        timing.appendChild(timingLabel);
+        timing.appendChild(time);
       }
 
       const badge = document.createElement('span');
@@ -120,7 +259,18 @@
       badge.textContent = order.kitchen_status;
 
       head.appendChild(left);
-      head.appendChild(badge);
+      const headRight = document.createElement('div');
+      headRight.className = 'snc-ticket__head-right';
+      headRight.appendChild(badge);
+      if (receivedTime) {
+        const receivedLabel = document.createElement('time');
+        receivedLabel.className = 'snc-ticket__received';
+        receivedLabel.dateTime = receivedTime.dateTime;
+        receivedLabel.textContent = receivedTime.dataset.receivedLabel;
+        receivedLabel.title = 'Order received';
+        headRight.appendChild(receivedLabel);
+      }
+      head.appendChild(headRight);
 
       const itemsList = document.createElement('ul');
       itemsList.className = 'snc-ticket__items';
@@ -137,6 +287,19 @@
         if (Number(item.quantity) > 1) qtySpan.classList.add('snc-ticket__qty--multiple');
         qtySpan.textContent = `×${item.quantity}`;
 
+        const prepared = Number(item.prepared_quantity || 0);
+        const quantity = Number(item.quantity);
+        const check = document.createElement('input');check.type='checkbox';check.className='snc-ticket__check';
+        check.checked=prepared===quantity;
+        check.disabled=preparationBusy || order.kitchen_status!=='preparing' || !item.id;
+        check.setAttribute('aria-label',`Mark all ${quantity} ${item.name} prepared`);
+        check.addEventListener('change',()=>savePreparation({action:'item',order_id:order.id,item_id:item.id,prepared_quantity:check.checked?quantity:0,expected_quantity:prepared}));
+        li.classList.toggle('is-prepared',prepared===quantity);
+        if(order.kitchen_status==='ready' && prepared===quantity){
+          const completed=document.createElement('span');completed.className='snc-ticket__prepared-icon';completed.textContent='✓';
+          completed.setAttribute('role','img');completed.setAttribute('aria-label',`All ${quantity} ${item.name} prepared`);
+          li.appendChild(completed);
+        }else li.appendChild(check);
         li.appendChild(nameSpan);
         li.appendChild(qtySpan);
         if (item.notes) {
@@ -145,11 +308,55 @@
           note.textContent = 'Note: ' + item.notes;
           li.appendChild(note);
         }
+        if(quantity>1){
+          const control=document.createElement('div');control.className='snc-ticket__prepared-control';
+          control.setAttribute('role','group');control.setAttribute('aria-label',`Prepared quantity for ${item.name}`);
+          const editable=!preparationBusy && order.kitchen_status==='preparing' && Boolean(item.id);
+          const decrement=document.createElement('button');decrement.type='button';decrement.className='snc-ticket__prepared-step';decrement.textContent='−';
+          decrement.setAttribute('aria-label',`Decrease prepared ${item.name}`);decrement.disabled=!editable || prepared<=0;
+          decrement.addEventListener('click',()=>{
+            if(!editable || prepared<=0)return;
+            return savePreparation({action:'item',order_id:order.id,item_id:item.id,prepared_quantity:prepared-1,expected_quantity:prepared});
+          });
+          const count=document.createElement('span');count.className='snc-ticket__prepared-count';
+          count.textContent=prepared===quantity?`All ${quantity} prepared`:`${prepared} / ${quantity} prepared`;
+          const increment=document.createElement('button');increment.type='button';increment.className='snc-ticket__prepared-step';increment.textContent='+';
+          increment.setAttribute('aria-label',`Increase prepared ${item.name}`);increment.disabled=!editable || prepared>=quantity;
+          increment.addEventListener('click',()=>{
+            if(!editable || prepared>=quantity)return;
+            return savePreparation({action:'item',order_id:order.id,item_id:item.id,prepared_quantity:prepared+1,expected_quantity:prepared});
+          });
+          control.appendChild(decrement);control.appendChild(count);control.appendChild(increment);li.appendChild(control);
+        }
         itemsList.appendChild(li);
       });
 
       card.appendChild(head);
-      if (receivedTime) card.appendChild(receivedTime);
+      const timers=document.createElement('div');timers.className='snc-ticket__timers';
+      if(timing)timers.appendChild(timing);
+      const preparation=document.createElement('div');preparation.className='snc-ticket__preparation';
+      const prepLabel=document.createElement('p');prepLabel.className='snc-ticket__timing-label';prepLabel.textContent='Preparation time';
+      const prepTime=document.createElement('span');prepTime.className='snc-ticket__prep-time';
+      if(order.preparation_seconds !== null && order.preparation_seconds !== undefined && Number.isFinite(Number(order.preparation_seconds))){
+        prepTime.dataset.seconds=String(Math.max(0,Number(order.preparation_seconds)));prepTime.dataset.running=String(order.kitchen_status==='preparing');
+        prepTime.textContent=formatAge(Number(prepTime.dataset.seconds));
+      }else{
+        prepTime.textContent=order.kitchen_status==='pending'?'Not started':'Not recorded';prepTime.classList.add('snc-ticket__prep-time--unknown');
+      }
+      preparation.appendChild(prepLabel);preparation.appendChild(prepTime);timers.appendChild(preparation);
+      const timerAlerts=document.createElement('div');timerAlerts.className='snc-ticket__timer-alerts';
+      if(overdueLabel)timerAlerts.appendChild(overdueLabel);
+      timers.appendChild(timerAlerts);card.appendChild(timers);
+      const totalUnits=(order.items||[]).reduce((sum,item)=>sum+Number(item.quantity),0);
+      const preparedUnits=(order.items||[]).reduce((sum,item)=>sum+Math.min(Number(item.quantity),Number(item.prepared_quantity||0)),0);
+      const progressBox=document.createElement('div');progressBox.className='snc-ticket__progress';
+      const progressLabel=document.createElement('span');progressLabel.textContent=`Prepared: ${preparedUnits} / ${totalUnits}`;
+      const progress=document.createElement('progress');progress.max=Math.max(1,totalUnits);progress.value=preparedUnits;progress.setAttribute('aria-label','Prepared item quantities');
+      progressBox.appendChild(progressLabel);progressBox.appendChild(progress);
+      if(order.kitchen_status==='pending' || (order.kitchen_status==='preparing' && preparedUnits!==totalUnits)){
+        const hint=document.createElement('small');hint.className='snc-ticket__progress-hint';hint.textContent=order.kitchen_status==='pending'?'Start preparing to check items.':'Prepare all items to enable Mark Ready.';progressBox.appendChild(hint);
+      }
+      card.appendChild(progressBox);
       card.appendChild(itemsList);
 
       const action = NEXT_ACTION[order.kitchen_status];
@@ -158,6 +365,8 @@
         btn.type = 'button';
         btn.className = 'snc-ticket__btn';
         btn.textContent = action.label;
+        btn.disabled = preparationBusy || (order.kitchen_status==='preparing' && (!totalUnits || preparedUnits!==totalUnits));
+        if(order.kitchen_status==='preparing' && preparedUnits!==totalUnits)btn.title='Prepare every item to mark this order ready';
         btn.addEventListener('click', () => updateStatus(order.id, action.next, btn));
         card.appendChild(btn);
       }
@@ -167,35 +376,26 @@
     updateTicketAges();
   }
 
-  async function updateStatus(orderId, nextStatus, btn) {
-    btn.disabled = true;
-    try {
-      const res = await fetch('../api/kitchen_status.php', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-Token': csrfInput.value
-        },
-        body: JSON.stringify({ order_id: orderId, next_status: nextStatus })
+  async function updateStatus(orderId, nextStatus) {
+    await savePreparation({order_id:orderId,next_status:nextStatus});
+  }
+  async function savePreparation(payload) {
+    if(preparationBusy)return;
+    preparationBusy=true;++requestSeq;renderTickets();
+    try{
+      const response=await fetch('../api/kitchen_status.php',{
+        method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-Token':csrfInput.value},
+        body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)
       });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data && data.ok) {
-        if (window.SncToast) window.SncToast.success(data.message, 'Kitchen Updated');
-        await fetchOrders();
-        return;
-      }
-      if (window.SncToast) {
-        window.SncToast.error((data && data.message) || 'Unable to update status.', 'Update Failed');
-      }
-    } catch (e) {
-      if (window.SncToast) window.SncToast.error('Network error updating order.', 'Connection Error');
-    } finally {
-      btn.disabled = false;
-    }
+      const data=await response.json().catch(()=>null);
+      if(!response.ok||!data?.ok)throw new Error(data?.message||'Unable to confirm preparation. Refresh the queue before retrying.');
+      if(payload.action!=='item')window.SncToast?.success(data.message,'Kitchen Updated');
+    }catch(error){window.SncToast?.error(error.message,'Preparation Not Confirmed');}
+    finally{preparationBusy=false;await fetchOrders();}
   }
 
   async function fetchOrders() {
+    if(preparationBusy)return;
     const seq = ++requestSeq;
     if (refreshBtn) refreshBtn.disabled = true;
     try {
@@ -211,21 +411,16 @@
       latestOrders = Array.isArray(data.orders) ? data.orders : [];
       ordersReceivedAt = Date.now();
       updateFilterCounts();
-      const nextPendingIds = new Set(
-        latestOrders.filter((o) => o.kitchen_status === 'pending').map((o) => o.id)
-      );
-
-      if (!firstLoad) {
-        let hasNew = false;
-        nextPendingIds.forEach((id) => {
-          if (!knownPendingIds.has(id)) hasNew = true;
-        });
-        if (hasNew && window.SncToast) {
-          window.SncToast.info('New order ticket received.', 'Kitchen Queue');
-        }
+      const newOrders = latestOrders.filter(order => Number(order.id) > highestOrderId);
+      if (!firstLoad && newOrders.length) {
+        window.SncToast?.info(`${newOrders.length} new order${newOrders.length === 1 ? '' : 's'} received.`, 'Kitchen Queue');
+        if (soundEnabled) {
+          void playOrderSound().then(played => {
+            if (played && alertStatus) alertStatus.textContent = `${newOrders.length} new order${newOrders.length === 1 ? '' : 's'} received. ${soundVolume === 0 ? 'Sound volume is 0%.' : 'Sound played.'}`;
+          });
+        } else if (alertStatus) alertStatus.textContent = `${newOrders.length} new order${newOrders.length === 1 ? '' : 's'} received. Sound is muted.`;
       }
-
-      knownPendingIds = nextPendingIds;
+      latestOrders.forEach(order => { highestOrderId = Math.max(highestOrderId,Number(order.id) || 0); });
       firstLoad = false;
       renderTickets();
       lastUpdatedAt = Date.now();
@@ -264,6 +459,6 @@
 
   fetchOrders();
   window.setInterval(fetchOrders, 10000);
-  window.setInterval(updateTicketAges, 30000);
+  window.setInterval(updateTicketAges, 1000);
   window.setInterval(updateRefreshStatus, 5000);
 })();

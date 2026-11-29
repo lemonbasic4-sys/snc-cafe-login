@@ -13,7 +13,12 @@ try{
         snc_notification_read($pdo,$user,$target,$data['action']==='read_all');
     }elseif($_SERVER['REQUEST_METHOD']!=='GET'){header('Allow: GET, POST');snc_inbox_json(405,['ok'=>false,'message'=>'Method not allowed.']);}
     $q=$pdo->prepare('SELECT COALESCE(SUM(read_at IS NULL),0) AS unread,COALESCE(MAX(id),0) AS latest FROM in_app_notifications WHERE recipient_id=? AND recipient_role=?');$q->execute([$id,$role]);$count=$q->fetch();
-    snc_inbox_json(200,['ok'=>true,'unread'=>(int)$count['unread'],'latest'=>(int)$count['latest'],'viewer'=>$id.':'.$role]);
+    $events=['notices'=>[],'through'=>(int)$count['latest']];
+    if(isset($_GET['after'])){
+        $after=filter_input(INPUT_GET,'after',FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);if($after===false||$after===null)throw new InvalidArgumentException('Choose a valid notification cursor.');
+        $events=snc_notification_events($pdo,$user,$after,(int)$count['latest']);
+    }
+    snc_inbox_json(200,$events+['ok'=>true,'unread'=>(int)$count['unread'],'latest'=>(int)$count['latest'],'viewer'=>$id.':'.$role]);
 }catch(InvalidArgumentException $e){snc_inbox_json(422,['ok'=>false,'message'=>$e->getMessage()]);}
 catch(RuntimeException $e){$code=!($e instanceof PDOException)&&in_array($e->getCode(),[403,404],true)?$e->getCode():503;snc_inbox_json($code,['ok'=>false,'message'=>$code===503?'Notifications are temporarily unavailable.':$e->getMessage()]);}
 catch(Throwable $e){snc_inbox_json(503,['ok'=>false,'message'=>'Notifications are temporarily unavailable.']);}

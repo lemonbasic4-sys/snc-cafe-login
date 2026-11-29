@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `completed_at` DATETIME NULL DEFAULT NULL,
+  `preparation_started_at` DATETIME NULL,
+  `preparation_ready_at` DATETIME NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_orders_number` (`order_number`),
   KEY `idx_orders_kitchen_status` (`kitchen_status`, `created_at`),
@@ -94,6 +96,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   `notes` VARCHAR(240) NOT NULL DEFAULT '',
   `unit_price` DECIMAL(10,2) NOT NULL,
   `quantity` INT UNSIGNED NOT NULL,
+  `prepared_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
   `line_total` DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_order_items_order` (`order_id`),
@@ -369,3 +372,39 @@ ALTER TABLE discount_requests ADD COLUMN IF NOT EXISTS held_status ENUM('held','
 ALTER TABLE discount_requests MODIFY COLUMN status ENUM('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending';
 UPDATE discount_requests SET held_status='completed' WHERE used_order_id IS NOT NULL AND held_status='held';
 CREATE INDEX IF NOT EXISTS idx_discount_held ON discount_requests(requester_id,held_status,id);
+
+CREATE TABLE IF NOT EXISTS held_carts (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ cashier_id INT UNSIGNED NOT NULL,
+ request_key CHAR(32) NOT NULL UNIQUE,
+ request_hash CHAR(64) NOT NULL,
+ cart_json TEXT NOT NULL,
+ revision INT UNSIGNED NOT NULL DEFAULT 1,
+ status ENUM('held','completed','dismissed','converted') NOT NULL DEFAULT 'held',
+ order_id BIGINT UNSIGNED NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ KEY idx_held_cashier (cashier_id,status,id),
+ CONSTRAINT fk_held_cart_cashier FOREIGN KEY (cashier_id) REFERENCES users(id) ON DELETE RESTRICT,
+ CONSTRAINT fk_held_cart_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Retains every successful save key, including updates, for safe retries.
+CREATE TABLE IF NOT EXISTS held_cart_saves (
+ request_key CHAR(32) NOT NULL PRIMARY KEY,
+ request_hash CHAR(64) NOT NULL,
+ cashier_id INT UNSIGNED NOT NULL,
+ held_cart_id INT UNSIGNED NULL,
+ revision INT UNSIGNED NULL,
+ CONSTRAINT fk_held_save_cart FOREIGN KEY (held_cart_id) REFERENCES held_carts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE in_app_notifications
+ ADD COLUMN IF NOT EXISTS order_id BIGINT UNSIGNED NULL;
+ALTER TABLE in_app_notifications MODIFY COLUMN event_type
+ ENUM('void_requested','void_approved','void_rejected','discount_requested','discount_approved','discount_rejected','order_ready') NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ready_notification
+ ON in_app_notifications(recipient_id,order_id,event_type);
+-- Retain notifications with their order; deleting disposable orders removes their notices.
+ALTER TABLE in_app_notifications ADD CONSTRAINT fk_notification_order
+ FOREIGN KEY IF NOT EXISTS (order_id) REFERENCES orders(id) ON DELETE CASCADE;

@@ -5,6 +5,7 @@ require_once __DIR__.'/discounts.php';
 require_once __DIR__.'/system-settings.php';
 require_once __DIR__.'/array-utils.php';
 require_once __DIR__.'/item-notes.php';
+require_once __DIR__.'/held-carts.php';
 
 function snc_checkout_cents(mixed $value): int
 {
@@ -41,9 +42,11 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
     $discountInput=$payload['discount']??['kind'=>'none'];
     if(!is_array($discountInput))throw new InvalidArgumentException('Choose a valid discount.');
     $hasDiscount=($discountInput['kind']??'none')!=='none';
+    $heldRef=snc_held_reference($payload);
     $hashInput=[$requested,$type,$method,$note,$cash];
     if($hasDiscount){ksort($discountInput);$hashInput[]=$discountInput;}
     if($itemNotes)$hashInput[]=['item_notes'=>$itemNotes];
+    if($heldRef)$hashInput[]=['held_cart'=>$heldRef];
     $hash=hash('sha256',json_encode($hashInput,JSON_THROW_ON_ERROR));
     // Recognize base-item retries submitted before the coffee-options rollback.
     $previousFormat=[];
@@ -59,13 +62,14 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
         $stmt=$pdo->prepare('INSERT INTO order_requests(request_key,request_hash,cashier_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE request_key=VALUES(request_key)');
         $stmt->execute([$key,$hash,$user['id']]);
         $stmt=$pdo->prepare('SELECT * FROM order_requests WHERE request_key=? FOR UPDATE');$stmt->execute([$key]);$request=$stmt->fetch();
-        if ((int)$request['cashier_id']!==(int)$user['id']||(!hash_equals($request['request_hash'],$hash)&&($hasDiscount||$itemNotes||!hash_equals($request['request_hash'],$previousHash)))) throw new RuntimeException('This checkout request was already used with different details.',409);
+        if ((int)$request['cashier_id']!==(int)$user['id']||(!hash_equals($request['request_hash'],$hash)&&($heldRef||$hasDiscount||$itemNotes||!hash_equals($request['request_hash'],$previousHash)))) throw new RuntimeException('This checkout request was already used with different details.',409);
         if ($request['order_id']) {
             $stmt=$pdo->prepare('SELECT o.id,o.order_number,o.total_amount,o.payment_status,p.change_amount,p.method AS payment_method FROM orders o JOIN payments p ON p.order_id=o.id WHERE o.id=? ORDER BY p.id LIMIT 1');
             $stmt->execute([$request['order_id']]);$result=$stmt->fetch();
             if (!$result) throw new RuntimeException('Unable to verify the earlier order. Check Recent Orders before trying again.',409);
             $pdo->commit();$result['id']=(int)$result['id'];return $result;
         }
+        if($heldRef)snc_held_lock($pdo,$user,$heldRef);
         $settings=snc_settings_get($pdo,true);
         if(!isset(snc_settings_methods($settings)[$method]))throw new RuntimeException('This payment method is no longer enabled. Choose another method or refresh the cashier page.',409);
         $menu=[];$demands=[];$snapshots=[];$total=0;
@@ -118,6 +122,7 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
             $stmt=$pdo->prepare("INSERT INTO inventory_movements(ingredient_id,ingredient_name,base_unit,movement_type,quantity_delta,balance_before,balance_after,reason,actor_id,actor_name,request_key,request_hash,order_id) VALUES(?,?,?,'sale',?,?,?,?,?,?,?,?,?)");
             $stmt->execute([$id,$ingredient['name'],$ingredient['base_unit'],snc_inventory_decimal(-$demands[$id]),snc_inventory_decimal($ingredient['before']),snc_inventory_decimal($ingredient['after']),'Sold order '.$number,$user['id'],$user['full_name'],bin2hex(random_bytes(16)),$hash,$orderId]);
         }
+        if($heldRef)$pdo->prepare("UPDATE held_carts SET status='completed',order_id=?,revision=revision+1 WHERE id=?")->execute([$orderId,$heldRef['id']]);
         $pdo->prepare('UPDATE order_requests SET order_id=? WHERE request_key=?')->execute([$orderId,$key]);
         snc_audit_write($pdo,$user,'order','paid','order',$orderId,$number,null,['order_number'=>$number,'total_amount'=>snc_checkout_money($total),'payment_method'=>$method,'discount_amount'=>snc_checkout_money($discountCents),'discount_name'=>$discount['name']??null,'reason'=>$discount['reason']??null,'approved_by'=>$discount['approved_by']??null,'items_count'=>array_sum($requested),'kitchen_status'=>'pending']);
         $pdo->commit();
