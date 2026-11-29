@@ -693,11 +693,13 @@
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || !data.ok || !Array.isArray(data.orders)) throw new Error('Orders unavailable');
       if(Array.isArray(data.menu_availability)) {
-        const availability = new Map(data.menu_availability.map(item=>[String(item.id),Number(item.is_available)]));
+        const availability = new Map(data.menu_availability.map(item=>[String(item.id),item]));
         menuButtons.forEach(button=>{
-          const available = availability.get(button.dataset.id) === 1;
+          const item = availability.get(button.dataset.id);
+          const available = Number(item?.is_available) === 1;
           button.dataset.available = available ? '1' : '0';
-          button.querySelector('.snc-menu-item__availability').hidden = available;
+          const badge=button.querySelector('.snc-menu-item__availability');
+          badge.hidden=available;badge.textContent=item?.availability_status==='temporarily_unavailable'?'Temporarily unavailable':'Sold out';
         });
         updatePaymentDisplay();
       }

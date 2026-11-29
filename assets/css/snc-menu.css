@@ -82,3 +82,11 @@
   .snc-category-dialog .snc-menu-button { font-size: 13px; padding-left: 8px; padding-right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .snc-menu-button { transition: none; } }
+
+.snc-category-name { min-width: 0; }
+.snc-category-name > [data-category-name] { display: block; font-weight: 600; overflow-wrap: anywhere; padding-block: 10px; }
+.snc-category-name input { width: 100%; }
+.snc-category-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.snc-category-actions .snc-menu-button { flex: 1; min-width: 0; min-height: 36px; padding: 6px 9px; }
+.snc-category-row--existing[data-editing="true"] { background: #fbf7f1; }
+.snc-category-row--existing [hidden] { display: none; }

@@ -59,33 +59,35 @@ try {
         $message = 'Category renamed.';
         $auditType='category';$auditAction='category_renamed';$auditBefore=['name'=>$oldName];$auditAfter=['name'=>$name,'affected_items'=>$stmt->rowCount()];
     } elseif ($action === 'availability') {
-        $stmt = $pdo->prepare('SELECT name,category,price,is_available FROM menu_items WHERE id = ? FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT name,category,price,is_available,availability_status FROM menu_items WHERE id = ? FOR UPDATE');
         $stmt->execute([$id]);
         $oldItem=$stmt->fetch();if (!$oldItem) throw new RuntimeException('Item no longer exists. Refresh and try again.');
         $oldItem['is_available']=(int)$oldItem['is_available'];$auditBefore=$oldItem;
-        $stmt = $pdo->prepare('UPDATE menu_items SET is_available = ? WHERE id = ?');
-        $stmt->execute([(int) $data['is_available'], $id]);
+        $stmt = $pdo->prepare("UPDATE menu_items SET availability_status=IF(?=1,'available','sold_out'),is_available=?,availability_revision=availability_revision+1 WHERE id=?");
+        $stmt->execute([(int)$data['is_available'],(int)$data['is_available'],$id]);
         $message = (int) $data['is_available'] === 1 ? 'Item made available.' : 'Item made unavailable.';
-        $auditAction='availability_changed';$auditName=$oldItem['name'];$auditAfter=array_replace($oldItem,['is_available'=>(int)$data['is_available']]);
+        $auditAction='availability_changed';$auditName=$oldItem['name'];$auditAfter=array_replace($oldItem,['availability_status'=>(int)$data['is_available']?'available':'sold_out','is_available'=>(int)$data['is_available']]);
     } else {
         $stmt = $pdo->prepare('SELECT name FROM menu_categories WHERE id = ? FOR UPDATE');
         $stmt->execute([$categoryId]);
         $category = $stmt->fetchColumn();
         if ($category === false) throw new RuntimeException('Category no longer exists. Refresh and try again.');
         $values = [$name, $category, $price, (int) $data['is_available']];
+        $status=(int)$data['is_available']?'available':'sold_out';
         if ($id > 0) {
-            $stmt = $pdo->prepare('SELECT name,category,price,is_available FROM menu_items WHERE id = ? FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT name,category,price,is_available,availability_status FROM menu_items WHERE id = ? FOR UPDATE');
             $stmt->execute([$id]);
             $oldItem=$stmt->fetch();if (!$oldItem) throw new RuntimeException('Item no longer exists. Refresh and try again.');
             $oldItem['is_available']=(int)$oldItem['is_available'];$auditBefore=$oldItem;
-            $stmt = $pdo->prepare('UPDATE menu_items SET name = ?, category = ?, price = ?, is_available = ? WHERE id = ?');
-            $stmt->execute([...$values, $id]);
+            $stmt = $pdo->prepare('UPDATE menu_items SET name=?,category=?,price=?,availability_status=?,is_available=?,availability_revision=availability_revision+1 WHERE id=?');
+            $status=(int)$data['is_available']===0&&$oldItem['availability_status']==='temporarily_unavailable'?'temporarily_unavailable':((int)$data['is_available']?'available':'sold_out');
+            $stmt->execute([$name,$category,$price,$status,(int)$data['is_available'],$id]);
         } else {
-            $stmt = $pdo->prepare('INSERT INTO menu_items (name, category, price, is_available) VALUES (?, ?, ?, ?)');
-            $stmt->execute($values);$auditTarget=(int)$pdo->lastInsertId();
+            $stmt = $pdo->prepare('INSERT INTO menu_items (name, category, price, is_available,availability_status) VALUES (?, ?, ?, ?, ?)');
+            $stmt->execute([...$values,(int)$data['is_available']?'available':'sold_out']);$auditTarget=(int)$pdo->lastInsertId();
         }
         $message = $id > 0 ? 'Menu item updated.' : 'Menu item added.';
-        $auditAction=$id>0?'item_updated':'item_created';$auditAfter=['name'=>$name,'category'=>$category,'price'=>number_format((float)$price,2,'.',''),'is_available'=>(int)$data['is_available']];
+        $auditAction=$id>0?'item_updated':'item_created';$auditAfter=['name'=>$name,'category'=>$category,'price'=>number_format((float)$price,2,'.',''),'is_available'=>(int)$data['is_available'],'availability_status'=>$status];
     }
     if($action==='rename_category'&&$oldName===$name)$auditAfter=$auditBefore;
     snc_audit_write($pdo,$user,'menu',$auditAction,$auditType,$auditTarget,$auditName,$auditBefore,$auditAfter);

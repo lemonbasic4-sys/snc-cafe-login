@@ -25,13 +25,64 @@
     const name = node('input');
     name.name = 'name'; name.maxLength = 60; name.required = true;
     const count = node('span', undefined, 'snc-menu-count');
-    const button = node('button', 'Rename', 'snc-menu-button');
-    button.type = 'submit';
+    const display = node('span',category.name);display.dataset.categoryName='';
+    const nameCell = node('div',undefined,'snc-category-name');name.hidden=true;nameCell.append(display,name);
+    const actions = node('div',undefined,'snc-category-actions');
+    const edit = node('button','Edit','snc-menu-button');edit.type='button';edit.dataset.categoryEdit='';
+    const button = node('button', 'Save', 'snc-menu-button snc-menu-button--primary');button.type='submit';button.hidden=true;
+    const cancel = node('button','Cancel','snc-menu-button');cancel.type='button';cancel.dataset.categoryCancel='';cancel.hidden=true;
+    actions.append(edit,button,cancel);
     const error = node('span', undefined, 'snc-menu-error');
     error.dataset.formMessage = ''; error.setAttribute('role', 'status');
-    form.append(name, count, button, error);
+    form.append(nameCell, count, actions, error);
     return form;
   }
+  function refreshCategoryControls() {
+    categoryDialog.querySelectorAll('.snc-category-row--existing').forEach(row=>{
+      row.elements.name.disabled=categorySaving;
+      row.querySelector('[data-category-edit]').disabled=categorySaving;
+      row.querySelector('[data-category-cancel]').disabled=categorySaving;
+      row.querySelector('[type="submit"]').disabled=categorySaving || row.dataset.editing!=='true' || row.elements.name.value.trim()===row.elements.name.defaultValue.trim();
+    });
+    categoryDialog.querySelector('.snc-category-row--new [type="submit"]').disabled=categorySaving;
+  }
+  function setCategoryEditing(row,editing,focus=true) {
+    row.dataset.editing=String(editing);
+    row.elements.name.hidden=!editing;
+    row.querySelector('[data-category-name]').hidden=editing;
+    row.querySelector('[data-category-edit]').hidden=editing;
+    row.querySelector('[type="submit"]').hidden=!editing;
+    row.querySelector('[data-category-cancel]').hidden=!editing;
+    if(!editing){row.elements.name.value=row.elements.name.defaultValue;row.querySelector('[data-form-message]').textContent='';}
+    refreshCategoryControls();
+    if(focus){const target=editing?row.elements.name:row.querySelector('[data-category-edit]');target.focus();if(editing)target.select();}
+  }
+  function closeUnchangedCategories(except=null) {
+    categoryDialog.querySelectorAll('.snc-category-row--existing').forEach(row=>{
+      if(row!==except && row.dataset.editing==='true' && row.elements.name.value.trim()===row.elements.name.defaultValue.trim())setCategoryEditing(row,false,false);
+    });
+  }
+  categoryDialog.addEventListener('click',event=>{
+    if(categorySaving)return;
+    const edit=event.target.closest('[data-category-edit]'),cancel=event.target.closest('[data-category-cancel]');
+    if(edit||cancel){
+      const row=(edit||cancel).closest('form');closeUnchangedCategories(row);
+      document.getElementById('snc-category-feedback').textContent='';setCategoryEditing(row,Boolean(edit));
+    }
+  });
+  categoryDialog.addEventListener('focusout',event=>{
+    if(categorySaving)return;
+    const row=event.target.closest('.snc-category-row--existing');
+    if(row && !row.contains(event.relatedTarget))closeUnchangedCategories();
+  });
+  categoryDialog.addEventListener('close',()=>{if(!categorySaving)closeUnchangedCategories();});
+  categoryDialog.addEventListener('input',event=>{if(event.target.name==='name')refreshCategoryControls();});
+  categoryDialog.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||categorySaving)return;
+    const row=event.target.closest('.snc-category-row--existing');
+    if(row?.dataset.editing==='true'){event.preventDefault();event.stopPropagation();setCategoryEditing(row,false);}
+  });
+  refreshCategoryControls();
   function syncCategories(result) {
     const categories = result.categories;
     const changed = categories.find((entry) => String(entry.id) === String(result.category_id));
@@ -46,12 +97,16 @@
       if (isNew || String(category.id) === String(result.category_id)) {
         row.elements.name.value = category.name;
         row.elements.name.defaultValue = category.name;
+        row.querySelector('[data-category-name]').textContent=category.name;
+        setCategoryEditing(row,false,false);
       }
-      row.elements.name.setAttribute('aria-label', `Category name: ${category.name}`);
+      row.elements.name.setAttribute('aria-label', `New name for ${category.name}`);
+      row.querySelector('[data-category-edit]').setAttribute('aria-label',`Edit ${category.name}`);
+      row.querySelector('[data-category-cancel]').setAttribute('aria-label',`Cancel editing ${category.name}`);
       const count = row.querySelector('.snc-menu-count');
       count.textContent = category.item_count;
       count.setAttribute('aria-label', `${category.item_count} items in ${category.name}`);
-      row.querySelector('[type="submit"]').setAttribute('aria-label', `Rename ${category.name}`);
+      row.querySelector('[type="submit"]').setAttribute('aria-label', `Save new name for ${category.name}`);
       // The first child is the shared column header.
       if (list.children[index + 1] !== row) list.insertBefore(row, list.children[index + 1] || null);
     });
@@ -88,7 +143,7 @@
       addForm.elements.name.value = '';
       if (categoryDialog.open) addForm.elements.name.focus();
     }
-    document.getElementById('snc-category-feedback').textContent = result.message;
+    document.getElementById('snc-category-feedback').textContent = result.old_name!==null && changed ? `Renamed “${result.old_name}” to “${changed.name}”.` : result.message;
   }
   document.getElementById('snc-add-item')?.addEventListener('click', () => {
     itemForm.reset();
@@ -116,6 +171,10 @@
     if (form.dataset.saving === 'true') return;
     const isCategory = categoryDialog.contains(form);
     if (isCategory && categorySaving) return;
+    if(form.matches('.snc-category-row--existing')){
+      if(form.dataset.editing!=='true')return;
+      if(form.elements.name.value.trim()===form.elements.name.defaultValue.trim()){setCategoryEditing(form,false);return;}
+    }
     const message = form.querySelector('[data-form-message]');
     message.textContent = '';
     const submit = form.querySelector('[type="submit"]');
@@ -124,7 +183,7 @@
     submit.disabled = true;
     if (isCategory) {
       categorySaving = true;
-      categoryDialog.querySelectorAll('[type="submit"]').forEach((button) => { button.disabled = true; });
+      refreshCategoryControls();
       document.getElementById('snc-category-feedback').textContent = '';
     }
     try {
@@ -143,7 +202,8 @@
       submit.disabled = false;
       if (isCategory) {
         categorySaving = false;
-        categoryDialog.querySelectorAll('[type="submit"]').forEach((button) => { button.disabled = false; });
+        refreshCategoryControls();
+        if(form.matches('.snc-category-row--existing') && form.dataset.editing==='false')form.querySelector('[data-category-edit]').focus();
       }
     }
   });

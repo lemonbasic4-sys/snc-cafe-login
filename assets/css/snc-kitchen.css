@@ -391,3 +391,38 @@ button:focus-visible {
 .snc-ticket__prepared-icon { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-top: 3px; border-radius: 4px; background: #2f8056; color: #fff; font-size: 13px; font-weight: 750; line-height: 1; }
 
 .snc-ticket__timer-alerts { grid-column: 1 / -1; min-height: 22px; display: flex; align-items: flex-start; }
+
+.snc-availability-dialog { width: min(850px,calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: 0; border: 1px solid var(--snc-color-border); border-radius: var(--snc-radius-lg); background: var(--snc-color-surface); color: var(--snc-text-primary); }
+.snc-availability-dialog[open] { display: flex; flex-direction: column; }
+.snc-availability-dialog::backdrop { background: #2f201799; }
+.snc-availability-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px; border-bottom: 1px solid var(--snc-color-border); }
+.snc-availability-head h2 { margin: 0; font-size: 19px; }
+.snc-availability-head p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--snc-text-secondary); }
+.snc-availability-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 18px 0; }
+.snc-availability-filters input { flex: 1 1 230px; min-width: 0; }
+.snc-availability-dialog input, .snc-availability-dialog select { min-height: 36px; padding: 6px 9px; border: 1px solid var(--snc-color-border); border-radius: 7px; background: #fffdfa; color: var(--snc-text-primary); font: inherit; font-size: 12px; }
+.snc-availability-dialog input:focus-visible, .snc-availability-dialog select:focus-visible { outline: 3px solid #a67a50; outline-offset: 2px; }
+.snc-availability-message { margin: 12px 18px; font-size: 12px; line-height: 1.5; }
+.snc-availability-list { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 18px; }
+
+.snc-availability-item strong { font-size: 13px; overflow-wrap: anywhere; }
+.snc-availability-category { margin: 3px 0 0; font-size: 11px; color: var(--snc-text-secondary); }
+.snc-availability-badge { display: inline-block; padding: 3px 7px; border-radius: 5px; background: #f4e5df; color: #85432c; font-size: 11px; font-weight: 650; }
+.snc-availability-badge[data-status="available"] { background: #dcf2e5; color: #1f593b; }
+.snc-availability-badge[data-status="temporarily_unavailable"] { background: #fae8cc; color: #7c4c0c; }
+
+.snc-availability-pages { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--snc-color-border); font-size: 12px; }
+.snc-availability-dialog > :not(.snc-availability-list) { flex-shrink: 0; }
+.snc-availability-dialog [hidden] { display: none; }
+
+.snc-availability-table { width: 100%; min-width: 620px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.snc-availability-table th { position: sticky; top: 0; z-index: 1; padding: 10px 8px; background: #f9f3eb; color: var(--snc-text-secondary); text-align: left; font-size: 11px; }
+.snc-availability-table th:first-child { width: 35%; }
+.snc-availability-table th:nth-child(2) { width: 23%; }
+.snc-availability-table th:nth-child(3) { width: 30%; }
+.snc-availability-table th:last-child { width: 12%; }
+.snc-availability-table td { padding: 9px 8px; border-bottom: 1px solid var(--snc-color-border); vertical-align: middle; }
+.snc-availability-table select { width: 100%; min-width: 0; }
+.snc-availability-table .snc-kitchen-refresh { min-width: 0; width: 100%; height: 34px; padding: 0 8px; font-size: 12px; }
+.snc-availability-item.has-unsaved-change td { background: #fff5e3; }
+.snc-availability-pending { display: block; margin-top: 4px; color: #7c4c0c; font-size: 10px; font-weight: 650; }

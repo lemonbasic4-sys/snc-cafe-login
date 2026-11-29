@@ -112,7 +112,7 @@ if ($method === 'GET') {
         ],
         'orders' => $recent,
         'payment_methods' => $enabledMethods,
-        'menu_availability' => $pdo->query('SELECT id,is_available FROM menu_items')->fetchAll(),
+        'menu_availability' => $pdo->query('SELECT id,is_available,availability_status FROM menu_items')->fetchAll(),
     ]);
 }
 

@@ -45,11 +45,11 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.1">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-menu.js?v=1.1" defer></script>
+  <script src="../assets/js/snc-menu.js?v=1.7" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
@@ -104,7 +104,7 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
     </form>
   </dialog>
   <dialog class="snc-menu-dialog snc-category-dialog" id="snc-category-dialog" aria-labelledby="snc-category-title">
-    <div class="snc-menu-dialog__head"><div><h2 id="snc-category-title">Manage Categories</h2><p class="snc-menu-hint">Keep your menu organized and easy to browse.</p></div><button class="snc-menu-button" type="button" data-close-dialog>Close</button></div>
+    <div class="snc-menu-dialog__head"><div><h2 id="snc-category-title">Manage Categories</h2><p class="snc-menu-hint">Select Edit beside a category, enter its new name, then Save.</p></div><button class="snc-menu-button" type="button" data-close-dialog>Close</button></div>
     <form data-menu-save class="snc-category-row snc-category-row--new"><input type="hidden" name="action" value="add_category"><label>New category<input name="name" maxlength="60" required placeholder="Category name"></label><button class="snc-menu-button snc-menu-button--primary" type="submit">Add Category</button><span class="snc-menu-error" role="status" data-form-message></span></form>
     <p class="snc-category-feedback" id="snc-category-feedback" role="status"></p>
     <div class="snc-menu-results"><h3>Existing Categories</h3><span id="snc-category-total"><?= count($categories) ?> total</span></div>
@@ -113,9 +113,9 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
       <?php foreach ($categories as $cat): ?>
       <form data-menu-save class="snc-category-row snc-category-row--existing">
         <input type="hidden" name="action" value="rename_category"><input type="hidden" name="id" value="<?= (int) $cat['id'] ?>">
-        <input name="name" maxlength="60" required value="<?= snc_menu_escape($cat['name']) ?>" aria-label="Category name: <?= snc_menu_escape($cat['name']) ?>">
+        <div class="snc-category-name"><span data-category-name><?= snc_menu_escape($cat['name']) ?></span><input name="name" maxlength="60" required value="<?= snc_menu_escape($cat['name']) ?>" aria-label="New name for <?= snc_menu_escape($cat['name']) ?>" hidden></div>
         <span class="snc-menu-count" aria-label="<?= (int) $cat['item_count'] ?> items in <?= snc_menu_escape($cat['name']) ?>"><?= (int) $cat['item_count'] ?></span>
-        <button class="snc-menu-button" type="submit" aria-label="Rename <?= snc_menu_escape($cat['name']) ?>">Rename</button>
+        <div class="snc-category-actions"><button class="snc-menu-button" type="button" data-category-edit aria-label="Edit <?= snc_menu_escape($cat['name']) ?>">Edit</button><button class="snc-menu-button snc-menu-button--primary" type="submit" hidden>Save</button><button class="snc-menu-button" type="button" data-category-cancel hidden>Cancel</button></div>
         <span class="snc-menu-error" role="status" data-form-message></span>
       </form>
       <?php endforeach; ?>

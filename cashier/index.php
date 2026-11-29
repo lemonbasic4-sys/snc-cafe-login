@@ -16,7 +16,7 @@ try {
     require_once __DIR__.'/../includes/system-settings.php';
     $paymentMethods=snc_settings_methods(snc_settings_get($pdo));
     $stmt = $pdo->query(
-        'SELECT id, name, category, price, is_available
+        'SELECT id, name, category, price, is_available, availability_status
          FROM menu_items
          ORDER BY category ASC, name ASC'
     );
@@ -43,7 +43,7 @@ try {
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.7" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.8" defer></script>
   <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
   <script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
@@ -107,7 +107,7 @@ try {
               >
                 <span class="snc-menu-item__cat"><?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="snc-menu-item__name"><?= htmlspecialchars((string) $item['name'], ENT_QUOTES, 'UTF-8') ?></span>
-                <span class="snc-menu-item__availability" <?= (int) $item['is_available'] ? 'hidden' : '' ?>>Sold out</span>
+                <span class="snc-menu-item__availability" <?= (int) $item['is_available'] ? 'hidden' : '' ?>><?= $item['availability_status']==='temporarily_unavailable'?'Temporarily unavailable':'Sold out' ?></span>
                 <span class="snc-menu-item__price">₱<?= number_format((float) $item['price'], 2) ?></span>
               </button>
             <?php endforeach; ?>

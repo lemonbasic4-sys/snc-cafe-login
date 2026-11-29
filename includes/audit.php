@@ -12,7 +12,7 @@ const SNC_AUDIT_ACTIVITIES=[
     'settings'=>['label'=>'Settings','actions'=>['updated'=>'System settings updated']],
     'kitchen'=>['label'=>'Kitchen','actions'=>['item_prepared'=>'Item preparation updated','status_changed'=>'Kitchen status changed']],
 ];
-const SNC_AUDIT_FIELDS=['prepared_quantity','item_name','name','full_name','username','role','is_active','category','price','is_available','stock_tracking','ingredients','base_unit','low_stock_threshold','stock','unit','quantity_delta','reason','order_number','total_amount','payment_method','items_count','kitchen_status','affected_items','portal','ip_address','payment_status','request_status','business_name','business_address','contact_number','receipt_header','receipt_footer','paper_width','cash_enabled','gcash_enabled','card_enabled','discount_type','discount_value','requires_approval','reason_required','discount_amount','discount_name','approved_by'];
+const SNC_AUDIT_FIELDS=['availability_status','prepared_quantity','item_name','name','full_name','username','role','is_active','category','price','is_available','stock_tracking','ingredients','base_unit','low_stock_threshold','stock','unit','quantity_delta','reason','order_number','total_amount','payment_method','items_count','kitchen_status','affected_items','portal','ip_address','payment_status','request_status','business_name','business_address','contact_number','receipt_header','receipt_footer','paper_width','cash_enabled','gcash_enabled','card_enabled','discount_type','discount_value','requires_approval','reason_required','discount_amount','discount_name','approved_by'];
 
 function snc_audit_snapshot(?array $details): ?array
 {

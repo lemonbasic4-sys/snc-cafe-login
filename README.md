@@ -707,3 +707,11 @@ Visible pages poll notification events every 10 seconds. The first load updates 
 Waitresses/runners can receive the handoff from the cashier or watch the shared kitchen Ready view. A separate read-only pickup screen and staff-specific delivery have not been added. Table/customer entry identifies where to serve the food.
 
 Existing installations: apply `database/order-ready-notifications.sql` after discount notifications. It is applied locally and included in the fresh schema. Checks: `D:/xampp/php/php.exe tests/kitchen-preparation.php`, `D:/xampp/php/php.exe tests/in-app-notifications.php`, `D:/xampp/php/php.exe tests/discounts.php`, `node tests/inbox-alerts.js`, and `node tests/kitchen-alerts.js`. No browser checks were performed.
+
+### Kitchen product availability
+
+**Item availability** in the kitchen toolbar opens a searchable product list, with status filters and 20 products per page. Kitchen staff choose Available, Sold out, or Temporarily unavailable and select Save. The current state remains visible in a badge. Both unavailable states disable new cashier selection and fail checkout on the server, including carts created before the change. Cashier menus refresh within 15 seconds and show the specific unavailable label. Existing paid orders, prepared quantities, and ingredient stocks are unaffected. Temporary unavailability persists until staff manually restore Available.
+
+Changes are audited and revision checks reject conflicting stale saves; repeating an already-applied status is safe. Background refresh avoids overwriting unsaved selections. Refresh explicitly discards unsaved selections and fetches current statuses. Kitchen permissions are limited to availability; menu names, categories, and prices remain under owner control. Owner menu saves maintain the availability state and revision.
+
+Existing installations: apply `database/kitchen-availability.sql`, applied locally and included in the fresh schema. Run `D:/xampp/php/php.exe tests/kitchen-availability.php` and `D:/xampp/php/php.exe tests/audit-trail.php`. Code-only UI checks covered the dialog, saving, search, filtering, and empty states. No browser checks were performed.

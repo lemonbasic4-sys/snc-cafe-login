@@ -15,9 +15,10 @@ $flash = snc_pop_flash();
   <title>Kitchen Orders | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.4">
+  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
+  <script src="../assets/js/snc-kitchen-availability.js?v=1.1" defer></script>
   <script src="../assets/js/snc-kitchen.js?v=2.4" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
@@ -50,6 +51,7 @@ $flash = snc_pop_flash();
       </div>
       <div class="snc-kitchen-updates">
         <span class="snc-kitchen-update-status" id="snc-kitchen-update-status" role="status">Loading queue…</span>
+        <button class="snc-kitchen-refresh" id="snc-availability-open" type="button" aria-haspopup="dialog" aria-controls="snc-availability-dialog">Item availability</button>
         <button class="snc-kitchen-refresh" id="snc-kitchen-fullscreen" type="button" aria-pressed="false" hidden>Full screen</button>
         <button class="snc-kitchen-refresh" id="snc-kitchen-refresh" type="button">Refresh</button>
       </div>
@@ -77,5 +79,16 @@ $flash = snc_pop_flash();
       <div class="snc-kitchen-empty">Loading kitchen tickets...</div>
     </section>
   </main>
+  <dialog class="snc-availability-dialog" id="snc-availability-dialog" aria-labelledby="snc-availability-title" aria-describedby="snc-availability-description">
+    <div class="snc-availability-head"><div><h2 id="snc-availability-title">Item availability</h2><p id="snc-availability-description">Manage what cashiers can sell. Existing paid orders stay in the kitchen queue.</p></div><button class="snc-kitchen-refresh" id="snc-availability-close" type="button">Close</button></div>
+    <div class="snc-availability-filters">
+      <input id="snc-availability-search" type="search" placeholder="Search products or categories…" aria-label="Search products or categories">
+      <select id="snc-availability-filter" aria-label="Filter availability"><option value="all">All products</option><option value="available">Available</option><option value="sold_out">Sold out</option><option value="temporarily_unavailable">Temporarily unavailable</option></select>
+      <button id="snc-availability-refresh" class="snc-kitchen-refresh" type="button">Refresh</button>
+    </div>
+    <p id="snc-availability-message" class="snc-availability-message" role="status">Loading availability…</p>
+    <div id="snc-availability-list" class="snc-availability-list" role="region" aria-label="Product availability table" tabindex="0"></div>
+    <nav class="snc-availability-pages" aria-label="Availability pages"><button id="snc-availability-previous" class="snc-kitchen-refresh" type="button" hidden>Previous</button><span id="snc-availability-page"></span><button id="snc-availability-next" class="snc-kitchen-refresh" type="button" hidden>Next</button></nav>
+  </dialog>
 </body>
 </html>
