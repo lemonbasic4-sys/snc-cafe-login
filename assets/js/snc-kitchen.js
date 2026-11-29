@@ -129,6 +129,7 @@
         li.className = 'snc-ticket__item';
 
         const nameSpan = document.createElement('span');
+        nameSpan.className = 'snc-ticket__name';
         nameSpan.textContent = item.name;
 
         const qtySpan = document.createElement('span');
@@ -138,6 +139,12 @@
 
         li.appendChild(nameSpan);
         li.appendChild(qtySpan);
+        if (item.notes) {
+          const note = document.createElement('strong');
+          note.className = 'snc-ticket__note';
+          note.textContent = 'Note: ' + item.notes;
+          li.appendChild(note);
+        }
         itemsList.appendChild(li);
       });
 

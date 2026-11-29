@@ -8,10 +8,11 @@ const SNC_AUDIT_ACTIVITIES=[
     'recipe'=>['label'=>'Recipes','actions'=>['saved'=>'Recipe saved','cleared'=>'Recipe cleared']],
     'inventory'=>['label'=>'Inventory','actions'=>['created'=>'Ingredient created','updated'=>'Ingredient details updated','opening'=>'Opening stock recorded','delivery'=>'Stock received','usage'=>'Stock used','waste'=>'Waste / spoilage recorded','correction_in'=>'Stock correction — increase','correction_out'=>'Stock correction — decrease','sale'=>'Ingredients deducted for sale']],
     'order'=>['label'=>'Orders','actions'=>['paid'=>'Paid order recorded','voided'=>'Order voided','void_requested'=>'Void requested','void_approved'=>'Void request approved','void_rejected'=>'Void request rejected']],
+    'discount'=>['label'=>'Discounts','actions'=>['preset_created'=>'Discount created','preset_updated'=>'Discount updated','requested'=>'Discount requested','cancelled'=>'Discount request removed','approved'=>'Discount approved','rejected'=>'Discount rejected']],
     'settings'=>['label'=>'Settings','actions'=>['updated'=>'System settings updated']],
     'kitchen'=>['label'=>'Kitchen','actions'=>['status_changed'=>'Kitchen status changed']],
 ];
-const SNC_AUDIT_FIELDS=['name','full_name','username','role','is_active','category','price','is_available','stock_tracking','ingredients','base_unit','low_stock_threshold','stock','unit','quantity_delta','reason','order_number','total_amount','payment_method','items_count','kitchen_status','affected_items','portal','ip_address','payment_status','request_status','business_name','business_address','contact_number','receipt_header','receipt_footer','paper_width','cash_enabled','gcash_enabled','card_enabled'];
+const SNC_AUDIT_FIELDS=['name','full_name','username','role','is_active','category','price','is_available','stock_tracking','ingredients','base_unit','low_stock_threshold','stock','unit','quantity_delta','reason','order_number','total_amount','payment_method','items_count','kitchen_status','affected_items','portal','ip_address','payment_status','request_status','business_name','business_address','contact_number','receipt_header','receipt_footer','paper_width','cash_enabled','gcash_enabled','card_enabled','discount_type','discount_value','requires_approval','reason_required','discount_amount','discount_name','approved_by'];
 
 function snc_audit_snapshot(?array $details): ?array
 {
@@ -19,7 +20,7 @@ function snc_audit_snapshot(?array $details): ?array
 }
 function snc_audit_write(PDO $pdo,array $actor,string $module,string $action,string $targetType,int $targetId,string $targetName,?array $before,?array $after): void
 {
-    if(!isset(SNC_AUDIT_ACTIVITIES[$module]['actions'][$action])||!in_array($module,['menu','recipe','inventory','order','kitchen','settings'],true))throw new InvalidArgumentException('Invalid audit event.');
+    if(!isset(SNC_AUDIT_ACTIVITIES[$module]['actions'][$action])||!in_array($module,['menu','recipe','inventory','order','kitchen','settings','discount'],true))throw new InvalidArgumentException('Invalid audit event.');
     if(!$pdo->inTransaction())throw new LogicException('Record changes and audit events in the same transaction.');
     $before=snc_audit_snapshot($before);$after=snc_audit_snapshot($after);
     if($before!==null)ksort($before);if($after!==null)ksort($after);

@@ -152,6 +152,7 @@ button:focus-visible {
 .snc-ticket-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  align-items: stretch;
   gap: 14px;
 }
 
@@ -210,7 +211,7 @@ button:focus-visible {
 
 .snc-ticket__age {
   display: block;
-  min-height: 2.8em;
+  min-height: 1.4em;
   margin-top: -6px;
   font-size: 12px;
   line-height: 1.4;
@@ -240,11 +241,18 @@ button:focus-visible {
 }
 
 .snc-ticket__item {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 10px;
   font-size: 13px;
   font-weight: 600;
+}
+
+.snc-ticket__name {
+  min-width: 0;
+  line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 .snc-ticket__qty {
@@ -301,4 +309,17 @@ button:focus-visible {
   .snc-kitchen-main {
     padding: 14px;
   }
+}
+.snc-ticket__note {
+  display: block;
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  margin-top: 0;
+  padding: 6px 8px;
+  border-left: 3px solid #a67a50;
+  background: #f4e9da;
+  color: #3e2b1f;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }

@@ -48,7 +48,7 @@ if ($method === 'GET') {
             $ids = array_map(static fn (array $o): int => (int) $o['id'], $orders);
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
             $itemStmt = $pdo->prepare(
-                "SELECT order_id, item_name, quantity
+                "SELECT order_id, item_name, notes, quantity
                  FROM order_items
                  WHERE order_id IN ($placeholders)
                  ORDER BY id ASC"
@@ -58,6 +58,7 @@ if ($method === 'GET') {
             foreach ($itemStmt->fetchAll() as $row) {
                 $byOrder[(int) $row['order_id']][] = [
                     'name' => (string) $row['item_name'],
+                    'notes' => (string) $row['notes'],
                     'quantity' => (int) $row['quantity'],
                 ];
             }

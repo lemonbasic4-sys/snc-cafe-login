@@ -40,12 +40,13 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.8">
+  <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=2.4" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.3" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-order-details.js?v=1.5" defer></script>
+  <script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-pos-bar">
@@ -75,6 +76,8 @@ try {
       <section class="snc-pos-card" aria-label="Menu items">
         <div class="snc-pos-head">
           <h2>Menu</h2>
+          <div class="snc-menu-filters">
+          <input class="snc-input snc-menu-search" id="snc-menu-search" type="search" aria-label="Search menu by name or category" placeholder="Search menu…" autocomplete="off">
           <div class="snc-cat-tabs" role="group" aria-label="Filter by category">
             <button class="snc-cat-btn is-active" type="button" data-category="all">All</button>
             <?php foreach ($categories as $cat): ?>
@@ -83,8 +86,9 @@ try {
               </button>
             <?php endforeach; ?>
           </div>
+          </div>
         </div>
-
+        <p id="snc-menu-results" class="snc-menu-results" role="status" hidden></p>
         <div class="snc-menu-grid">
           <?php if ($menuItems === []): ?>
             <p>No menu items available. Run <code>database/seed_menu.sql</code> to load starter items.</p>
@@ -111,7 +115,7 @@ try {
         <div class="snc-pos-head snc-orders-head">
           <h2>Recent Orders</h2>
           <div class="snc-orders-head-actions">
-            <a class="snc-cat-btn snc-receipt-link" href="history.php" target="_blank" rel="noopener">View History</a>
+            <div class="snc-orders-head-buttons"><button type="button" class="snc-cat-btn snc-held-open" id="snc-held-open" aria-haspopup="dialog" aria-controls="snc-held-dialog">Held Orders <span class="snc-held-count" id="snc-held-count" hidden>0</span></button><a class="snc-cat-btn snc-receipt-link" href="history.php" target="_blank" rel="noopener">View History</a></div>
             <span class="snc-orders-refresh" id="snc-recent-orders-status" role="status">Loading updates…</span>
           </div>
         </div>
@@ -138,7 +142,7 @@ try {
     <aside class="snc-pos-card snc-cart" aria-label="Current order">
       <input type="hidden" id="snc-pos-csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
       <div class="snc-pos-head">
-        <h2>Current Order</h2>
+        <h2 id="snc-current-order-title" tabindex="-1">Current Order</h2>
         <button class="snc-cat-btn" id="snc-pos-clear" type="button">Clear</button>
       </div>
 
@@ -158,7 +162,28 @@ try {
 
       <ul class="snc-cart-list" id="snc-cart-list"></ul>
 
+      <div class="snc-discount-applied" id="snc-discount-applied" role="group" aria-label="Applied discount" hidden>
+        <div class="snc-discount-applied__info"><strong id="snc-discount-name"></strong><span class="snc-discount-applied__badge">Applied</span></div>
+        <strong class="snc-discount-applied__amount" id="snc-discount-amount"></strong>
+        <div class="snc-discount-applied__actions"><button type="button" class="snc-cat-btn" id="snc-discount-hold-applied" hidden>Hold &amp; Next Customer</button><button type="button" class="snc-cat-btn" id="snc-discount-change">Change</button><button type="button" class="snc-cat-btn" id="snc-discount-remove-applied">Remove</button></div>
+      </div>
+      <section class="snc-discount-pending" id="snc-discount-pending" aria-label="Discount request" hidden>
+        <h3 id="snc-discount-pending-title"></h3><span class="snc-discount-request-badge" id="snc-discount-pending-badge" role="status"></span>
+        <p id="snc-discount-pending-reason"></p><div class="snc-discount-pending-total"><span>Total if approved</span><strong id="snc-discount-pending-total"></strong></div>
+        <p class="snc-held-hint" id="snc-discount-pending-note"></p>
+        <div class="snc-discount-actions"><button type="button" class="snc-cat-btn" id="snc-discount-pending-check">Check Status</button><button type="button" class="snc-cat-btn" id="snc-discount-pending-remove">Remove Request</button><button type="button" class="snc-cat-btn" id="snc-discount-pending-hold">Hold &amp; Next Customer</button></div>
+      </section>
+      <details class="snc-discount-controls" id="snc-discount-panel"><summary id="snc-discount-heading">Apply Discount</summary>
+        <div class="snc-discount-fields">
+          <label>Discount<select id="snc-discount-choice"><option value="">Choose a discount</option></select></label>
+          <div id="snc-discount-custom" hidden class="snc-discount-fields"><label>Type<select id="snc-discount-type"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (₱)</option></select></label><label><span id="snc-discount-value-label">Discount rate (%)</span><input id="snc-discount-value" type="number" min="0.01" step="0.01"></label></div>
+          <label id="snc-discount-reason-field" hidden><span>Reason <span id="snc-discount-reason-hint">(optional)</span></span><input id="snc-discount-reason" maxlength="240"></label>
+          <div class="snc-discount-actions"><button type="button" class="snc-cat-btn" id="snc-discount-apply">Apply Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-keep" hidden>Keep Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-refresh" hidden>Check Status</button><button type="button" class="snc-cat-btn" id="snc-discount-remove" hidden>Remove Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-load" hidden>Resume Order</button></div>
+        </div><p class="snc-discount-message" id="snc-discount-status" role="status">One discount per order. Custom discounts need owner approval.</p>
+      </details>
       <div class="snc-summary-box">
+        <div class="snc-summary-line"><span>Subtotal</span><span id="snc-pos-subtotal">₱0.00</span></div>
+        <div class="snc-summary-line"><span>Discount</span><span id="snc-pos-discount">₱0.00</span></div>
         <div class="snc-summary-line snc-summary-line--total">
           <span>Total</span>
           <span id="snc-pos-total">₱0.00</span>
@@ -178,7 +203,7 @@ try {
           </select>
         </div>
         <div class="snc-field">
-          <label for="snc-amount-tendered">Amount Tendered</label>
+          <label for="snc-amount-tendered">Amount Received</label>
           <input class="snc-input" id="snc-amount-tendered" type="number" min="0" step="0.01" placeholder="0.00">
           <div class="snc-cash-shortcuts" role="group" aria-label="Cash amount shortcuts">
             <button class="snc-cat-btn" type="button" data-cash-amount="exact" disabled>Exact</button>
@@ -192,6 +217,15 @@ try {
       <button class="snc-pos-submit" id="snc-pos-submit" type="button" disabled>Charge &amp; Send to Kitchen</button>
     </aside>
   </main>
+  <dialog class="snc-held-dialog" id="snc-held-dialog" aria-labelledby="snc-held-title" aria-describedby="snc-held-description">
+    <div class="snc-held-dialog__head"><h2 id="snc-held-title">Held Orders</h2><button type="button" class="snc-cat-btn" id="snc-held-close">Close</button></div>
+    <div class="snc-held-orders snc-held-dialog__body">
+      <div class="snc-held-dialog__toolbar"><p class="snc-held-hint" id="snc-held-description">Discount requests saved for later payment. Close this window to serve the next customer.</p><button type="button" class="snc-cat-btn" id="snc-held-refresh">Refresh</button></div>
+      <p class="snc-held-message" id="snc-held-status" role="status">Loading held orders…</p>
+      <div class="snc-held-list" id="snc-held-list"></div>
+      <nav class="snc-held-pagination" aria-label="Held order pages"><button type="button" class="snc-cat-btn" id="snc-held-previous" hidden>Previous</button><span id="snc-held-page"></span><button type="button" class="snc-cat-btn" id="snc-held-next" hidden>Next</button></nav>
+    </div>
+  </dialog>
   <?php require __DIR__ . '/../includes/cashier-order-dialog.php'; ?>
 </body>
 </html>

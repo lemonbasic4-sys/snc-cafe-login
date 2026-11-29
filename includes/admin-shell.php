@@ -38,6 +38,12 @@
                 </a>
               </li>
               <li>
+                <a class="snc-nav-link<?= $adminPage === 'discounts' ? ' is-active' : '' ?>" href="discounts.php"<?= $adminPage === 'discounts' ? ' aria-current="page"' : '' ?>>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 5-14 14"/><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/></svg>
+                  <span>Discounts</span>
+                </a>
+              </li>
+              <li>
                 <a class="snc-nav-link<?= $adminPage === 'inventory' ? ' is-active' : '' ?>" href="inventory.php"<?= $adminPage === 'inventory' ? ' aria-current="page"' : '' ?>>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
                   <span>Inventory</span>
@@ -132,7 +138,7 @@
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
           </button>
-          <span class="snc-topbar__crumb">Owner Workspace · <?= ['menu' => 'Menu Management', 'sales' => 'Sales &amp; Transactions', 'inventory' => 'Inventory', 'staff' => 'Staff Management', 'audit' => 'Audit Trail', 'approvals' => 'Approvals', 'notifications' => 'Notifications', 'analytics' => 'Analytics &amp; Reports', 'settings' => 'System Settings', 'operations' => 'Live Operations'][$adminPage] ?? 'Overview' ?></span>
+          <span class="snc-topbar__crumb">Owner Workspace · <?= ['menu' => 'Menu Management', 'discounts' => 'Discounts', 'sales' => 'Sales &amp; Transactions', 'inventory' => 'Inventory', 'staff' => 'Staff Management', 'audit' => 'Audit Trail', 'approvals' => 'Approvals', 'notifications' => 'Notifications', 'analytics' => 'Analytics &amp; Reports', 'settings' => 'System Settings', 'operations' => 'Live Operations'][$adminPage] ?? 'Overview' ?></span>
         </div>
         <?php snc_notification_link('admin'); ?>
       </header>

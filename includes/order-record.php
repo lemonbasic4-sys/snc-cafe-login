@@ -21,7 +21,7 @@ if (!$id) {
             http_response_code(404);
             $error = 'This order could not be found.';
         } else {
-            $stmt = $pdo->prepare('SELECT item_name, quantity, unit_price, line_total FROM order_items WHERE order_id = :id ORDER BY id ASC');
+            $stmt = $pdo->prepare('SELECT item_name, notes, quantity, unit_price, line_total FROM order_items WHERE order_id = :id ORDER BY id ASC');
             $stmt->execute([':id' => $id]);
             $items = $stmt->fetchAll();
             $stmt = $pdo->prepare('SELECT method, amount_tendered, change_amount, paid_at FROM payments WHERE order_id = :id ORDER BY id ASC LIMIT 1');

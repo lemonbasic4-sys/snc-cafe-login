@@ -1,4 +1,14 @@
 /* SNC 2018 Café & Resto | Cashier POS Workspace */
+.snc-menu-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.snc-menu-search { width: 200px; max-width: 100%; }
+.snc-menu-results { color: var(--snc-text-primary); font-size: 13px; margin: 0 0 14px; }
+.snc-item-note-label { display: block; margin: 0; font-size: 11px; font-weight: 600; }
+.snc-item-note { display: block; width: 100%; min-width: 0; margin-top: 4px; font-size: 12px; }
+.snc-cart-row > div:first-child { min-width: 0; }
+@media (max-width: 600px) {
+  .snc-menu-filters { width: 100%; justify-content: flex-start; }
+  .snc-menu-search { width: 100%; }
+}
 *,
 *::before,
 *::after {
@@ -393,7 +403,7 @@ a:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px;
 .snc-cart-row {
   display: grid;
   grid-template-columns: 1fr auto auto;
-  align-items: center;
+  align-items: start;
   gap: 8px;
   padding: 9px 11px;
   border-bottom: 1px solid #eadecf;
@@ -620,3 +630,17 @@ a:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px;
 .snc-request-status__head .snc-cat-btn { min-height: 30px; padding: 5px 10px; font-size: 12px; }
 .snc-request-status p { margin: 8px 0 0; font-size: 14px; }
 .snc-request-status { margin-top: 16px; padding-top: 14px; }
+
+.snc-cart-note { grid-column: 1 / -1; min-width: 0; }
+.snc-cart-note__preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.snc-cart-note__text { font-size: 12px; color: var(--snc-text-secondary); overflow-wrap: anywhere; flex: 1 1 100%; }
+.snc-note-action { padding: 2px 0; border: 0; background: transparent; color: #785337; font-size: 11px; font-weight: 650; text-align: left; }
+.snc-note-action:hover { color: var(--snc-text-primary); text-decoration: underline; }
+.snc-note-action:disabled { opacity: .5; cursor: default; }
+.snc-cart-note__editor .snc-item-note { font-size: 12px; }
+.snc-cart-note__controls { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.snc-cart-note__controls .snc-item-note { flex: 1; width: 0; margin-top: 0; }
+.snc-cart-note__controls .snc-note-action { flex: none; padding: 8px 2px; }
+.snc-cart-note__controls .snc-note-action:first-of-type { padding: 8px 12px; border-radius: 6px; background: var(--snc-color-bistre); color: var(--snc-text-on-dark); }
+.snc-cart-note__hint { margin: 4px 0 0; font-size: 11px; color: var(--snc-text-secondary); }
+.snc-cart-note [hidden] { display: none; }

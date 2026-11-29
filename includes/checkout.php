@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/inventory.php';
+require_once __DIR__.'/discounts.php';
 require_once __DIR__.'/system-settings.php';
 require_once __DIR__.'/array-utils.php';
+require_once __DIR__.'/item-notes.php';
 
 function snc_checkout_cents(mixed $value): int
 {
@@ -31,11 +33,18 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
         $requested[$id]=($requested[$id]??0)+$qty;
     }
     ksort($requested);
+    $itemNotes=snc_item_notes($input);
     $type=$payload['order_type']??'dine_in';$method=$payload['payment_method']??'cash';$note=$payload['table_or_note']??'';
     if (!in_array($type,['dine_in','takeout'],true)||!in_array($method,['cash','gcash','card'],true)) throw new InvalidArgumentException('Choose a valid order type and payment method.');
     if (!is_string($note)||mb_strlen(trim($note))>80||preg_match('/[\x00-\x1f\x7f]/u',$note)) throw new InvalidArgumentException('Table or customer must be at most 80 characters.');
     $note=trim($note);$cash=$method==='cash'?snc_checkout_cents($payload['amount_tendered']??null):null;
-    $hash=hash('sha256',json_encode([$requested,$type,$method,$note,$cash],JSON_THROW_ON_ERROR));
+    $discountInput=$payload['discount']??['kind'=>'none'];
+    if(!is_array($discountInput))throw new InvalidArgumentException('Choose a valid discount.');
+    $hasDiscount=($discountInput['kind']??'none')!=='none';
+    $hashInput=[$requested,$type,$method,$note,$cash];
+    if($hasDiscount){ksort($discountInput);$hashInput[]=$discountInput;}
+    if($itemNotes)$hashInput[]=['item_notes'=>$itemNotes];
+    $hash=hash('sha256',json_encode($hashInput,JSON_THROW_ON_ERROR));
     // Recognize base-item retries submitted before the coffee-options rollback.
     $previousFormat=[];
     foreach($requested as $id=>$qty) {
@@ -50,7 +59,7 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
         $stmt=$pdo->prepare('INSERT INTO order_requests(request_key,request_hash,cashier_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE request_key=VALUES(request_key)');
         $stmt->execute([$key,$hash,$user['id']]);
         $stmt=$pdo->prepare('SELECT * FROM order_requests WHERE request_key=? FOR UPDATE');$stmt->execute([$key]);$request=$stmt->fetch();
-        if ((int)$request['cashier_id']!==(int)$user['id']||(!hash_equals($request['request_hash'],$hash)&&!hash_equals($request['request_hash'],$previousHash))) throw new RuntimeException('This checkout request was already used with different details.',409);
+        if ((int)$request['cashier_id']!==(int)$user['id']||(!hash_equals($request['request_hash'],$hash)&&($hasDiscount||$itemNotes||!hash_equals($request['request_hash'],$previousHash)))) throw new RuntimeException('This checkout request was already used with different details.',409);
         if ($request['order_id']) {
             $stmt=$pdo->prepare('SELECT o.id,o.order_number,o.total_amount,o.payment_status,p.change_amount,p.method AS payment_method FROM orders o JOIN payments p ON p.order_id=o.id WHERE o.id=? ORDER BY p.id LIMIT 1');
             $stmt->execute([$request['order_id']]);$result=$stmt->fetch();
@@ -66,7 +75,7 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
             if (!$item||!(int)$item['is_available']) throw new InvalidArgumentException('One or more selected items are unavailable. Refresh the menu.');
             $price=snc_checkout_cents($item['price']);$line=$price*$qty;$total+=$line;
             if ($line>9999999999||$total>9999999999) throw new InvalidArgumentException('The order total exceeds the supported limit.');
-            $menu[]=['id'=>$id,'name'=>$item['name'],'qty'=>$qty,'price'=>$price,'line'=>$line];
+            $menu[]=['id'=>$id,'name'=>$item['name'],'qty'=>$qty,'price'=>$price,'line'=>$line]+(isset($itemNotes[$id])?['notes'=>$itemNotes[$id]]:[]);
             $stmt=$pdo->prepare('SELECT stock_tracking,revision FROM menu_recipes WHERE menu_item_id=? FOR UPDATE');$stmt->execute([$id]);$recipe=$stmt->fetch();
             if (!$recipe||$recipe['stock_tracking']!=='recipe') continue;
             $stmt=$pdo->prepare('SELECT ingredient_id,quantity FROM menu_recipe_ingredients WHERE menu_item_id=? ORDER BY ingredient_id FOR UPDATE');$stmt->execute([$id]);$parts=$stmt->fetchAll();
@@ -79,8 +88,12 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
             }
         }
 
+        $subtotal=$total;
+        $discount=snc_discount_checkout($pdo,$user,$discountInput,$menu,$subtotal,$type,$note);
+        $discountCents=$discount?snc_discount_cents($discount['amount']):0;
+        $total=$subtotal-$discountCents;
         $tendered=$cash??$total;
-        if ($tendered<$total) throw new InvalidArgumentException('Amount tendered is less than the order total.');
+        if ($tendered<$total) throw new InvalidArgumentException('Amount received is less than the order total.');
         ksort($demands);$stock=[];
         foreach ($demands as $id=>$used) {
             $stmt=$pdo->prepare('SELECT * FROM inventory_ingredients WHERE id=? FOR UPDATE');$stmt->execute([$id]);$ingredient=$stmt->fetch();
@@ -90,12 +103,13 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
             if ($ingredient['base_unit']==='pcs' && $used%1000) throw new RuntimeException('A recipe has an invalid pieces quantity. Ask the owner to review it.',409);
             $stock[$id]=$ingredient+['before'=>$before,'after'=>$before-$used];
         }
-        $stmt=$pdo->prepare("INSERT INTO orders(order_number,cashier_id,order_type,table_or_note,subtotal,discount_amount,total_amount,payment_status,kitchen_status,receipt_profile) VALUES(?,?,?,?,?,0,?,'paid','pending',?)");
-        $stmt->execute(['TMP-'.bin2hex(random_bytes(8)),$user['id'],$type,$note,snc_checkout_money($total),snc_checkout_money($total),json_encode(snc_receipt_profile($settings),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+        $stmt=$pdo->prepare("INSERT INTO orders(order_number,cashier_id,order_type,table_or_note,subtotal,discount_amount,total_amount,payment_status,kitchen_status,receipt_profile,discount_profile) VALUES(?,?,?,?,?,?,?,'paid','pending',?,?)");
+        $stmt->execute(['TMP-'.bin2hex(random_bytes(8)),$user['id'],$type,$note,snc_checkout_money($subtotal),snc_checkout_money($discountCents),snc_checkout_money($total),json_encode(snc_receipt_profile($settings),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$discount?json_encode($discount,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE):null]);
         $orderId=(int)$pdo->lastInsertId();$number=sprintf('SNC-%s-%04d',(new DateTimeImmutable('now',new DateTimeZone('Asia/Singapore')))->format('Ymd'),$orderId);
+        if($discount&&$discount['request_id'])$pdo->prepare("UPDATE discount_requests SET used_order_id=?,held_status='completed' WHERE id=?")->execute([$orderId,$discount['request_id']]);
         $pdo->prepare('UPDATE orders SET order_number=? WHERE id=?')->execute([$number,$orderId]);
-        $stmt=$pdo->prepare('INSERT INTO order_items(order_id,menu_item_id,item_name,unit_price,quantity,line_total) VALUES(?,?,?,?,?,?)');
-        foreach ($menu as $item) $stmt->execute([$orderId,$item['id'],$item['name'],snc_checkout_money($item['price']),$item['qty'],snc_checkout_money($item['line'])]);
+        $stmt=$pdo->prepare('INSERT INTO order_items(order_id,menu_item_id,item_name,unit_price,quantity,line_total,notes) VALUES(?,?,?,?,?,?,?)');
+        foreach ($menu as $item) $stmt->execute([$orderId,$item['id'],$item['name'],snc_checkout_money($item['price']),$item['qty'],snc_checkout_money($item['line']),$item['notes']??'']);
         $pdo->prepare('INSERT INTO payments(order_id,method,amount_tendered,change_amount,cashier_id) VALUES(?,?,?,?,?)')->execute([$orderId,$method,snc_checkout_money($tendered),snc_checkout_money($tendered-$total),$user['id']]);
         $stmt=$pdo->prepare('INSERT INTO order_recipe_usage(order_id,menu_item_id,item_name,quantity_sold,recipe_revision,ingredient_id,base_unit,quantity_per_item,quantity_used) VALUES(?,?,?,?,?,?,?,?,?)');
         foreach ($snapshots as [$id,$name,$qty,$rev,$ingredientId,$perItem,$used]) $stmt->execute([$orderId,$id,$name,$qty,$rev,$ingredientId,$stock[$ingredientId]['base_unit'],snc_inventory_decimal($perItem),snc_inventory_decimal($used)]);
@@ -105,7 +119,7 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
             $stmt->execute([$id,$ingredient['name'],$ingredient['base_unit'],snc_inventory_decimal(-$demands[$id]),snc_inventory_decimal($ingredient['before']),snc_inventory_decimal($ingredient['after']),'Sold order '.$number,$user['id'],$user['full_name'],bin2hex(random_bytes(16)),$hash,$orderId]);
         }
         $pdo->prepare('UPDATE order_requests SET order_id=? WHERE request_key=?')->execute([$orderId,$key]);
-        snc_audit_write($pdo,$user,'order','paid','order',$orderId,$number,null,['order_number'=>$number,'total_amount'=>snc_checkout_money($total),'payment_method'=>$method,'items_count'=>array_sum($requested),'kitchen_status'=>'pending']);
+        snc_audit_write($pdo,$user,'order','paid','order',$orderId,$number,null,['order_number'=>$number,'total_amount'=>snc_checkout_money($total),'payment_method'=>$method,'discount_amount'=>snc_checkout_money($discountCents),'discount_name'=>$discount['name']??null,'reason'=>$discount['reason']??null,'approved_by'=>$discount['approved_by']??null,'items_count'=>array_sum($requested),'kitchen_status'=>'pending']);
         $pdo->commit();
         return ['id'=>$orderId,'order_number'=>$number,'total_amount'=>snc_checkout_money($total),'change_amount'=>snc_checkout_money($tendered-$total),'payment_method'=>$method,'payment_status'=>'paid'];
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack();throw $e; }

@@ -32,7 +32,7 @@ if (!$orderId) {
         // Use recorded names and prices, never the current menu. Payment is separate from kitchen completion.
         $stmt = $pdo->prepare(
             "SELECT o.order_number, o.order_type, o.table_or_note, o.subtotal, o.discount_amount,
-                    o.total_amount, o.receipt_profile, p.method, p.amount_tendered, p.change_amount, p.paid_at,
+                    o.total_amount, o.discount_profile, o.receipt_profile, p.method, p.amount_tendered, p.change_amount, p.paid_at,
                     u.full_name AS cashier_name
              FROM orders o
              JOIN payments p ON p.order_id = o.id
@@ -46,9 +46,10 @@ if (!$orderId) {
             http_response_code(404);
             $error = 'A paid receipt is not available for this order.';
         } else {
+            $discountProfile=json_decode($order['discount_profile']??'null',true);
             $saved=json_decode($order['receipt_profile']??'null',true);
             if(is_array($saved))foreach($receiptProfile as $key=>$value)if(is_string($saved[$key]??null))$receiptProfile[$key]=$saved[$key];
-            $stmt = $pdo->prepare('SELECT item_name, unit_price, quantity, line_total FROM order_items WHERE order_id = :id ORDER BY id ASC');
+            $stmt = $pdo->prepare('SELECT item_name, notes, unit_price, quantity, line_total FROM order_items WHERE order_id = :id ORDER BY id ASC');
             $stmt->execute([':id' => $orderId]);
             $items = $stmt->fetchAll();
         }
@@ -68,7 +69,7 @@ if (!$orderId) {
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=1.1">
-  <link rel="stylesheet" href="../assets/css/snc-receipt.css?v=1.2">
+  <link rel="stylesheet" href="../assets/css/snc-receipt.css?v=1.3">
   <script src="../assets/js/snc-receipt.js?v=1.1" defer></script>
 </head>
 <body class="snc-receipt-page<?= $paperWidth==='58'?' snc-receipt-page--58':'' ?>">
@@ -120,18 +121,20 @@ if (!$orderId) {
         <thead><tr><th scope="col">Item / Qty × Price</th><th scope="col">Amount</th></tr></thead>
         <tbody>
           <?php foreach ($items as $item): ?>
-          <tr><td><?= snc_receipt_escape($item['item_name']) ?><span><?= (int) $item['quantity'] ?> × <?= snc_receipt_money($item['unit_price']) ?></span></td><td><?= snc_receipt_money($item['line_total']) ?></td></tr>
+          <tr><td><?= snc_receipt_escape($item['item_name']) ?><?php if (isset($item['notes']) && $item['notes'] !== ''): ?><span>Note: <?= snc_receipt_escape($item['notes']) ?></span><?php endif; ?><span><?= (int) $item['quantity'] ?> × <?= snc_receipt_money($item['unit_price']) ?></span></td><td><?= snc_receipt_money($item['line_total']) ?></td></tr>
           <?php endforeach; ?>
         </tbody>
       </table>
+      <?php if(!empty($discountProfile['reason'])): ?><p>Discount reason: <?= snc_receipt_escape($discountProfile['reason']) ?></p><?php endif; ?>
+      <?php if(!empty($discountProfile['approved_by'])): ?><p>Approved by: <?= snc_receipt_escape($discountProfile['approved_by']) ?></p><?php endif; ?>
       <dl class="snc-receipt-meta snc-receipt-totals">
         <div><dt>Subtotal</dt><dd><?= snc_receipt_money($order['subtotal']) ?></dd></div>
         <?php if ((float) $order['discount_amount'] > 0): ?>
-        <div><dt>Discount</dt><dd><?= snc_receipt_money($order['discount_amount']) ?></dd></div>
+        <div><dt><?= snc_receipt_escape(isset($discountProfile['name'])?'Discount · '.$discountProfile['name']:'Discount') ?></dt><dd><?= snc_receipt_money($order['discount_amount']) ?></dd></div>
         <?php endif; ?>
         <div class="snc-receipt-total"><dt>Total</dt><dd><?= snc_receipt_money($order['total_amount']) ?></dd></div>
         <div><dt>Payment</dt><dd><?= snc_receipt_escape(strtoupper($order['method'])) ?> · PAID</dd></div>
-        <div><dt>Amount tendered</dt><dd><?= snc_receipt_money($order['amount_tendered']) ?></dd></div>
+        <div><dt>Amount received</dt><dd><?= snc_receipt_money($order['amount_tendered']) ?></dd></div>
         <div><dt>Change</dt><dd><?= snc_receipt_money($order['change_amount']) ?></dd></div>
       </dl>
       <footer class="snc-receipt-footer">

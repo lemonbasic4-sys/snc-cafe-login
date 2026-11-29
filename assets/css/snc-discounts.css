@@ -1,0 +1,136 @@
+.snc-discount-form {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:24px 0;}
+.snc-discount-form label,.snc-discount-fields label {display:flex;flex-direction:column;gap:8px;font-weight:600;}
+.snc-discount-form input,.snc-discount-form select,.snc-discount-fields input,.snc-discount-fields select {width:100%;box-sizing:border-box;min-height:46px;border:1px solid #d9bea7;border-radius:9px;background:#fffdfa;color:#3c291d;padding:10px 12px;font:inherit;}
+.snc-discount-form .snc-menu-actions {grid-column:1/-1;}
+.snc-discount-controls {border-top:1px solid #e6d3c2;margin-top:16px;padding:16px 0;}
+.snc-discount-controls summary {cursor:pointer;font-weight:700;}
+.snc-discount-fields {display:grid;gap:16px;margin-top:18px;}
+.snc-discount-fields [hidden],.snc-discount-controls [hidden] {display:none;}
+.snc-discount-actions {display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.snc-discount-message {line-height:1.5;margin:12px 0 0;}
+.snc-discount-review {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:24px 0;}
+@media(max-width:750px){.snc-discount-form,.snc-discount-review {grid-template-columns:1fr;}}
+
+.snc-discount-fields #snc-discount-custom {grid-template-columns:repeat(2,minmax(0,1fr));}
+.snc-discount-fields input,.snc-discount-fields select,.snc-discount-form input,.snc-discount-form select {font-weight:400;}
+
+/* Keep cashier discount controls consistent with the surrounding payment fields. */
+.snc-discount-controls {padding:12px 0;margin-top:12px;}
+.snc-discount-controls summary {font-size:14px;}
+.snc-discount-controls .snc-discount-fields {gap:12px;margin-top:14px;}
+.snc-discount-controls .snc-discount-fields label {gap:4px;font-size:11.5px;font-weight:700;color:var(--snc-text-secondary);}
+.snc-discount-controls input,.snc-discount-controls select {height:36px;min-height:36px;padding:0 10px;font-size:13px;border-color:#cdb9a3;border-radius:var(--snc-radius-md);}
+.snc-discount-controls #snc-discount-reason-hint {font-weight:400;}
+.snc-discount-controls .snc-discount-message {font-size:12px;}
+.snc-discount-applied {display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;border-top:1px solid #e6d3c2;padding:14px 0;margin-top:12px;font-size:13px;}
+.snc-discount-applied[hidden] {display:none;}
+.snc-discount-applied__info {display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;flex:1 1 150px;min-width:0;}
+.snc-discount-applied__info strong {overflow-wrap:anywhere;}
+.snc-discount-applied__badge {background:#e5f0e8;color:#276344;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap;}
+.snc-discount-applied__amount {font-variant-numeric:tabular-nums;white-space:nowrap;}
+.snc-discount-applied__actions {display:flex;gap:6px;}
+.snc-discount-applied__actions .snc-cat-btn {font-size:12px;padding:7px 10px;}
+
+/* Owner discount screens share the admin table and form scale. */
+.snc-discount-workspace,.snc-discount-workspace .snc-card {min-width:0;}
+.snc-discount-workspace .snc-menu-panel {gap:18px;}
+.snc-discount-workspace .snc-card p {margin:0;}
+.snc-discount-workspace .snc-menu-hint {font-size:13px;}
+.snc-discount-workspace .snc-discount-form {gap:18px 20px;margin:0;}
+.snc-discount-workspace label {min-width:0;font-size:14px;font-weight:650;color:var(--snc-text-secondary);}
+.snc-discount-workspace input:not([type="hidden"]),.snc-discount-workspace select {height:38px;min-height:38px;min-width:0;padding:0 11px;border:1px solid #cdb9a3;border-radius:var(--snc-radius-md);background:var(--snc-color-surface);color:var(--snc-text-primary);font:400 14px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;}
+.snc-discount-workspace input:focus-visible,.snc-discount-workspace select:focus-visible {outline:3px solid var(--snc-color-gold);outline-offset:2px;}
+.snc-discount-section-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.snc-discount-section-head h2 {display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.snc-discount-table {min-width:640px;font-size:14px;}
+.snc-discount-table thead {background:var(--snc-color-ivory);}
+.snc-discount-table th {font-size:12px;padding:11px 12px;}
+.snc-discount-table td {padding:12px;line-height:1.5;vertical-align:middle;}
+.snc-discount-table th:first-child,.snc-discount-table td:first-child {white-space:normal;min-width:180px;overflow-wrap:anywhere;}
+.snc-discount-table th.snc-discount-number,.snc-discount-table td.snc-discount-number {text-align:right;font-variant-numeric:tabular-nums;}
+.snc-discount-table th:last-child,.snc-discount-table td:last-child {width:1%;white-space:nowrap;}
+.snc-discount-table .snc-menu-button {min-height:32px;padding:5px 11px;font-size:13px;}
+.snc-discount-table tbody tr:hover {background:#fcf9f5;}
+.snc-discount-secondary {display:block;margin-top:4px;font-size:12px;color:var(--snc-text-secondary);}
+.snc-discount-status {display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#eee6dd;color:var(--snc-text-secondary);font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;}
+.snc-discount-status[data-status="approved"] {background:#e6efe7;color:var(--snc-status-success);}
+.snc-discount-status[data-status="pending"] {background:#f7e9cc;color:#805417;}
+.snc-discount-status[data-status="rejected"] {background:#f8e6e2;color:#963f34;}
+.snc-discount-facts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 24px;margin:0;}
+.snc-discount-facts dt,.snc-discount-description>span {font-size:13px;color:var(--snc-text-secondary);}
+.snc-discount-facts dd {margin:6px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.snc-discount-facts small {display:block;font-size:12px;color:var(--snc-text-secondary);}
+.snc-discount-note {padding:12px 14px;border:1px solid var(--snc-color-border);border-radius:var(--snc-radius-md);background:var(--snc-color-ivory);}
+.snc-discount-note h3,.snc-discount-decision h3 {margin:0 0 6px;font-size:13px;}
+.snc-discount-note p,.snc-discount-decision p {font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.snc-discount-items {min-width:400px;}
+.snc-discount-items th:not(:first-child) {width:120px;}
+.snc-discount-summary {display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px);align-items:start;gap:24px;}
+.snc-discount-description {display:grid;gap:6px;overflow-wrap:anywhere;}
+.snc-discount-description strong {font-size:14px;}
+.snc-discount-totals {display:grid;gap:10px;margin:0;font-size:14px;}
+.snc-discount-totals>div {display:flex;justify-content:space-between;gap:18px;}
+.snc-discount-totals dd {margin:0;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.snc-discount-totals__total {border-top:1px solid var(--snc-color-border);padding-top:10px;font-size:16px;font-weight:700;}
+.snc-discount-decision {display:grid;justify-items:start;gap:8px;border-top:1px solid var(--snc-color-border);padding-top:16px;}
+.snc-discount-decision h3 {margin:0;}
+.snc-discount-workspace .snc-discount-reviewer {font-size:12px;color:var(--snc-text-secondary);}
+.snc-discount-decision-form {display:grid;gap:14px;width:100%;}
+.snc-discount-decision-form label {display:block;max-width:640px;line-height:1.5;}
+.snc-discount-decision-form input {display:block;width:100%;margin-top:6px;}
+.snc-discount-field-hint {font-size:13px;font-weight:400;}
+.snc-discount-search {gap:10px;margin:0;}
+.snc-discount-search label {flex:1 1 320px;max-width:520px;}
+.snc-discount-workspace .snc-menu-pagination {margin-top:0;}
+@media(max-width:1100px){.snc-discount-facts {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:750px){.snc-discount-summary {grid-template-columns:1fr;gap:18px;}.snc-discount-totals {width:100%;max-width:340px;margin-left:auto;}.snc-discount-search label {max-width:none;}}
+@media(max-width:440px){.snc-discount-facts {grid-template-columns:1fr;gap:12px;}}
+
+.snc-discount-dialog {width:min(600px,calc(100% - 32px));}
+.snc-discount-modal-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.snc-discount-modal-fields label {display:flex;flex-direction:column;gap:6px;min-width:0;}
+.snc-discount-modal-wide {grid-column:1/-1;}
+.snc-discount-dialog .snc-menu-error {margin:0 0 16px;}
+.snc-discount-dialog .snc-discount-modal-hint {margin:16px 0 0;font-size:12px;}
+.snc-discount-dialog [hidden] {display:none;}
+.snc-discount-dialog[open] {overscroll-behavior:contain;}
+@media(max-width:480px){.snc-discount-modal-fields {grid-template-columns:1fr;}.snc-discount-modal-wide {grid-column:auto;}}
+
+.snc-held-orders {display:grid;gap:12px;}
+.snc-held-orders .snc-pos-head {margin:0;}
+.snc-held-orders h2 {display:flex;align-items:center;gap:8px;}
+.snc-held-orders .snc-menu-count {padding:2px 8px;border-radius:999px;background:#efe5d8;color:var(--snc-text-secondary);font-size:12px;}
+.snc-held-hint,.snc-held-message {font-size:12px;line-height:1.5;color:var(--snc-text-secondary);margin:0;overflow-wrap:anywhere;}
+.snc-held-message:empty {display:none;}
+.snc-held-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;}
+.snc-held-card,.snc-discount-pending {display:grid;gap:10px;padding:14px;border:1px solid var(--snc-color-border);border-radius:var(--snc-radius-md);background:var(--snc-color-ivory);min-width:0;font-size:13px;}
+.snc-held-card h3,.snc-discount-pending h3 {font-size:14px;margin:0;overflow-wrap:anywhere;}
+.snc-held-card p,.snc-discount-pending p {margin:0;line-height:1.5;overflow-wrap:anywhere;}
+.snc-held-card__head {display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;justify-content:space-between;}
+.snc-discount-request-badge {display:inline-flex;align-items:center;justify-self:start;gap:6px;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.4;background:#f7e9cc;color:#805417;}
+.snc-discount-request-badge::before {content:"";width:7px;height:7px;flex-shrink:0;border-radius:50%;background:currentColor;}
+.snc-discount-request-badge[data-status="approved"] {background:#e6efe7;color:#276344;}
+.snc-discount-request-badge[data-status="rejected"],.snc-discount-request-badge[data-status="changed"] {background:#f8e6e2;color:#963f34;}
+.snc-discount-pending[hidden] {display:none;}
+.snc-discount-pending-total {display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;}
+.snc-discount-pending-total strong {white-space:nowrap;font-variant-numeric:tabular-nums;}
+.snc-held-card .snc-cat-btn,.snc-discount-pending .snc-cat-btn {font-size:12px;padding:7px 10px;}
+.snc-held-card button:disabled {opacity:.6;cursor:not-allowed;}
+.snc-held-pagination {display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:12px;}
+.snc-held-pagination:has(span:empty):not(:has(button:not([hidden]))) {display:none;}
+.snc-held-pagination [hidden] {display:none;}
+
+.snc-orders-head-buttons {display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;}
+.snc-held-open {display:inline-flex;align-items:center;justify-content:center;gap:7px;}
+.snc-held-count {display:inline-flex;align-items:center;justify-content:center;min-width:20px;padding:2px 6px;border-radius:999px;background:#e8d8c1;color:var(--snc-text-primary);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums;}
+.snc-held-count[hidden] {display:none;}
+.snc-held-dialog {width:min(780px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--snc-color-border);border-radius:var(--snc-radius-lg);background:var(--snc-color-surface);color:var(--snc-text-primary);box-shadow:0 16px 48px #2f20172b;overflow:hidden;}
+.snc-held-dialog::backdrop {background:#2f201799;}
+.snc-held-dialog[open] {display:flex;flex-direction:column;}
+.snc-held-dialog__head {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;padding:16px 20px;border-bottom:1px solid var(--snc-color-border);}
+.snc-held-dialog__head h2 {margin:0;font-size:18px;}
+.snc-held-dialog__body {padding:18px 20px;overflow-y:auto;min-height:0;overscroll-behavior:contain;}
+.snc-held-dialog__toolbar {display:flex;align-items:start;justify-content:space-between;gap:16px;}
+.snc-held-dialog__toolbar>button {flex-shrink:0;}
+.snc-held-dialog .snc-cat-btn {display:inline-flex;align-items:center;justify-content:center;line-height:1.3;}
+@media(max-width:480px){.snc-held-dialog__head,.snc-held-dialog__body {padding:14px;}.snc-held-dialog__toolbar {flex-wrap:wrap;}}

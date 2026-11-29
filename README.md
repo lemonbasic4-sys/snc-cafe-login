@@ -1,5 +1,13 @@
 # SNC 2018 Café & Resto — Management System
 
+### Live Operations
+
+Owners open **Live Operations** for a read-only queue of paid Pending, Preparing and Ready orders. Completed, unpaid and voided orders are excluded. Counts cover the entire active queue, independently of the kitchen-status and order-type filters. The list shows oldest orders first, 25 per page, with received time/elapsed age, recorded items, table/customer, cashier, payment method and latest void-request status. The earliest payment supplies the displayed method without duplicating orders. Pending void requests leave orders active.
+
+Visible pages refresh every ten seconds and update elapsed ages locally. Filters and pagination stay applied; stale page numbers clamp to the last available page. Failed updates retain displayed data with an unavailable warning rather than showing a false empty queue. Returning to a hidden tab refreshes it. **View Details** opens the existing order dialog without print, kitchen-state or void controls; **Refresh Details** updates that snapshot separately. The standalone `order.php?view=monitor` fallback is also read-only and returns to Live Operations. No preparation targets, overdue warnings, sounds or new order statuses are introduced.
+
+The page and GET-only `api/live_operations.php` endpoint require an active owner session. No migration is needed. Run `D:/xampp/php/php.exe tests/live-operations.php` for queue inclusion, global counts, combined filters, pending void visibility, item/payment data, pagination, elapsed age and void exclusion. Fixtures roll back. Authenticated HTTP checks verified page/API permissions, invalid filters and GET-only access. Browser checks covered populated/empty queues, filters, updates and read-only details. The tagged browser fixture was removed.
+
 ### System Settings
 
 Owners open **System Settings** in the sidebar to edit the business name, optional address/contact number, optional receipt header/footer, default 58 mm or 80 mm paper width, and enabled Cash/GCash/Card methods. The side preview updates unsaved text safely without changing any transaction. **Discard Changes** reloads saved values. At least one payment method is required. Saves require an active owner, CSRF and the current edit revision; stale edits are rejected. Actual changes record before/after values in Audit Trail, with a **View Settings History** link. Unchanged saves do not create extra events.
@@ -143,6 +151,25 @@ Receipts use saved item names, prices, and payment amounts and require a cashier
 > **Implementation status:** The provided project package is described as containing the frontend-only Login V7. The Owner Dashboard V5.1 and its sidebar are **approved design references**, not verified implemented code. Live Operations requirements are **under discussion**. Do not present prototypes, sample values, or planned backend features as deployed functionality.
 
 ---
+
+
+## Discounts and approvals
+
+Owners configure named percentage or fixed discounts from **Management → Discounts** in the owner sidebar, with name, type, value, and active status. Owner presets are pre-authorized: selecting one applies it automatically without a reason or approval request. Quantity changes recalculate the applied preset; clearing or paying the order resets it. No promotional presets are enabled automatically. Cashiers select a saved owner discount under **Apply Discount** before charging. Applied discounts collapse into a compact name/amount row with an Applied badge and Change/Remove actions, keeping checkout totals in view. Change opens the editor; Keep Discount retains the existing choice. The totals show the discount as a deduction. Custom discounts always require an owner decision under **Approvals → Discount Requests**; pending requests are not orders and do not reserve stock or enter the kitchen queue.
+
+Cashiers submit custom discounts with a required reason using **Hold Order & Request Approval**. The server saves the cart, the POS clears for the next customer, and the **Held Orders** button beside **View History** opens a modal containing pending, approved and rejected requests for the signed-in cashier, with Check Status, Resume Order and Remove Request. Its count badge appears when carts are waiting. The modal stays closed during normal checkout, opens after a custom request is saved, and closes when an order is resumed; Close or Escape returns to the POS without changing its cart. Held carts persist across reloads, are paginated, and refresh every ten seconds. The compact pending summary shows the discount, approval status, reason and total if approved; its actual total stays undiscounted until approval. **Hold & Next Customer** parks a resumed cart again and opens Held Orders. A different held cart cannot replace an occupied POS cart.
+
+Resume rechecks current menu prices/availability, preset revisions and aggregate recipe stock without reserving or deducting ingredients. Changed prices or discount rules require a new approval; insufficient stock blocks that resumed checkout. A resumed request keeps cart details fixed; remove the request before editing them. Removing a current request keeps its cart available for regular-price payment, revokes the approval and records cancellation in Audit Trail. Owner Approvals includes Cancelled requests. Paid requests leave Held Orders atomically with checkout, and an already-paid request cannot be resumed or reused. Existing notifications still bring the cashier to the requested cart without overwriting another customer.
+
+The Discounts management page opens with the saved list. Add Discount opens a blank modal; Edit opens that discount in an Edit Discount modal with Save Changes. Cancel or Escape dismisses without saving. Successful saves return to the updated list; validation failures keep entered values and show the error in the modal. Existing edit links reopen the matching dialog.
+
+Discount settings and request pages load the shared POS table styles alongside admin styles. Discount forms use the standard admin field scale, tables fill their cards with aligned monetary columns, and request details group cashier/context, cart items, totals, and the owner decision. Request search and Reset retain the discount request type and status filter.
+
+Only one discount applies per order. The server calculates amounts in integer cents, rounds percentages half up, caps discounts at the subtotal, and calculates tender/change from the resulting total. Custom approval is tied to the requesting cashier, exact item quantities and recorded prices, order type/customer, and discount value/reason. It can be consumed once; checkout retries return the existing order. Cart changes remove the applied discount and require renewed approval when applicable. Preset revisions require the cashier to review changed preset values before checkout. Legacy preset approval/reason flags no longer affect owner presets; previously saved order details remain unchanged. Requests and decisions generate recipient-scoped notifications and audit events.
+
+Orders retain the discount name, type/value, amount, reason, and approving owner. Receipts and order details display saved discount information; sales, dashboard and analytics continue to use saved net totals and their existing discount allocation rules. Stock deduction remains based on quantities sold. This version does not implement stacking, item-specific discounts, or statutory discount/tax rules.
+
+Existing installations require `database/discounts.sql` after system settings and in-app notifications; then apply `database/held-discounts.sql` for persistent holds and cancellation. Both are applied locally and included in `database/schema.sql`. Run `D:/xampp/php/php.exe tests/discounts.php` for permissions, cent rounding, capped amounts, exact-cart approvals, rejection, single-use consumption, retry protection, cash change, receipt snapshots, notifications, audit and recipe stock behavior. Disposable test records are removed. Notification tab and Refresh text alignment uses scoped inbox styles.
 
 ## 1. Project Overview
 
@@ -580,19 +607,19 @@ The owner sidebar should **not** include routine **Point of Sale** or **Kitchen 
 
 ---
 
-## 8. Live Operations — Requirements Under Discussion
+## 8. Live Operations — Approved Scope and Future Discussion
 
 **Confirmed:** The Admin is the business owner and requires monitoring visibility, not routine Cashier or Kitchen controls.
 
-**Not yet approved:** Exact detail level, order timeline, delay thresholds, cashier session tracking, real-time delivery mechanism, and final layout.
+**Approved and implemented:** Active paid-order monitoring, global Pending/Preparing/Ready counts, status/type filters, recorded item and payment details, elapsed received time, void-request status, and ten-second polling. See the Live Operations section above.
 
-Possible capabilities for review (do **not** implement without confirmation):
+**Not yet approved:** Detailed event timelines, delay thresholds, cashier session tracking, target preparation times, and automated delay alerts.
 
-- Summary counts for active/preparing/ready orders.
-- Read-only individual order details or a hybrid summary/detail view.
-- Cashier activity and kitchen progress indicators.
-- Order timeline and configured delay warnings.
-- Monitoring filters and historical views.
+Future capabilities for review (do **not** implement without confirmation):
+
+- Cashier session/activity monitoring beyond the recorded cashier name.
+- A detailed order event timeline and configured delay warnings.
+- Preparation targets and related alerts.
 
 **Do not invent** order statuses, preparation targets, staff procedures, or automated alerts as confirmed SNC business rules. Confirm the actual workflow first.
 
@@ -626,3 +653,9 @@ cashier1
 kitchen1
 
 lahat ng users password and password by default
+
+### Cashier menu search and item notes
+
+Search beside the category filters matches menu names and categories, within the selected category. Each cart row has an optional kitchen note (up to 240 characters), applying to every unit of that menu item. Notes persist in held discount carts and paid orders, appear on kitchen tickets, order details, and receipts, and form part of checkout retry and discount approval identity. Notes describe preparation instructions; recipe stock deductions still use the configured recipe.
+
+Existing installations: apply `database/item-notes.sql` before deploying this change. Fresh installations include the column in `database/schema.sql`. Run `D:/xampp/php/php.exe tests/item-notes.php` and `D:/xampp/php/php.exe tests/discounts.php`.

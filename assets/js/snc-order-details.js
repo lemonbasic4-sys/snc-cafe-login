@@ -64,13 +64,16 @@
     data.items.forEach((item) => {
       const row = element('tr');
       [item.item_name, item.quantity, money(item.unit_price), money(item.line_total)].forEach((value) => row.appendChild(element('td', value)));
+      if (item.notes) row.firstChild.appendChild(element('div', 'Note: ' + item.notes, 'snc-order-secondary'));
       tbody.appendChild(row);
     });
     table.append(thead, tbody);
     scroll.appendChild(table);
     const amounts = element('dl', undefined, 'snc-order-amounts');
     fact(amounts, 'Subtotal', money(order.subtotal));
-    fact(amounts, 'Discount', money(order.discount_amount));
+    fact(amounts, order.discount?.name ? 'Discount · '+order.discount.name : 'Discount', money(order.discount_amount));
+    if(order.discount?.reason)fact(amounts,'Discount reason',order.discount.reason);
+    if(order.discount?.approved_by)fact(amounts,'Approved by',order.discount.approved_by);
     fact(amounts, 'Total', money(order.total_amount), 'snc-summary-line--total');
     const summary = element('div', undefined, 'snc-order-dialog__summary');
     const totalsSection = element('section');
@@ -82,7 +85,7 @@
       const paymentFacts = element('dl', undefined, 'snc-order-amounts');
       fact(paymentFacts, 'Method', String(payment.method).toUpperCase());
       fact(paymentFacts, 'Paid at', payment.paid_at);
-      fact(paymentFacts, 'Amount tendered', money(payment.amount_tendered));
+      fact(paymentFacts, 'Amount received', money(payment.amount_tendered));
       fact(paymentFacts, 'Change', money(payment.change_amount));
       paymentSection.append(element('h3', 'Payment details'), paymentFacts);
       summary.appendChild(paymentSection);

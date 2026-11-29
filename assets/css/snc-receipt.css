@@ -22,9 +22,9 @@
   overflow-wrap: anywhere;
 }
 .snc-receipt-brand { text-align: center; }
-.snc-receipt-brand img { filter: grayscale(1) brightness(0); }
-.snc-receipt-brand h2 { margin: 4px 0; font: 700 22px Georgia, serif; }
-.snc-receipt-brand p { margin: 3px 0; }
+.snc-receipt-brand img { display: block; width: 24px; height: 30px; margin: 0 auto 2px; filter: grayscale(1) brightness(0); }
+.snc-receipt-brand h2 { margin: 2px 0; font: 700 22px Georgia, serif; }
+.snc-receipt-brand p { margin: 1px 0; }
 .snc-receipt-meta { margin: 8px 0; }
 .snc-receipt-meta > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 4px 0; }
 .snc-receipt-meta dt { flex: 0 1 45%; }
@@ -34,12 +34,12 @@
 .snc-receipt-meta__full dd { text-align: left; }
 .snc-receipt-items { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: 1px dashed black; border-bottom: 1px dashed black; }
 .snc-receipt-items th { font-weight: 700; text-align: left; border-bottom: 1px dashed black; }
-.snc-receipt-items th, .snc-receipt-items td { padding: 5px 0; vertical-align: top; }
+.snc-receipt-items th, .snc-receipt-items td { padding: 3px 0; vertical-align: top; }
 .snc-receipt-items th:last-child, .snc-receipt-items td:last-child { width: 33%; text-align: right; padding-left: 5px; }
-.snc-receipt-items td span { display: block; margin-top: 2px; }
-.snc-receipt-total { font-size: 16px; font-weight: 700; padding: 5px 0; }
-.snc-receipt-footer { text-align: center; border-top: 1px dashed black; padding-top: 8px; }
-.snc-receipt-footer p { margin: 0 0 8px; }
+.snc-receipt-items td span { display: block; margin-top: 0; }
+.snc-receipt-total { font-size: 16px; font-weight: 700; padding: 3px 0; }
+.snc-receipt-footer { text-align: center; border-top: 1px dashed black; padding-top: 5px; }
+.snc-receipt-footer p { margin: 0 0 4px; }
 .snc-receipt-footer p:last-child { margin-bottom: 0; }
 @page { size: auto; margin: 0; }
 @media print {
