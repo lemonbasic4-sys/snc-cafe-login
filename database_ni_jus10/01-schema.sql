@@ -50,6 +50,14 @@ CREATE TABLE IF NOT EXISTS `menu_items` (
   KEY `idx_menu_category_avail` (`category`, `is_available`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+ALTER TABLE `menu_items`
+  ADD COLUMN IF NOT EXISTS `availability_status` ENUM('available','sold_out','temporarily_unavailable') NOT NULL DEFAULT 'available',
+  ADD COLUMN IF NOT EXISTS `availability_revision` INT UNSIGNED NOT NULL DEFAULT 1;
+
+UPDATE `menu_items`
+SET `availability_status` = 'sold_out'
+WHERE `is_available` = 0 AND `availability_status` = 'available';
+
 -- Additive migration: preserve menu items and historical order snapshots.
 CREATE TABLE IF NOT EXISTS menu_categories (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,

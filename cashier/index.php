@@ -11,6 +11,7 @@ $flash = snc_pop_flash();
 $paymentMethods=[];
 $menuItems = [];
 $categories = [];
+$menuLoadFailed = false;
 try {
     $pdo = snc_get_db();
     require_once __DIR__.'/../includes/system-settings.php';
@@ -28,6 +29,8 @@ try {
         }
     }
 } catch (Throwable $e) {
+    error_log('Cashier menu load failed: ' . $e->getMessage());
+    $menuLoadFailed = true;
     $menuItems = [];
 }
 ?>
@@ -91,8 +94,10 @@ try {
         </div>
         <p id="snc-menu-results" class="snc-menu-results" role="status" hidden></p>
         <div class="snc-menu-grid">
-          <?php if ($menuItems === []): ?>
-            <p>No menu items available. Run <code>database/seed_menu.sql</code> to load starter items.</p>
+          <?php if ($menuLoadFailed): ?>
+            <p>Unable to load the menu. Please contact an administrator.</p>
+          <?php elseif ($menuItems === []): ?>
+            <p>No menu items available. Add items in Menu Management.</p>
           <?php else: ?>
             <?php foreach ($menuItems as $item): ?>
               <button
