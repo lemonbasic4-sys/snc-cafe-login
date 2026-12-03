@@ -19,7 +19,7 @@ $flash = snc_pop_flash();
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-kitchen-availability.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-kitchen.js?v=2.4" defer></script>
+  <script src="../assets/js/snc-kitchen.js?v=2.5" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-kitchen-bar">
@@ -65,6 +65,7 @@ $flash = snc_pop_flash();
       </label>
       <label for="snc-kitchen-overdue">Overdue after
         <select id="snc-kitchen-overdue">
+          <option value="0">Instant</option>
           <option value="10">10 minutes</option>
           <option value="15" selected>15 minutes</option>
           <option value="20">20 minutes</option>

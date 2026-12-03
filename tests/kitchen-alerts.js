@@ -91,6 +91,12 @@ class Element {
   assert.equal(get('snc-kitchen-sound').textContent, 'Enable sound'); assert.match(get('snc-kitchen-alert-status').textContent, /Sound unavailable/);
   failAudio = false; await get('snc-kitchen-sound').events.click(); assert.equal(get('snc-kitchen-sound').textContent, 'Mute sound');
   tabs[0].events.click();
+  const overdueSelect = get('snc-kitchen-overdue');
+  overdueSelect.value = '0'; overdueSelect.events.change();
+  assert(card(0).classList.contains('snc-ticket--overdue'));
+  assert(!card(1).classList.contains('snc-ticket--overdue'));
+  assert(card(grid.children.length - 1).classList.contains('snc-ticket--overdue'));
+  assert.equal(preferences.get('snc-kitchen-overdue-minutes'), '0');
   get('snc-kitchen-overdue').value = '20'; get('snc-kitchen-overdue').events.change(); assert(!card(0).classList.contains('snc-ticket--overdue'));
   get('snc-kitchen-overdue').value = '10'; get('snc-kitchen-overdue').events.change(); assert(card(0).classList.contains('snc-ticket--overdue'));
   assert.equal(preferences.get('snc-kitchen-overdue-minutes'), '10');

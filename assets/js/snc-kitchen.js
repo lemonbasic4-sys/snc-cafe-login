@@ -61,8 +61,8 @@
     });
     updateFullscreenControl();
   }
-  const limits = [10,15,20,30];
-  let overdueMinutes = Number(readPreference('snc-kitchen-overdue-minutes'));
+  const limits = [0,10,15,20,30];
+  let overdueMinutes = Number(readPreference('snc-kitchen-overdue-minutes') || '15');
   if (!limits.includes(overdueMinutes)) overdueMinutes = 15;
   if (overdueSelect) overdueSelect.value = String(overdueMinutes);
   let soundEnabled = readPreference('snc-kitchen-sound') === 'true';
@@ -111,7 +111,7 @@
     soundBusy = false;updateSoundControl();
   });
   overdueSelect?.addEventListener('change',()=>{
-    const value = Number(overdueSelect.value);
+    const value = Number.parseInt(overdueSelect.value, 10);
     if (!limits.includes(value)) return;
     overdueMinutes = value;savePreference('snc-kitchen-overdue-minutes',value);updateTicketAges();
   });
@@ -158,7 +158,10 @@
       time.textContent = label;
       const overdueLabel = card.querySelector('.snc-ticket__overdue');
       if (overdueLabel) overdueLabel.hidden = !overdue;
-      time.title = overdue ? `Waiting longer than ${overdueMinutes} minutes` : `Received ${time.dateTime.replace('T',' ')}`;
+      time.title = `Received ${time.dateTime.replace('T',' ')}`;
+      if (overdue) {
+        time.title = overdueMinutes === 0 ? 'Marked overdue immediately' : `Waiting at least ${overdueMinutes} minutes`;
+      }
     });
     ticketGrid.querySelectorAll('.snc-ticket__prep-time').forEach(time=>{
       if(time.dataset.seconds === undefined)return;
