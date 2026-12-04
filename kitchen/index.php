@@ -20,8 +20,9 @@ $flash = snc_pop_flash();
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-kitchen-availability.js?v=1.1" defer></script>
   <script src="../assets/js/snc-kitchen.js?v=2.5" defer></script>
+  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1">
 </head>
-<body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+<body class="snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-kitchen-bar">
     <div class="snc-kitchen-bar__brand">
       <img class="snc-kitchen-bar__emblem" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="">
@@ -81,7 +82,7 @@ $flash = snc_pop_flash();
     </section>
   </main>
   <dialog class="snc-availability-dialog" id="snc-availability-dialog" aria-labelledby="snc-availability-title" aria-describedby="snc-availability-description">
-    <div class="snc-availability-head"><div><h2 id="snc-availability-title">Item availability</h2><p id="snc-availability-description">Manage what cashiers can sell. Existing paid orders stay in the kitchen queue.</p></div><button class="snc-kitchen-refresh" id="snc-availability-close" type="button">Close</button></div>
+    <div class="snc-availability-head"><div><h2 id="snc-availability-title"><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5ZM3 8l9 5 9-5m-9 5v8"/></svg></span>Item availability</h2><p id="snc-availability-description">Manage what cashiers can sell. Existing paid orders stay in the kitchen queue.</p></div><button class="snc-kitchen-refresh" id="snc-availability-close" type="button">Close</button></div>
     <div class="snc-availability-filters">
       <input id="snc-availability-search" type="search" placeholder="Search products or categories…" aria-label="Search products or categories">
       <select id="snc-availability-filter" aria-label="Filter availability"><option value="all">All products</option><option value="available">Available</option><option value="sold_out">Sold out</option><option value="temporarily_unavailable">Temporarily unavailable</option></select>

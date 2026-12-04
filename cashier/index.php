@@ -43,7 +43,7 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.2">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.3">
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
@@ -51,8 +51,9 @@ try {
   <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
   <script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
-<link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script></head>
-<body class="snc-pos-workspace"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+<link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script>  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1">
+</head>
+<body class="snc-pos-workspace snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-pos-bar">
     <div class="snc-pos-bar__brand">
       <img class="snc-pos-bar__emblem" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="">
@@ -80,7 +81,7 @@ try {
       </section>
       <section class="snc-pos-card" aria-label="Menu items">
         <div class="snc-pos-head">
-          <h2>Menu</h2>
+          <h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4"/></svg></span>Menu</h2>
           <div class="snc-menu-filters">
           <input class="snc-input snc-menu-search" id="snc-menu-search" type="search" aria-label="Search menu by name or category" placeholder="Search menu…" autocomplete="off">
           <div class="snc-cat-tabs" role="group" aria-label="Filter by category">
@@ -129,7 +130,7 @@ try {
       </section>
 
       <section class="snc-pos-card" aria-label="Active orders">
-        <div class="snc-pos-head"><h2>Active Orders</h2><span class="snc-orders-refresh" id="snc-active-status" role="status">Loading updates…</span></div>
+        <div class="snc-pos-head"><h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h8 M8 12h8"/></svg></span>Active Orders</h2><span class="snc-orders-refresh" id="snc-active-status" role="status">Loading updates…</span></div>
         <div class="snc-cat-tabs snc-active-tabs" role="group" aria-label="Filter active orders">
           <?php foreach (['all'=>'All Active','pending'=>'Pending','preparing'=>'Preparing','ready'=>'Ready'] as $value=>$label): ?>
             <button type="button" class="snc-cat-btn<?= $value==='all'?' is-active':'' ?>" data-active-status="<?= $value ?>" aria-pressed="<?= $value==='all'?'true':'false' ?>"><?= $label ?> <span data-active-count="<?= $value ?>">(…)</span></button>
@@ -142,7 +143,7 @@ try {
       </section>
       <section class="snc-pos-card" aria-label="Recent orders">
         <div class="snc-pos-head snc-orders-head">
-          <h2>Recent Orders</h2>
+          <h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span>Recent Orders</h2>
           <div class="snc-orders-head-actions">
             <div class="snc-orders-head-buttons"><button type="button" class="snc-cat-btn snc-held-open" id="snc-held-open" aria-haspopup="dialog" aria-controls="snc-held-dialog">Held Orders <span class="snc-held-count" id="snc-held-count" hidden>0</span></button><a class="snc-cat-btn snc-receipt-link" href="history.php" target="_blank" rel="noopener">View History</a></div>
             <span class="snc-orders-refresh" id="snc-recent-orders-status" role="status">Loading updates…</span>
@@ -169,12 +170,12 @@ try {
     </div>
 
     <aside class="snc-pos-card snc-cart" aria-label="Current order">
-      <div class="snc-cart-scroll" role="region" aria-label="Current order details and payment" tabindex="0">
       <input type="hidden" id="snc-pos-csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-      <div class="snc-pos-head">
-        <h2 id="snc-current-order-title" tabindex="-1">Current Order</h2>
-        <button class="snc-cat-btn" id="snc-pos-clear" type="button">Clear</button>
+      <div class="snc-pos-head snc-cart-head">
+        <h2 id="snc-current-order-title" tabindex="-1"><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l3 11h11l2-8H6m3 13h.01m9 0h.01"/></svg></span>Current Order</h2>
+        <button class="snc-cat-btn" id="snc-pos-clear" type="button" aria-label="Clear current order">Clear</button>
       </div>
+      <div class="snc-cart-scroll" role="region" aria-label="Current order details and payment" tabindex="0">
 
       <div class="snc-cart-meta">
         <div class="snc-field">
@@ -211,13 +212,11 @@ try {
           <div class="snc-discount-actions"><button type="button" class="snc-cat-btn" id="snc-discount-apply">Apply Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-keep" hidden>Keep Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-refresh" hidden>Check Status</button><button type="button" class="snc-cat-btn" id="snc-discount-remove" hidden>Remove Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-load" hidden>Resume Order</button></div>
         </div><p class="snc-discount-message" id="snc-discount-status" role="status">One discount per order. Custom discounts need owner approval.</p>
       </details>
+      <section class="snc-cart-payment" aria-labelledby="snc-cart-payment-title">
+        <h3 id="snc-cart-payment-title">Payment</h3>
       <div class="snc-summary-box">
         <div class="snc-summary-line"><span>Subtotal</span><span id="snc-pos-subtotal">₱0.00</span></div>
         <div class="snc-summary-line"><span>Discount</span><span id="snc-pos-discount">₱0.00</span></div>
-        <div class="snc-summary-line snc-summary-line--total">
-          <span>Total</span>
-          <span id="snc-pos-total">₱0.00</span>
-        </div>
         <div class="snc-summary-line">
           <span>Change</span>
           <span id="snc-pos-change">₱0.00</span>
@@ -226,7 +225,7 @@ try {
 
       <div class="snc-pay-grid">
         <div class="snc-field">
-          <label for="snc-pay-method">Payment</label>
+          <label for="snc-pay-method">Payment method</label>
           <select class="snc-input" id="snc-pay-method">
             <?php foreach($paymentMethods as $value=>$label): ?><option value="<?= $value ?>"><?= $label ?></option><?php endforeach; ?>
             <?php if(!$paymentMethods): ?><option value="">Payments unavailable</option><?php endif; ?>
@@ -243,11 +242,18 @@ try {
         </div>
       </div>
 
-      <p class="snc-checkout-status" id="snc-checkout-status" role="status" aria-live="polite"></p>
+      </section>
       </div>
-      <div class="snc-cart-footer" role="group" aria-label="Order actions">
+      <div class="snc-cart-footer">
+        <p class="snc-checkout-status" id="snc-checkout-status" role="status" aria-live="polite"></p>
+        <div class="snc-summary-line snc-summary-line--total">
+          <span>Amount due</span>
+          <span id="snc-pos-total">₱0.00</span>
+        </div>
+        <div class="snc-cart-actions" role="group" aria-label="Order actions">
         <button class="snc-cat-btn snc-hold-order" id="snc-hold-order" type="button" disabled>Hold Order</button>
         <button class="snc-pos-submit" id="snc-pos-submit" type="button" disabled>Charge &amp; Send to Kitchen</button>
+        </div>
       </div>
     </aside>
   </main>
