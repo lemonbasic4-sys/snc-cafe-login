@@ -10,7 +10,7 @@ function snc_inventory_page_start(array $user, string $csrfToken, string $title,
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-inventory.css?v=1.2">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
@@ -20,7 +20,7 @@ function snc_inventory_page_start(array $user, string $csrfToken, string $title,
 </head><body<?= $flash ? ' data-snc-flash="'.snc_inventory_escape(json_encode($flash)).'"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
   <?php $adminPage='inventory'; require __DIR__.'/admin-shell.php'; ?>
-  <main class="snc-dashboard snc-inventory-main">
+  <main class="snc-dashboard snc-owner-overview snc-inventory-main">
     <?php
 }
 function snc_inventory_page_end(): void { echo '</main></div></div></body></html>'; }

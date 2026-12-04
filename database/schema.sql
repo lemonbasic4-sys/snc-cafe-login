@@ -50,6 +50,14 @@ CREATE TABLE IF NOT EXISTS `menu_items` (
   KEY `idx_menu_category_avail` (`category`, `is_available`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS menu_item_images (
+    menu_item_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    mime_type VARCHAR(32) NOT NULL,
+    image_data MEDIUMBLOB NOT NULL,
+    CONSTRAINT fk_menu_item_image_item FOREIGN KEY (menu_item_id)
+        REFERENCES menu_items (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Additive migration: preserve menu items and historical order snapshots.
 CREATE TABLE IF NOT EXISTS menu_categories (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -30,7 +30,7 @@ try {
     $pages = max(1, (int) ceil($total / 10));
     $page = min($page, $pages);
     $offset = ($page - 1) * 10;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, is_available, (SELECT COUNT(*) FROM menu_recipe_ingredients r WHERE r.menu_item_id=menu_items.id) AS recipe_count, COALESCE((SELECT stock_tracking FROM menu_recipes r WHERE r.menu_item_id=menu_items.id),'manual') AS stock_tracking FROM menu_items{$where} ORDER BY category, name LIMIT 10 OFFSET {$offset}");
+    $stmt = $pdo->prepare("SELECT id, name, category, price, is_available, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image, (SELECT COUNT(*) FROM menu_recipe_ingredients r WHERE r.menu_item_id=menu_items.id) AS recipe_count, COALESCE((SELECT stock_tracking FROM menu_recipes r WHERE r.menu_item_id=menu_items.id),'manual') AS stock_tracking FROM menu_items{$where} ORDER BY category, name LIMIT 10 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
 } catch (Throwable $e) { http_response_code(503); $error = 'Menu management is unavailable. Please try again.'; }
@@ -44,20 +44,20 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.6">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.8">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-menu.js?v=1.7" defer></script>
+  <script src="../assets/js/snc-menu.js?v=1.8" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
     <?php $adminPage = 'menu'; require __DIR__ . '/../includes/admin-shell.php'; ?>
-    <main class="snc-dashboard snc-menu-workspace">
+    <main class="snc-dashboard snc-owner-overview snc-menu-workspace">
       <section class="snc-dashboard__header">
         <div><h1 class="snc-dashboard__title">Menu Management</h1><p class="snc-dashboard__subtitle">Manage products, prices, and availability on the cashier POS.</p></div>
-        <?php if (!$error): ?><div class="snc-menu-actions"><button class="snc-menu-button" id="snc-manage-categories" type="button">Manage Categories</button><button class="snc-menu-button snc-menu-button--primary" id="snc-add-item" type="button">Add Item</button></div><?php endif; ?>
+        <?php if (!$error): ?><div class="snc-menu-actions"><button class="snc-menu-button" id="snc-manage-categories" type="button"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h8"/></svg></span>Manage Categories</button><button class="snc-menu-button snc-menu-button--primary" id="snc-add-item" type="button"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add Item</button></div><?php endif; ?>
       </section>
       <section class="snc-card snc-menu-panel">
         <?php if ($error): ?><p role="alert"><?= snc_menu_escape($error) ?></p><?php else: ?>
@@ -67,12 +67,23 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
           <label>Availability<select name="availability"><option value="">All Items</option><option value="1"<?= $availability === '1' ? ' selected' : '' ?>>Available</option><option value="0"<?= $availability === '0' ? ' selected' : '' ?>>Unavailable</option></select></label>
           <button class="snc-menu-button" type="submit">Search</button><a class="snc-menu-button" href="menu.php">Reset</a>
         </form>
-        <div class="snc-menu-results"><h2>Menu Items <span class="snc-menu-count"><?= $total ?></span></h2><span>Page <?= $page ?> of <?= $pages ?></span></div>
+        <div class="snc-card__head snc-menu-list-heading">
+          <span class="snc-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4"/></svg></span>
+          <div><h2 class="snc-card__title">Menu Items</h2><p class="snc-card__subtitle">Page <?= $page ?> of <?= $pages ?></p></div>
+          <span class="snc-tag"><?= $total ?> items</span>
+        </div>
         <div class="snc-table-wrap" role="region" aria-label="Menu items" tabindex="0">
           <table class="snc-table snc-menu-table">
             <thead><tr><th>Item Name</th><th>Category</th><th>Price</th><th>Availability</th><th>Actions</th></tr></thead>
             <tbody><?php foreach ($items as $item): ?>
-              <tr><td><?= snc_menu_escape($item['name']) ?><br><small class="snc-menu-hint"><?= (int)$item['recipe_count'] ? (int)$item['recipe_count'].' recipe ingredient'.((int)$item['recipe_count']===1?'':'s') : 'No recipe yet' ?> · <?= $item['stock_tracking']==='recipe'?'Automatic deduction':'Manual tracking' ?></small></td><td><?= snc_menu_escape($item['category']) ?></td><td>₱<?= number_format((float) $item['price'], 2) ?></td><td><span class="snc-menu-status<?= (int) $item['is_available'] ? ' is-available' : '' ?>"><?= (int) $item['is_available'] ? 'Available' : 'Unavailable' ?></span></td><td><div class="snc-menu-actions">
+              <tr><td><span class="snc-overview-product">
+                <?php if ($item['has_image']): ?>
+                  <img src="../api/menu-image.php?id=<?= (int) $item['id'] ?>" alt="" width="56" height="42" loading="lazy">
+                <?php else: ?>
+                  <img class="is-placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="" width="56" height="42">
+                <?php endif; ?>
+                <span><?= snc_menu_escape($item['name']) ?><br><small class="snc-menu-hint"><?= (int)$item['recipe_count'] ? (int)$item['recipe_count'].' recipe ingredient'.((int)$item['recipe_count']===1?'':'s') : 'No recipe yet' ?> · <?= $item['stock_tracking']==='recipe'?'Automatic deduction':'Manual tracking' ?></small></span>
+              </span></td><td><?= snc_menu_escape($item['category']) ?></td><td><span class="snc-overview-pill">?<?= number_format((float) $item['price'], 2) ?></span></td><td><span class="snc-menu-status<?= (int) $item['is_available'] ? ' is-available' : '' ?>"><?= (int) $item['is_available'] ? 'Available' : 'Unavailable' ?></span></td><td><div class="snc-menu-actions">
                 <button class="snc-menu-button" type="button" data-edit-item="<?= snc_menu_escape(json_encode($item)) ?>" aria-label="Edit <?= snc_menu_escape($item['name']) ?>">Edit</button>
                 <a class="snc-menu-button" href="recipe.php?item_id=<?= (int)$item['id'] ?>" aria-label="Manage recipe for <?= snc_menu_escape($item['name']) ?>">Manage Recipe</a>
                 <form data-menu-save><input type="hidden" name="action" value="availability"><input type="hidden" name="id" value="<?= (int) $item['id'] ?>"><input type="hidden" name="is_available" value="<?= (int) $item['is_available'] ? '0' : '1' ?>"><button class="snc-menu-button" type="submit" aria-label="<?= (int) $item['is_available'] ? 'Make unavailable: ' : 'Make available: ' ?><?= snc_menu_escape($item['name']) ?>"><?= (int) $item['is_available'] ? 'Make Unavailable' : 'Make Available' ?></button><span class="snc-menu-error" role="status" data-form-message></span></form>
@@ -92,12 +103,16 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   <input type="hidden" id="snc-menu-csrf" value="<?= snc_menu_escape($csrfToken) ?>">
   <dialog class="snc-menu-dialog" id="snc-item-dialog" aria-labelledby="snc-item-title">
     <div class="snc-menu-dialog__head"><div><h2 id="snc-item-title">Add Item</h2><p class="snc-menu-hint">Set the product details shown on your menu.</p></div><button class="snc-menu-button" type="button" data-close-dialog>Close</button></div>
-    <form data-menu-save id="snc-item-form">
+    <form data-menu-save id="snc-item-form" enctype="multipart/form-data">
       <input type="hidden" name="action" value="save_item"><input type="hidden" name="id" value="0">
       <div class="snc-item-fields"><label class="snc-item-fields__wide">Item name<input name="name" maxlength="120" required placeholder="e.g. Iced Spanish Latte"></label>
       <label class="snc-item-fields__wide">Category<select name="category_id" required><option value="">Choose a category</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>" data-category-name="<?= snc_menu_escape($cat['name']) ?>"><?= snc_menu_escape($cat['name']) ?></option><?php endforeach; ?></select></label>
       <?php if (!$categories): ?><p class="snc-menu-hint">Add a category using Manage Categories first.</p><?php endif; ?>
       <label>Price (₱)<input name="price" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00"></label>
+      <label class="snc-item-fields__wide">Product image
+        <input type="file" name="product_image" accept="image/jpeg,image/png,image/webp">
+        <small class="snc-menu-hint">Optional ? JPEG, PNG, or WebP ? up to 2 MB</small>
+      </label>
       <label>Availability<select name="is_available"><option value="1">Available</option><option value="0">Unavailable</option></select></label></div>
       <p class="snc-menu-error" role="status" data-form-message></p>
       <div class="snc-menu-actions"><button class="snc-menu-button" type="button" data-close-dialog>Cancel</button><button class="snc-menu-button snc-menu-button--primary" type="submit">Save Item</button></div>

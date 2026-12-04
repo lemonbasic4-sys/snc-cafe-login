@@ -15,10 +15,19 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 try{$inbox=snc_notification_list(snc_get_db(),$user,$unread,$page);}catch(Throwable $e){http_response_code(503);$error='Notifications are temporarily unavailable.';}
 if($user['role']==='admin'){
-?><!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notifications | SNC 2018 Café &amp; Resto</title><link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg"><link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7"><script src="../assets/js/snc-navigation.js?v=1.0" defer></script></head><body><div class="snc-shell" id="snc-shell"><?php $adminPage='notifications';require __DIR__.'/admin-shell.php'; ?><main class="snc-dashboard"><?php
+?><!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notifications | SNC 2018 Café &amp; Resto</title><link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg"><link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13"><script src="../assets/js/snc-navigation.js?v=1.0" defer></script></head><body><div class="snc-shell" id="snc-shell"><?php $adminPage='notifications';require __DIR__.'/admin-shell.php'; ?><main class="snc-dashboard snc-owner-overview"><?php
 }else snc_cashier_page_start('Notifications');
 ?>
-<section class="snc-pos-card snc-inbox-page"><div class="snc-pos-head"><div><h1>Notifications</h1><p class="snc-record-muted">Ready orders, void requests, discount approvals, and owner decisions.</p></div><a class="snc-cat-btn" href="?<?= snc_cashier_escape($returnQuery) ?>">Refresh</a></div>
+<?php if ($user['role'] === 'admin'): ?>
+<section class="snc-dashboard__header">
+  <div><h1 class="snc-dashboard__title">Notifications</h1><p class="snc-dashboard__subtitle">Ready orders, void requests, discount approvals, and owner decisions.</p></div>
+  <a class="snc-menu-button" href="?<?= snc_cashier_escape($returnQuery) ?>"><span class="snc-menu-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg></span>Refresh</a>
+</section>
+<?php endif; ?>
+<section class="snc-pos-card snc-inbox-page">
+<?php if ($user['role'] !== 'admin'): ?>
+  <div class="snc-pos-head"><div><h1>Notifications</h1><p class="snc-record-muted">Ready orders, void requests, discount approvals, and owner decisions.</p></div><a class="snc-cat-btn" href="?<?= snc_cashier_escape($returnQuery) ?>">Refresh</a></div>
+<?php endif; ?>
 <?php if($error): ?><p role="alert"><?= snc_cashier_escape($error) ?></p><?php endif; ?>
 <?php if($inbox): ?><div class="snc-inbox-toolbar"><nav aria-label="Notification filter"><a class="snc-cat-btn<?= !$unread?' is-active':'' ?>" href="?filter=all"<?= !$unread?' aria-current="page"':'' ?>>All</a><a class="snc-cat-btn<?= $unread?' is-active':'' ?>" href="?filter=unread"<?= $unread?' aria-current="page"':'' ?>>Unread (<?= $inbox['unread'] ?>)</a></nav>
 <?php if($inbox['unread']&&$inbox['through']): ?><form method="post"><input type="hidden" name="csrf_token" value="<?= snc_cashier_escape($csrfToken) ?>"><input type="hidden" name="action" value="read_all"><input type="hidden" name="id" value="<?= $inbox['through'] ?>"><button class="snc-cat-btn" type="submit">Mark All as Read</button></form><?php endif; ?></div>

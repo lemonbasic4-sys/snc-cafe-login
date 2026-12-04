@@ -17,7 +17,8 @@ try {
     require_once __DIR__.'/../includes/system-settings.php';
     $paymentMethods=snc_settings_methods(snc_settings_get($pdo));
     $stmt = $pdo->query(
-        'SELECT id, name, category, price, is_available, availability_status
+        'SELECT id, name, category, price, is_available, availability_status,
+                EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image
          FROM menu_items
          ORDER BY category ASC, name ASC'
     );
@@ -42,7 +43,7 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.1">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.2">
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
@@ -110,6 +111,13 @@ try {
                 data-category="<?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?>"
                 data-price="<?= htmlspecialchars(number_format((float) $item['price'], 2, '.', ''), ENT_QUOTES, 'UTF-8') ?>"
               >
+                <span class="snc-menu-item__photo" aria-hidden="true">
+                  <?php if ($item['has_image']): ?>
+                    <img src="../api/menu-image.php?id=<?= (int) $item['id'] ?>" alt="" loading="lazy" decoding="async">
+                  <?php else: ?>
+                    <img class="snc-menu-item__placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="" loading="lazy">
+                  <?php endif; ?>
+                </span>
                 <span class="snc-menu-item__cat"><?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="snc-menu-item__name"><?= htmlspecialchars((string) $item['name'], ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="snc-menu-item__availability" <?= (int) $item['is_available'] ? 'hidden' : '' ?>><?= $item['availability_status']==='temporarily_unavailable'?'Temporarily unavailable':'Sold out' ?></span>

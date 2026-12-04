@@ -90,3 +90,6 @@
 .snc-category-actions .snc-menu-button { flex: 1; min-width: 0; min-height: 36px; padding: 6px 9px; }
 .snc-category-row--existing[data-editing="true"] { background: #fbf7f1; }
 .snc-category-row--existing [hidden] { display: none; }
+.snc-menu-list-heading { margin: 18px 0 12px; }
+.snc-menu-workspace .snc-dashboard__header .snc-menu-button { gap: 7px; }
+.snc-menu-hero-icon { display: inline-flex; }

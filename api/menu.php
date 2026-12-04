@@ -18,7 +18,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     snc_menu_json(405, ['ok' => false, 'message' => 'Method not allowed.']);
 }
 if (!snc_verify_csrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) snc_menu_json(403, ['ok' => false, 'message' => 'Session expired. Refresh and try again.']);
-$data = json_decode(file_get_contents('php://input') ?: '', true);
+$isMultipart = str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data');
+$data = $isMultipart ? $_POST : json_decode(file_get_contents('php://input') ?: '', true);
 if (!is_array($data)) snc_menu_json(400, ['ok' => false, 'message' => 'Invalid request.']);
 $action = $data['action'] ?? '';
 if (!in_array($action, ['save_item', 'availability', 'add_category', 'rename_category'], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
@@ -35,6 +36,22 @@ if ($action === 'save_item') {
     if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $price) || (float) $price <= 0) snc_menu_json(422, ['ok' => false, 'message' => 'Enter a price above zero, with up to two decimal places (maximum ₱99,999,999.99).']);
     $categoryId = filter_var($data['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if (!$categoryId) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a category from the list.']);
+}
+$imageData = null;
+$imageMime = null;
+$upload = $_FILES['product_image'] ?? null;
+if ($action === 'save_item' && $upload && $upload['error'] !== UPLOAD_ERR_NO_FILE) {
+    if ($upload['error'] !== UPLOAD_ERR_OK || $upload['size'] > 2 * 1024 * 1024 || !is_uploaded_file($upload['tmp_name'])) {
+        snc_menu_json(422, ['ok' => false, 'message' => 'Choose a product image up to 2 MB.']);
+    }
+    $imageInfo = @getimagesize($upload['tmp_name']);
+    $imageMime = $imageInfo['mime'] ?? null;
+    if (!$imageInfo || !in_array($imageMime, ['image/jpeg', 'image/png', 'image/webp'], true)
+        || $imageInfo[0] > 4096 || $imageInfo[1] > 4096) {
+        snc_menu_json(422, ['ok' => false, 'message' => 'Use a JPEG, PNG, or WebP image up to 4096 ? 4096 pixels.']);
+    }
+    $imageData = file_get_contents($upload['tmp_name']);
+    if ($imageData === false) snc_menu_json(422, ['ok' => false, 'message' => 'Unable to read the uploaded image.']);
 }
 $pdo = null;
 try {
@@ -88,6 +105,15 @@ try {
         }
         $message = $id > 0 ? 'Menu item updated.' : 'Menu item added.';
         $auditAction=$id>0?'item_updated':'item_created';$auditAfter=['name'=>$name,'category'=>$category,'price'=>number_format((float)$price,2,'.',''),'is_available'=>(int)$data['is_available'],'availability_status'=>$status];
+    }
+    if ($imageData !== null) {
+        $stmt = $pdo->prepare('INSERT INTO menu_item_images (menu_item_id, mime_type, image_data) VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), image_data = VALUES(image_data)');
+        $stmt->bindValue(1, $auditTarget, PDO::PARAM_INT);
+        $stmt->bindValue(2, $imageMime);
+        $stmt->bindValue(3, $imageData, PDO::PARAM_LOB);
+        $stmt->execute();
+        $auditAfter['product_image_updated'] = true;
     }
     if($action==='rename_category'&&$oldName===$name)$auditAfter=$auditBefore;
     snc_audit_write($pdo,$user,'menu',$auditAction,$auditType,$auditTarget,$auditName,$auditBefore,$auditAfter);

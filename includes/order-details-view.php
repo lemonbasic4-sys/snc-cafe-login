@@ -1,8 +1,16 @@
+<?php if (!empty($sncOwnerOrderView)): ?>
+  <section class="snc-dashboard__header">
+    <div><h1 class="snc-dashboard__title">Order Details</h1><p class="snc-dashboard__subtitle">Review ordered items, payment, and order status.</p></div>
+    <a class="snc-menu-button" href="sales.php"><span class="snc-menu-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7m-7-7h15"/></svg></span>Back to Transactions</a>
+  </section>
+<?php endif; ?>
   <section class="snc-pos-card">
-    <div class="snc-pos-head"><h1>Order Details</h1><a class="snc-order-link" href="<?= !empty($sncOwnerOrderView) ? 'sales.php' : 'history.php' ?>"><?= !empty($sncOwnerOrderView) ? 'Back to Transactions' : 'View History' ?></a></div>
+    <?php if (empty($sncOwnerOrderView)): ?>
+      <div class="snc-pos-head"><h1>Order Details</h1><a class="snc-order-link" href="history.php">View History</a></div>
+    <?php endif; ?>
     <?php if ($error): ?><p role="alert"><?= snc_cashier_escape($error) ?></p>
     <?php else: ?>
-    <div class="snc-pos-head"><h2><?= snc_cashier_escape($order['order_number']) ?></h2><span class="snc-status-pill" data-status="<?= snc_cashier_escape($order['payment_status']==='voided'?'voided':$order['kitchen_status']) ?>"><?= snc_cashier_escape($order['payment_status']==='voided'?'Voided':ucfirst($order['kitchen_status'])) ?></span></div>
+    <div class="snc-pos-head"><h2><?php if (!empty($sncOwnerOrderView)): ?><span class="snc-overview-icon snc-overview-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M8 9h8 M8 14h5"/></svg></span><?php endif; ?><?= snc_cashier_escape($order['order_number']) ?></h2><span class="snc-status-pill" data-status="<?= snc_cashier_escape($order['payment_status']==='voided'?'voided':$order['kitchen_status']) ?>"><?= snc_cashier_escape($order['payment_status']==='voided'?'Voided':ucfirst($order['kitchen_status'])) ?></span></div>
     <?php if($order['payment_status']==='voided'): ?><section class="snc-void-notice"><h3>Order Voided</h3><?php if($void): ?><p><?= snc_cashier_escape($void['actor_name']) ?> · <?= snc_cashier_escape($void['voided_at']) ?></p><p><strong>Reason:</strong> <?= snc_cashier_escape($void['reason']) ?></p><p>Kitchen status at void: <?= snc_cashier_escape(ucfirst($void['kitchen_status'])) ?></p><?php else: ?><p>Void details are not available for this older record.</p><?php endif; ?><p>Voiding does not refund payment or return ingredients to stock.</p></section><?php endif; ?>
     <dl class="snc-order-facts">
       <div><dt>Ordered at</dt><dd><?= snc_cashier_escape($order['created_at']) ?></dd></div>

@@ -10,7 +10,7 @@ $itemId=filter_input(INPUT_GET,'item_id',FILTER_VALIDATE_INT,['options'=>['min_r
 $error='';$fatal=false;$item=null;$ingredients=[];$lines=[];$revision=0;$updated=null;$tracking='manual';
 try {
     $pdo=snc_get_db();
-    $stmt=$pdo->prepare('SELECT id,name,category,price FROM menu_items WHERE id=?');$stmt->execute([$itemId]);$item=$stmt->fetch();
+    $stmt=$pdo->prepare('SELECT id,name,category,price, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items WHERE id=?');$stmt->execute([$itemId]);$item=$stmt->fetch();
     if (!$item) { http_response_code(404);$fatal=true;$error='Menu item not found. Return to Menu Management and choose an item.'; }
     else {
         $stmt=$pdo->prepare('SELECT r.revision,r.updated_at,r.stock_tracking,u.full_name FROM menu_recipes r LEFT JOIN users u ON u.id=r.updated_by WHERE r.menu_item_id=?');
@@ -67,7 +67,7 @@ function snc_recipe_row(array $line,array $ingredients,array $ingredientMap): vo
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-recipe.css?v=1.1">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
@@ -77,15 +77,21 @@ function snc_recipe_row(array $line,array $ingredients,array $ingredientMap): vo
 </head><body<?= $flash?' data-snc-flash="'.snc_recipe_escape(json_encode($flash)).'"':'' ?>>
 <div class="snc-shell" id="snc-shell">
 <?php $adminPage='menu'; require __DIR__.'/../includes/admin-shell.php'; ?>
-<main class="snc-dashboard snc-recipe-workspace">
-  <section class="snc-dashboard__header"><div><h1 class="snc-dashboard__title">Manage Recipe</h1><p class="snc-dashboard__subtitle">Set the ingredients needed to make one menu item.</p></div><a class="snc-menu-button" href="menu.php">Back to Menu</a></section>
+<main class="snc-dashboard snc-owner-overview snc-recipe-workspace">
+  <section class="snc-dashboard__header"><div><h1 class="snc-dashboard__title">Manage Recipe</h1><p class="snc-dashboard__subtitle">Set the ingredients needed to make one menu item.</p></div><a class="snc-menu-button" href="menu.php"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7m-7-7h15"/></svg></span>Back to Menu</a></section>
   <?php if($fatal): ?><section class="snc-card"><p role="alert"><?= snc_recipe_escape($error) ?></p></section><?php else: ?>
-  <section class="snc-card snc-recipe-product"><div><p class="snc-menu-hint"><?= snc_recipe_escape($item['category']) ?></p><h2><?= snc_recipe_escape($item['name']) ?></h2><p>Recipe quantities are for <strong>1 item</strong>.</p></div><div><span class="snc-menu-count"><?= count($lines)?'Recipe configured':'No recipe yet' ?></span><p class="snc-menu-hint">Menu price: ₱<?= number_format((float)$item['price'],2) ?></p></div></section>
+  <section class="snc-card snc-recipe-product"><div class="snc-overview-product">
+    <?php if ($item['has_image']): ?>
+      <img src="../api/menu-image.php?id=<?= $itemId ?>" alt="" width="56" height="42">
+    <?php else: ?>
+      <img class="is-placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="" width="56" height="42">
+    <?php endif; ?>
+    <div><p class="snc-menu-hint"><?= snc_recipe_escape($item['category']) ?></p><h2><?= snc_recipe_escape($item['name']) ?></h2><p>Recipe quantities are for <strong>1 item</strong>.</p></div></div><div><span class="snc-overview-pill"><?= count($lines)?'Recipe configured':'No recipe yet' ?></span><p class="snc-menu-hint">Menu price: ₱<?= number_format((float)$item['price'],2) ?></p></div></section>
   <section class="snc-card">
     <form method="post" action="recipe.php?item_id=<?= $itemId ?>" id="snc-recipe-form">
       <input type="hidden" name="csrf_token" value="<?= snc_recipe_escape($csrfToken) ?>"><input type="hidden" name="revision" value="<?= snc_recipe_escape($revision) ?>">
       <div class="snc-recipe-tracking"><label>Stock tracking<select name="stock_tracking" id="snc-stock-tracking"><option value="manual"<?= $tracking==='manual'?' selected':'' ?>>Manual tracking</option><option value="recipe"<?= $tracking==='recipe'?' selected':'' ?>>Deduct using recipe</option></select></label><p class="snc-menu-hint">Deduct using recipe subtracts these quantities for each item in a successfully saved paid order. Manual tracking leaves stock adjustments to staff.</p><p class="snc-menu-hint">Orders cannot be saved if a required ingredient is inactive or insufficient. Prepared ingredients are not automatically returned to stock.</p></div>
-      <div class="snc-menu-results"><h2>Ingredients <span class="snc-menu-count" id="snc-recipe-count"><?= count($lines) ?></span></h2><button class="snc-menu-button" type="button" id="snc-add-recipe-ingredient"<?= !$ingredients?' disabled':'' ?>>Add Ingredient</button></div>
+      <div class="snc-menu-results"><h2><span class="snc-overview-icon snc-overview-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5ZM3 8l9 5 9-5m-9 5v8"/></svg></span>Ingredients <span class="snc-menu-count" id="snc-recipe-count"><?= count($lines) ?></span></h2><button class="snc-menu-button" type="button" id="snc-add-recipe-ingredient"<?= !$ingredients?' disabled':'' ?>>Add Ingredient</button></div>
       <p class="snc-menu-hint">Enter quantities in each ingredient’s base unit: grams (g), milliliters (ml), or whole pieces (pcs).</p>
       <?php if($error): ?><p class="snc-menu-error" role="alert"><?= snc_recipe_escape($error) ?> <a href="recipe.php?item_id=<?= $itemId ?>">Reload Recipe</a></p><?php endif; ?>
       <div id="snc-recipe-lines"><?php foreach($lines as $line) snc_recipe_row($line,$ingredients,$ingredientMap); ?></div>

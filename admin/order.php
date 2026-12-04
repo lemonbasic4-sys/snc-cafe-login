@@ -29,7 +29,7 @@ require __DIR__ . '/../includes/order-record.php';
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.0" defer></script>
@@ -38,7 +38,7 @@ require __DIR__ . '/../includes/order-record.php';
 <link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script></head><body<?= $flash?' data-snc-flash="'.snc_cashier_escape(json_encode($flash)).'"':'' ?>>
   <div class="snc-shell" id="snc-shell">
     <?php $adminPage = 'sales'; require __DIR__ . '/../includes/admin-shell.php'; ?>
-    <main class="snc-dashboard"><?php $sncOwnerOrderView = true; require __DIR__ . '/../includes/order-details-view.php'; ?></main>
+    <main class="snc-dashboard snc-owner-overview"><?php $sncOwnerOrderView = true; require __DIR__ . '/../includes/order-details-view.php'; ?></main>
     </div>
   </div>
 </body></html>

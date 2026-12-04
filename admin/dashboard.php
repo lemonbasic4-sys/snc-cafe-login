@@ -43,7 +43,18 @@ $dashboardData = null;
 try { $dashboardData = snc_dashboard_report(snc_get_db(), $fromDate, $toDate); }
 catch (Throwable $e) { http_response_code(503); }
 $totals = $dashboardData['totals'] ?? null;
-$updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
+$productPhotos = [];
+$productIds = array_values(array_unique(array_filter(array_map('intval', array_column($dashboardData['products'] ?? [], 'menu_item_id')))));
+if ($productIds) {
+    try {
+        $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+        $photoQuery = snc_get_db()->prepare("SELECT menu_item_id FROM menu_item_images WHERE menu_item_id IN ($placeholders)");
+        $photoQuery->execute($productIds);
+        $productPhotos = array_fill_keys($photoQuery->fetchAll(PDO::FETCH_COLUMN), true);
+    } catch (PDOException $e) {
+        // Product photos are optional for the sales report.
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -54,7 +65,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
@@ -62,11 +73,11 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
 <body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
     <?php $adminPage = 'dashboard'; require __DIR__ . '/../includes/admin-shell.php'; ?>
-      <main class="snc-dashboard">
+      <main class="snc-dashboard snc-owner-overview">
         <section class="snc-dashboard__header" aria-labelledby="snc-overview-heading">
           <div>
             <h1 class="snc-dashboard__title" id="snc-overview-heading">Business Overview</h1>
-            <div class="snc-dashboard-report-meta"><span><?= snc_dashboard_escape($rangeLabel) ?></span><a class="snc-dashboard-action snc-dashboard-action--primary" href="<?= snc_dashboard_escape($salesUrl) ?>">View Transactions</a><a class="snc-dashboard-action" href="?period=<?= $period ?>">Refresh</a></div>
+            <div class="snc-dashboard-report-meta"><span><?= snc_dashboard_escape($rangeLabel) ?></span><a class="snc-dashboard-action snc-dashboard-action--primary" href="<?= snc_dashboard_escape($salesUrl) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 5 9 5 9-5"/></svg>View Transactions</a><a class="snc-dashboard-action" href="?period=<?= $period ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg>Refresh</a></div>
           </div>
         </section>
         
@@ -121,6 +132,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
         <section class="snc-dashboard-revenue" aria-label="Revenue performance">
           <article class="snc-card">
             <div class="snc-card__head">
+              <span class="snc-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6m7 6V9m7 11V4"/></svg></span>
               <div>
                 <h2 class="snc-card__title">Revenue Performance</h2>
               <p class="snc-card__subtitle">Paid sales by <?= $dashboardData && $dashboardData['hourly'] ? 'hour' : 'day' ?> · <?= snc_dashboard_escape($rangeLabel) ?></p>
@@ -138,6 +150,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
         <section aria-label="Best-selling products">
           <article class="snc-card">
             <div class="snc-card__head">
+              <span class="snc-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4"/></svg></span>
               <div>
                 <h2 class="snc-card__title">Best-Selling Products</h2>
                 <p class="snc-card__subtitle">Top 5 by sales after discounts</p>
@@ -149,7 +162,15 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
             <?php else: ?>
             <div class="snc-table-wrap"><table data-table-pagination class="snc-table snc-dashboard-products"><thead><tr><th>Product</th><th>Qty Sold</th><th>Paid Sales</th></tr></thead><tbody>
             <?php foreach ($dashboardData['products'] as $product): ?>
-              <tr><td><?= snc_dashboard_escape($product['item_name']) ?></td><td><?= number_format((int) $product['quantity']) ?></td><td><?= snc_dashboard_money((float) $product['net_cents'] / 100) ?></td></tr>
+              <?php $productId = (int) $product['menu_item_id']; ?>
+              <tr><td><span class="snc-overview-product">
+                <?php if (isset($productPhotos[$productId])): ?>
+                  <img src="../api/menu-image.php?id=<?= $productId ?>" alt="<?= snc_dashboard_escape($product['item_name']) ?>" width="56" height="42">
+                <?php else: ?>
+                  <img class="is-placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="" width="56" height="42">
+                <?php endif; ?>
+                <?= snc_dashboard_escape($product['item_name']) ?>
+              </span></td><td><?= number_format((int) $product['quantity']) ?></td><td><span class="snc-overview-pill"><?= snc_dashboard_money((float) $product['net_cents'] / 100) ?></span></td></tr>
             <?php endforeach; ?>
             </tbody></table></div>
             <?php endif; ?>
@@ -159,14 +180,15 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
 
         <section class="snc-card" aria-label="Recent authentication activity">
           <div class="snc-card__head">
-            <div>
+            <span class="snc-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 5 9 5 9-5"/></svg></span>
+              <div>
               <h2 class="snc-card__title">Recent Business Activity</h2>
               <p class="snc-card__subtitle">Live authentication audit records from MariaDB</p>
             </div>
-            <span class="snc-tag">Live DB</span>
+            <span class="snc-tag<?= $activityAvailable ? ' snc-overview-live' : '' ?>"><?= $activityAvailable ? 'Live DB' : 'Unavailable' ?></span>
           </div>
           <div class="snc-table-wrap">
-            <table data-table-pagination class="snc-table">
+            <table data-table-pagination class="snc-table snc-overview-activity">
               <thead>
                 <tr>
                   <th>User</th>
@@ -184,7 +206,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
                   <?php foreach ($recentLogs as $log): ?>
                     <tr>
                       <td><?= htmlspecialchars((string) $log['username_attempted'], ENT_QUOTES, 'UTF-8') ?></td>
-                      <td><?= htmlspecialchars((string) ($log['portal_selected'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><span class="snc-overview-pill<?= empty($log['portal_selected']) ? ' is-muted' : '' ?>"><?= snc_dashboard_escape($log['portal_selected'] ?: '—') ?></span></td>
                       <td><?= htmlspecialchars((string) $log['event_type'], ENT_QUOTES, 'UTF-8') ?></td>
                       <td><?= htmlspecialchars((string) $log['created_at'], ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>

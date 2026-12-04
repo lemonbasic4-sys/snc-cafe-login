@@ -28,3 +28,99 @@
 .snc-approval-review [hidden] { display: none !important; }
 .snc-approval-review > .snc-menu-error { margin: 16px 20px 0; }
 @media(max-width:440px){ .snc-approval-review .snc-order-facts { grid-template-columns: 1fr; } .snc-approval-head,.snc-approval-body,.snc-approval-footer { padding: 14px; } }
+.snc-approval-hero-title,
+.snc-approval-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.snc-approval-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.snc-approval-status {
+  min-height: 82px;
+  padding: 12px 14px;
+  border: 1px solid var(--snc-color-border);
+  border-radius: var(--snc-radius-lg);
+  background: radial-gradient(ellipse at 110% 145%, var(--snc-color-ivory) 0 32%, transparent 33%), var(--snc-color-surface);
+  color: var(--snc-color-bistre-deep);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.snc-approval-status:hover { border-color: var(--snc-color-gold); }
+.snc-approval-status[aria-current="page"] { border-color: var(--snc-color-mocha); }
+.snc-approval-status strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+
+.snc-approval-status-icon {
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--snc-color-ivory);
+  color: var(--snc-color-bistre);
+}
+
+.snc-approval-status[aria-current="page"] .snc-approval-status-icon {
+  background: var(--snc-color-gold);
+}
+
+.snc-approval-status svg,
+.snc-approval-tabs svg,
+.snc-approval-search-field svg,
+.snc-approval-empty svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.snc-approval-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--snc-color-border);
+  border-radius: 24px;
+  background: #f0e6db;
+}
+
+.snc-approval-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  color: var(--snc-color-bistre);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.snc-approval-tabs a:hover { background: var(--snc-color-ivory); }
+.snc-approval-tabs a[aria-current="page"] { background: var(--snc-color-bistre); color: var(--snc-text-on-dark); }
+.snc-approval-search-field { position: relative; display: block; }
+.snc-approval-search-field svg { position: absolute; top: 50%; left: 11px; transform: translateY(-50%); }
+.snc-approval-search .snc-approval-search-field input { width: 100%; padding-left: 36px; }
+
+.snc-orders-table .snc-approval-empty {
+  padding: 24px 12px;
+  text-align: center;
+  white-space: normal;
+}
+
+.snc-approval-empty svg { display: block; width: 32px; height: 32px; margin: 0 auto 10px; color: var(--snc-color-mocha); }
+.snc-approval-empty p { margin: 4px 0 0; color: var(--snc-text-secondary); }
+
+@media (max-width: 850px) {
+  .snc-approval-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

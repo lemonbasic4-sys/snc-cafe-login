@@ -47,7 +47,7 @@ $presets = [
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-sales.css?v=1.2">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
@@ -60,8 +60,8 @@ $presets = [
 <body<?= $flash ? ' data-snc-flash="' . snc_sales_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
     <?php $adminPage = 'sales'; require __DIR__ . '/../includes/admin-shell.php'; ?>
-    <main class="snc-dashboard snc-sales-main">
-      <section class="snc-dashboard__header"><div><h1 class="snc-dashboard__title">Sales &amp; Transactions</h1><p class="snc-dashboard__subtitle">Review sales and recorded orders across all cashiers.</p></div><div class="snc-sales-refresh"><?php if ($lastUpdated): ?><span>Last updated <time datetime="<?= $lastUpdated->format('c') ?>" title="<?= $lastUpdated->format('Y-m-d H:i:s') ?> (UTC+08:00)"><?= $lastUpdated->format('g:i A') ?></time></span><?php else: ?><span>Updates unavailable</span><?php endif; ?><a class="snc-menu-button" href="?<?= snc_sales_escape(http_build_query($filters + ['page' => $report['page'] ?? $page])) ?>">Refresh</a></div></section>
+    <main class="snc-dashboard snc-owner-overview snc-sales-main">
+      <section class="snc-dashboard__header"><div><h1 class="snc-dashboard__title">Sales &amp; Transactions</h1><p class="snc-dashboard__subtitle">Review sales and recorded orders across all cashiers.</p></div><div class="snc-sales-refresh"><?php if ($lastUpdated): ?><span>Last updated <time datetime="<?= $lastUpdated->format('c') ?>" title="<?= $lastUpdated->format('Y-m-d H:i:s') ?> (UTC+08:00)"><?= $lastUpdated->format('g:i A') ?></time></span><?php else: ?><span>Updates unavailable</span><?php endif; ?><a class="snc-menu-button" href="?<?= snc_sales_escape(http_build_query($filters + ['page' => $report['page'] ?? $page])) ?>"><span class="snc-menu-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg></span>Refresh</a></div></section>
       <section class="snc-card snc-sales-filters" aria-label="Transaction filters">
         <nav class="snc-menu-actions" aria-label="Date shortcuts">
           <?php foreach ($presets as $label => [$from, $to]): $selected = $filters['from'] === $from && $filters['to'] === $to; ?>
@@ -85,7 +85,7 @@ $presets = [
         <?php endforeach; ?>
       </section>
       <section class="snc-card snc-sales-transactions">
-        <div class="snc-menu-results"><h2>Transactions <span class="snc-menu-count"><?= (int) $totals['matched_orders'] ?></span></h2><span>Page <?= $report['page'] ?> of <?= $report['pages'] ?></span></div>
+        <div class="snc-menu-results"><h2><span class="snc-overview-icon snc-overview-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M8 9h8 M8 14h5"/></svg></span>Transactions <span class="snc-menu-count"><?= (int) $totals['matched_orders'] ?></span></h2><span>Page <?= $report['page'] ?> of <?= $report['pages'] ?></span></div>
         <div class="snc-table-wrap" role="region" aria-label="Owner transaction history" tabindex="0"><table class="snc-table snc-sales-table">
           <thead><tr><th>Order / Date</th><th>Cashier</th><th>Type / Customer</th><th>Total</th><th>Payment / Status</th><th>Kitchen</th><th>Actions</th></tr></thead>
           <tbody><?php foreach ($report['orders'] as $order): ?>

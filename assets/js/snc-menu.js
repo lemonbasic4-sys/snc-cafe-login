@@ -178,7 +178,11 @@
     const message = form.querySelector('[data-form-message]');
     message.textContent = '';
     const submit = form.querySelector('[type="submit"]');
-    const data = Object.fromEntries(new FormData(form));
+    const formData = new FormData(form);
+    const hasUpload = form === itemForm && itemForm.elements.product_image.files.length > 0;
+    const headers = { 'X-CSRF-Token': csrf.value, Accept: 'application/json' };
+    if (!hasUpload) headers['Content-Type'] = 'application/json';
+    const body = hasUpload ? formData : JSON.stringify(Object.fromEntries(formData));
     form.dataset.saving = 'true';
     submit.disabled = true;
     if (isCategory) {
@@ -187,7 +191,7 @@
       document.getElementById('snc-category-feedback').textContent = '';
     }
     try {
-      const response = await fetch('../api/menu.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf.value, Accept: 'application/json' }, body: JSON.stringify(data) });
+      const response = await fetch('../api/menu.php', { method: 'POST', headers, body });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to save changes.');
       if (isCategory) {

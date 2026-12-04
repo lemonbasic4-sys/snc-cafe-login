@@ -1,7 +1,7 @@
 /* SNC 2018 Café & Resto | Owner Dashboard V5.1 */
 .snc-dashboard {
-  padding: 20px 24px 28px;
-  max-width: 1360px;
+  padding: 20px clamp(16px, 2.5vw, 32px) 28px;
+  max-width: 1280px;
   width: 100%;
   margin: 0 auto;
   display: flex;
@@ -274,6 +274,99 @@
 .snc-dashboard-chart-data .snc-table-wrap { max-height: 220px; margin-top: 10px; }
 .snc-dashboard-products td:first-child { white-space: normal; font-weight: 600; }
 .snc-dashboard-products th:not(:first-child), .snc-dashboard-products td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+.snc-owner-overview .snc-card__head {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.snc-owner-overview .snc-card__head .snc-tag { margin-left: auto; }
+
+.snc-overview-icon {
+  display: grid;
+  flex: 0 0 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #a36435, #804921);
+  color: var(--snc-text-on-dark);
+}
+
+.snc-overview-icon svg,
+.snc-owner-overview :is(.snc-dashboard-action, .snc-menu-hero-icon) svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.snc-owner-overview .snc-dashboard__header :is(.snc-dashboard-action, .snc-menu-button) { gap: 7px; }
+.snc-menu-hero-icon { display: inline-flex; }
+
+.snc-overview-heading-icon {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.snc-owner-overview :is(.snc-dashboard-action, .snc-menu-hero-icon) svg { width: 17px; height: 17px; }
+.snc-owner-overview .snc-kpi-card__icon { background: #f4dfc3; }
+
+.snc-owner-overview :is(.snc-table, .snc-orders-table) th {
+  background: #f1e2d0;
+  color: var(--snc-color-bistre);
+  text-transform: uppercase;
+}
+
+.snc-owner-overview :is(.snc-table, .snc-orders-table) th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.snc-owner-overview :is(.snc-table, .snc-orders-table) th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.snc-owner-overview .snc-dashboard-products td { padding-block: 5px; }
+.snc-overview-product { display: flex; gap: 12px; align-items: center; }
+
+.snc-overview-product img {
+  flex: none;
+  width: 56px;
+  height: 42px;
+  border-radius: 7px;
+  background: #f1e2d0;
+  object-fit: cover;
+}
+
+.snc-overview-product .is-placeholder { object-fit: contain; padding: 4px; }
+
+.snc-overview-pill {
+  display: inline-block;
+  min-width: 34px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4dfc3;
+  color: var(--snc-color-bistre);
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.snc-overview-pill.is-muted { background: #eee9e3; }
+.snc-owner-overview .snc-overview-live::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #4b762c;
+  content: "";
+}
 
 .snc-chart-box {
   height: 220px;
