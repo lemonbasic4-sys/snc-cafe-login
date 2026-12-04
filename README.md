@@ -1,13 +1,5 @@
 # SNC 2018 Café & Resto — Management System
 
-### Live Operations
-
-Owners open **Live Operations** for a read-only queue of paid Pending, Preparing and Ready orders. Completed, unpaid and voided orders are excluded. Counts cover the entire active queue, independently of the kitchen-status and order-type filters. The list shows oldest orders first, 25 per page, with received time/elapsed age, recorded items, table/customer, cashier, payment method and latest void-request status. The earliest payment supplies the displayed method without duplicating orders. Pending void requests leave orders active.
-
-Visible pages refresh every ten seconds and update elapsed ages locally. Filters and pagination stay applied; stale page numbers clamp to the last available page. Failed updates retain displayed data with an unavailable warning rather than showing a false empty queue. Returning to a hidden tab refreshes it. **View Details** opens the existing order dialog without print, kitchen-state or void controls; **Refresh Details** updates that snapshot separately. The standalone `order.php?view=monitor` fallback is also read-only and returns to Live Operations. No preparation targets, overdue warnings, sounds or new order statuses are introduced.
-
-The page and GET-only `api/live_operations.php` endpoint require an active owner session. No migration is needed. Run `D:/xampp/php/php.exe tests/live-operations.php` for queue inclusion, global counts, combined filters, pending void visibility, item/payment data, pagination, elapsed age and void exclusion. Fixtures roll back. Authenticated HTTP checks verified page/API permissions, invalid filters and GET-only access. Browser checks covered populated/empty queues, filters, updates and read-only details. The tagged browser fixture was removed.
-
 ### System Settings
 
 Owners open **System Settings** in the sidebar to edit the business name, optional address/contact number, optional receipt header/footer, default 58 mm or 80 mm paper width, and enabled Cash/GCash/Card methods. The side preview updates unsaved text safely without changing any transaction. **Discard Changes** reloads saved values. At least one payment method is required. Saves require an active owner, CSRF and the current edit revision; stale edits are rejected. Actual changes record before/after values in Audit Trail, with a **View Settings History** link. Unchanged saves do not create extra events.
@@ -148,7 +140,7 @@ Receipts use saved item names, prices, and payment amounts and require a cashier
 **Design identity:** Bistre × Dreamcatcher  
 **Project standard:** Compact · Stable · Fast · Accessible · Secure · Maintainable
 
-> **Implementation status:** The provided project package is described as containing the frontend-only Login V7. The Owner Dashboard V5.1 and its sidebar are **approved design references**, not verified implemented code. Live Operations requirements are **under discussion**. Do not present prototypes, sample values, or planned backend features as deployed functionality.
+> **Implementation status:** The provided project package is described as containing the frontend-only Login V7. The Owner Dashboard V5.1 and its sidebar are **approved design references**, not verified implemented code. Do not present prototypes, sample values, or planned backend features as deployed functionality.
 
 ---
 
@@ -203,7 +195,6 @@ Role permissions must be enforced by the **server**, not inferred from selected 
 | Login V7 | **Approved design; frontend-only package described** | No database authentication or demo credentials |
 | Owner Dashboard V5.1 | **Approved design** | Financial-first; compact; readability corrections; no backend integration verified |
 | Sidebar navigation | **Approved design** | Fully hides on desktop; overlay drawer on tablet; persistent toggle |
-| Live Operations | **Under discussion** | Owner monitoring only is confirmed; detailed order views and alerts remain proposed |
 | POS, Kitchen, Menu, Inventory, Analytics, Staff, Approvals, Audit, Settings | **Planned modules** | Implementation and detailed workflows must be verified independently |
 
 Never interpret an approved ChatGPT prototype as proof that a PHP page, API, database, device integration, or business workflow already works.
@@ -265,7 +256,6 @@ assets/css/
 ├── snc-login.css
 ├── snc-dashboard.css
 ├── snc-navigation.css
-├── snc-live-operations.css
 ├── snc-pos.css
 ├── snc-kitchen.css
 ├── snc-menu.css
@@ -380,7 +370,6 @@ assets/js/
 ├── snc-login.js
 ├── snc-navigation.js
 ├── snc-dashboard.js
-├── snc-live-operations.js
 ├── snc-pos.js
 ├── snc-kitchen.js
 ├── snc-menu.js
@@ -527,7 +516,7 @@ The Owner Dashboard is a **financial-first business oversight interface**. It is
 1. **Business Overview** heading, clear subtitle, and reporting period controls.
 2. Compact financial KPI cards.
 3. Prominent revenue-performance chart, alongside **Owner Attention**.
-4. Best-selling products and read-only live operations summary.
+4. Best-selling products.
 5. Recent business activity and navigation to detailed reports.
 
 ### 6.3 Approved dashboard elements
@@ -541,7 +530,6 @@ The Owner Dashboard is a **financial-first business oversight interface**. It is
 | Owner Attention | Summary of unresolved issues and approval requests | Avoid counting duplicate notifications as separate issues |
 | Revenue chart | Financial trend for selected period; optional comparison | Reserve chart dimensions; calculate comparisons from actual data |
 | Best-Selling Products | Ranking by a defined metric, such as sales revenue | Label the ranking criterion |
-| Live Operations summary | Read-only view of operational state | No cashier payment or kitchen status controls |
 | Recent Activity | Brief audit highlights linking to detailed records | Never fabricate operational history |
 
 ### 6.4 Financial integrity
@@ -585,7 +573,6 @@ These navigation names are design references, not evidence of implemented module
 ```text
 OVERVIEW
   Dashboard
-  Live Operations
 
 MANAGEMENT
   Menu Management
@@ -603,25 +590,7 @@ SYSTEM
   System Settings
 ```
 
-The owner sidebar should **not** include routine **Point of Sale** or **Kitchen Orders** workspaces as owner tasks. Those belong to workforce interfaces. The owner may monitor relevant activity through Live Operations.
-
----
-
-## 8. Live Operations — Approved Scope and Future Discussion
-
-**Confirmed:** The Admin is the business owner and requires monitoring visibility, not routine Cashier or Kitchen controls.
-
-**Approved and implemented:** Active paid-order monitoring, global Pending/Preparing/Ready counts, status/type filters, recorded item and payment details, elapsed received time, void-request status, and ten-second polling. See the Live Operations section above.
-
-**Not yet approved:** Detailed event timelines, delay thresholds, cashier session tracking, target preparation times, and automated delay alerts.
-
-Future capabilities for review (do **not** implement without confirmation):
-
-- Cashier session/activity monitoring beyond the recorded cashier name.
-- A detailed order event timeline and configured delay warnings.
-- Preparation targets and related alerts.
-
-**Do not invent** order statuses, preparation targets, staff procedures, or automated alerts as confirmed SNC business rules. Confirm the actual workflow first.
+The owner sidebar should **not** include routine **Point of Sale** or **Kitchen Orders** workspaces as owner tasks. Those belong to workforce interfaces.
 
 ---
 

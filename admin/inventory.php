@@ -18,8 +18,8 @@ try {
     if(isset($states[$status]))$conditions[]=$states[$status];
     $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
     $stmt=$pdo->prepare('SELECT COUNT(*) FROM inventory_ingredients'.$where);$stmt->execute($params);$total=(int)$stmt->fetchColumn();
-    $pages=max(1,(int)ceil($total/25));$page=min($page,$pages);$offset=($page-1)*25;
-    $stmt=$pdo->prepare("SELECT * FROM inventory_ingredients{$where} ORDER BY name,id LIMIT 25 OFFSET {$offset}");$stmt->execute($params);$items=$stmt->fetchAll();
+    $pages=max(1,(int)ceil($total/10));$page=min($page,$pages);$offset=($page-1)*10;
+    $stmt=$pdo->prepare("SELECT * FROM inventory_ingredients{$where} ORDER BY name,id LIMIT 10 OFFSET {$offset}");$stmt->execute($params);$items=$stmt->fetchAll();
 }catch(Throwable $e){http_response_code(503);$error='Inventory is unavailable. Please try again.';}
 $filters=['search'=>$search,'status'=>$status];
 snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);

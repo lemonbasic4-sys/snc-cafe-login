@@ -19,6 +19,8 @@
     const expanded = isMobile()
       ? shell.classList.contains('is-sidebar-mobile-open')
       : !shell.classList.contains('is-sidebar-closed');
+    sidebar.inert = isMobile() && !expanded;
+    document.documentElement.classList.toggle('snc-drawer-open', isMobile() && expanded);
     toggleBtn.setAttribute('aria-expanded', String(expanded));
   }
 
@@ -42,6 +44,7 @@
       window.localStorage.setItem(STORAGE_KEY, willClose ? '0' : '1');
     }
     syncAria();
+    if (isMobile() && !sidebar.inert) sidebar.querySelector('a')?.focus();
   }
 
   function closeMobileSidebar() {
@@ -74,6 +77,11 @@
         window.SncToast.info(`${label} is planned and not yet connected.`, 'Planned Module');
       }
     });
+  });
+
+  sidebar.querySelectorAll('.snc-nav-link, .snc-logout-btn').forEach((control) => {
+    control.title = control.textContent.trim();
+    control.setAttribute('aria-label', control.title);
   });
 
   applyDesktopSavedState();

@@ -46,8 +46,8 @@ $presets = [
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5">
-  <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.1">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.0">
+  <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-sales.css?v=1.2">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">

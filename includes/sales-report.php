@@ -36,14 +36,14 @@ function snc_sales_report(PDO $pdo, array $filters, int $page = 1): array
             {$from}{$where}");
         $stmt->execute($params);
         $totals = $stmt->fetch();
-        $pages = max(1, (int) ceil((int) $totals['matched_orders'] / 25));
+        $pages = max(1, (int) ceil((int) $totals['matched_orders'] / 10));
         $page = max(1, min($page, $pages));
-        $offset = ($page - 1) * 25;
+        $offset = ($page - 1) * 10;
         $stmt = $pdo->prepare("SELECT o.id, o.order_number, o.order_type, o.table_or_note,
             o.total_amount, o.payment_status, o.kitchen_status, o.created_at,
             p.method AS payment_method, p.paid_at, COALESCE(p.paid_at, o.created_at) AS transaction_at,
             u.full_name AS cashier_name {$from}{$where}
-            ORDER BY transaction_at DESC, o.id DESC LIMIT 25 OFFSET {$offset}");
+            ORDER BY transaction_at DESC, o.id DESC LIMIT 10 OFFSET {$offset}");
         $stmt->execute($params);
         $orders = $stmt->fetchAll();
         if ($ownsTransaction) $pdo->commit();

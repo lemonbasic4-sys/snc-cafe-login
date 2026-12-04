@@ -21,8 +21,8 @@ try{
     if($status!=='all'){$where[]='r.status=?';$params[]=$status;}
     if($search!==''){$where[]='(LOCATE(?,o.order_number)>0 OR LOCATE(?,r.requester_name)>0)';$params[]=$search;$params[]=$search;}
     $sql=' FROM order_void_requests r JOIN orders o ON o.id=r.order_id';$filter=$where?' WHERE '.implode(' AND ',$where):'';
-    $q=$pdo->prepare('SELECT COUNT(*)'.$sql.$filter);$q->execute($params);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/20));$page=min($page,$pages);$offset=($page-1)*20;
-    $q=$pdo->prepare('SELECT r.*,o.order_number,o.total_amount,o.kitchen_status,o.payment_status'.$sql.$filter." ORDER BY r.created_at DESC,r.id DESC LIMIT 20 OFFSET $offset");$q->execute($params);$rows=$q->fetchAll();$report=true;
+    $q=$pdo->prepare('SELECT COUNT(*)'.$sql.$filter);$q->execute($params);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/10));$page=min($page,$pages);$offset=($page-1)*10;
+    $q=$pdo->prepare('SELECT r.*,o.order_number,o.total_amount,o.kitchen_status,o.payment_status'.$sql.$filter." ORDER BY r.created_at DESC,r.id DESC LIMIT 10 OFFSET $offset");$q->execute($params);$rows=$q->fetchAll();$report=true;
     $counts=['pending'=>0,'approved'=>0,'rejected'=>0];foreach($pdo->query('SELECT status,COUNT(*) AS n FROM order_void_requests GROUP BY status') as $row)$counts[$row['status']]=(int)$row['n'];
     if($selectedId){$q=$pdo->prepare('SELECT r.*,o.order_number,o.total_amount,o.kitchen_status,o.payment_status'.$sql.' WHERE r.id=?');$q->execute([$selectedId]);$selected=$q->fetch();if(!$selected){http_response_code(404);$error='Request not found.';}}
 }catch(Throwable $e){http_response_code(503);$error='Approval records are unavailable. Please try again.';}
@@ -30,7 +30,7 @@ function approval_url(array $changes=[]): string {global $status,$search,$page;r
 ?>
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Approvals | SNC 2018 Café &amp; Resto</title>
 <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
-<link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.1"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.2"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-approvals.css?v=1.1"><link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
+<link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-approvals.css?v=1.1"><link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
 <script src="../assets/js/snc-navigation.js?v=1.0" defer></script><script src="../assets/js/snc-notifications.js?v=1.0" defer></script><script src="../assets/js/snc-void-order.js?v=1.0" defer></script><script src="../assets/js/snc-void-request.js?v=1.1" defer></script><script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
 <script src="../assets/js/snc-approvals.js?v=1.0" defer></script>
 </head><body<?= $flash?' data-snc-flash="'.snc_cashier_escape(json_encode($flash)).'"':'' ?>><div class="snc-shell" id="snc-shell"><?php $adminPage='approvals';require __DIR__.'/../includes/admin-shell.php'; ?><main class="snc-dashboard snc-menu-workspace">

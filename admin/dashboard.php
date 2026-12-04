@@ -13,8 +13,7 @@ $csrfToken = snc_csrf_token();
 $flash = snc_pop_flash();
 
 $recentLogs = [];
-$opsCounts = ['pending' => 0, 'preparing' => 0, 'ready' => 0];
-$operationsAvailable = true;
+$activityAvailable = true;
 try {
     $pdo = snc_get_db();
     $stmt = $pdo->query(
@@ -25,23 +24,9 @@ try {
     );
     $recentLogs = $stmt->fetchAll();
 
-    $opsStmt = $pdo->query(
-        "SELECT
-           SUM(CASE WHEN kitchen_status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
-           SUM(CASE WHEN kitchen_status = 'preparing' THEN 1 ELSE 0 END) AS preparing_count,
-           SUM(CASE WHEN kitchen_status = 'ready' THEN 1 ELSE 0 END) AS ready_count
-         FROM orders
-         WHERE payment_status = 'paid'"
-    );
-    $opsRow = $opsStmt->fetch();
-    if ($opsRow) {
-        $opsCounts['pending'] = (int) ($opsRow['pending_count'] ?? 0);
-        $opsCounts['preparing'] = (int) ($opsRow['preparing_count'] ?? 0);
-        $opsCounts['ready'] = (int) ($opsRow['ready_count'] ?? 0);
-    }
 } catch (Throwable $e) {
     $recentLogs = [];
-    $operationsAvailable = false;
+    $activityAvailable = false;
 }
 $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Singapore'));
 $period = is_string($_GET['period'] ?? null) && in_array($_GET['period'], ['today', 'week', 'month'], true) ? $_GET['period'] : 'today';
@@ -68,12 +53,12 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
   <title>Business Overview | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.1">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.2">
+  <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-</head>
+<link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script></head>
 <body<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
     <?php $adminPage = 'dashboard'; require __DIR__ . '/../includes/admin-shell.php'; ?>
@@ -81,15 +66,10 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
         <section class="snc-dashboard__header" aria-labelledby="snc-overview-heading">
           <div>
             <h1 class="snc-dashboard__title" id="snc-overview-heading">Business Overview</h1>
-            <p class="snc-dashboard__subtitle">Financial-first oversight for SNC 2018 Café &amp; Resto</p>
+            <div class="snc-dashboard-report-meta"><span><?= snc_dashboard_escape($rangeLabel) ?></span><a class="snc-dashboard-action snc-dashboard-action--primary" href="<?= snc_dashboard_escape($salesUrl) ?>">View Transactions</a><a class="snc-dashboard-action" href="?period=<?= $period ?>">Refresh</a></div>
           </div>
-          <nav class="snc-period-bar" aria-label="Dashboard reporting period">
-            <?php foreach (['today' => 'Today', 'week' => 'This Week', 'month' => 'This Month'] as $key => $label): ?>
-            <a class="snc-period-btn<?= $period === $key ? ' is-active' : '' ?>" href="?period=<?= $key ?>"<?= $period === $key ? ' aria-current="true"' : '' ?>><?= $label ?></a>
-            <?php endforeach; ?>
-          </nav>
         </section>
-        <div class="snc-dashboard-report-meta"><span><?= snc_dashboard_escape($rangeLabel) ?> · UTC+08:00 · <?= $dashboardData ? 'Updated ' . $updatedAt->format('g:i A') : 'Sales data unavailable' ?></span><a class="snc-dashboard-action" href="<?= snc_dashboard_escape($salesUrl) ?>">View Transactions</a><a class="snc-dashboard-action" href="?period=<?= $period ?>">Refresh</a></div>
+        
         <?php if (!$dashboardData): ?><p class="snc-dashboard-report-error" role="alert">Sales data could not be loaded. Please refresh to try again.</p><?php endif; ?>
 
         <section class="snc-kpi-grid" aria-label="Key financial metrics">
@@ -155,7 +135,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
 
         </section>
 
-        <section class="snc-grid-secondary" aria-label="Best-selling products and live operations summary">
+        <section aria-label="Best-selling products">
           <article class="snc-card">
             <div class="snc-card__head">
               <div>
@@ -167,7 +147,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
             <?php if (!$dashboardData): ?><p class="snc-card__subtitle">Product sales unavailable.</p>
             <?php elseif (!$dashboardData['products']): ?><p class="snc-card__subtitle">No paid product sales in this period.</p>
             <?php else: ?>
-            <div class="snc-table-wrap"><table class="snc-table snc-dashboard-products"><thead><tr><th>Product</th><th>Qty Sold</th><th>Paid Sales</th></tr></thead><tbody>
+            <div class="snc-table-wrap"><table data-table-pagination class="snc-table snc-dashboard-products"><thead><tr><th>Product</th><th>Qty Sold</th><th>Paid Sales</th></tr></thead><tbody>
             <?php foreach ($dashboardData['products'] as $product): ?>
               <tr><td><?= snc_dashboard_escape($product['item_name']) ?></td><td><?= number_format((int) $product['quantity']) ?></td><td><?= snc_dashboard_money((float) $product['net_cents'] / 100) ?></td></tr>
             <?php endforeach; ?>
@@ -175,30 +155,6 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
             <?php endif; ?>
           </article>
 
-          <article class="snc-card">
-            <div class="snc-card__head">
-              <div>
-                <h2 class="snc-card__title">Live Operations Summary</h2>
-                <p class="snc-card__subtitle">Current kitchen queue · independent of reporting period</p>
-              </div>
-              <span class="snc-tag">Read-Only</span>
-            </div>
-            <div class="snc-ops-strip">
-              <div class="snc-ops-stat">
-                <p class="snc-ops-stat__num"><?= $operationsAvailable ? $opsCounts['pending'] : '—' ?></p>
-                <p class="snc-ops-stat__label">Pending</p>
-              </div>
-              <div class="snc-ops-stat">
-                <p class="snc-ops-stat__num"><?= $operationsAvailable ? $opsCounts['preparing'] : '—' ?></p>
-                <p class="snc-ops-stat__label">Preparing</p>
-              </div>
-              <div class="snc-ops-stat">
-                <p class="snc-ops-stat__num"><?= $operationsAvailable ? $opsCounts['ready'] : '—' ?></p>
-                <p class="snc-ops-stat__label">Ready</p>
-              </div>
-            </div>
-            <p class="snc-card__subtitle">Current paid orders awaiting kitchen completion.</p>
-          </article>
         </section>
 
         <section class="snc-card" aria-label="Recent authentication activity">
@@ -210,7 +166,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
             <span class="snc-tag">Live DB</span>
           </div>
           <div class="snc-table-wrap">
-            <table class="snc-table">
+            <table data-table-pagination class="snc-table">
               <thead>
                 <tr>
                   <th>User</th>
@@ -222,7 +178,7 @@ $updatedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Singapore'));
               <tbody>
                 <?php if ($recentLogs === []): ?>
                   <tr>
-                    <td colspan="4"><?= $operationsAvailable ? 'No audit events recorded yet.' : 'Activity data unavailable.' ?></td>
+                    <td colspan="4"><?= $activityAvailable ? 'No audit events recorded yet.' : 'Activity data unavailable.' ?></td>
                   </tr>
                 <?php else: ?>
                   <?php foreach ($recentLogs as $log): ?>

@@ -30,7 +30,7 @@ a:focus-visible {
   min-height: 100vh;
 }
 
-/* Desktop Sidebar: expands to 248px, collapses completely to 0px (no icon rail) */
+/* Desktop sidebar */
 .snc-sidebar {
   position: sticky;
   top: 0;
@@ -46,19 +46,20 @@ a:focus-visible {
   border-right: 1px solid #2b1d14;
   overflow: hidden;
   transition:
-    width var(--snc-transition-standard),
-    flex-basis var(--snc-transition-standard),
-    border-color var(--snc-transition-standard);
+    width .45s ease,
+    flex-basis .45s ease;
 }
 
-.snc-shell.is-sidebar-closed .snc-sidebar {
-  width: 0;
-  flex-basis: 0;
-  border-right-color: transparent;
+@media (min-width: 961px) {
+  .snc-shell.is-sidebar-closed { --snc-sidebar-width: 72px; }
+  .is-sidebar-closed :is(.snc-sidebar__brand-text, .snc-nav-group__label, .snc-nav-link span, .snc-sidebar__user, .snc-logout-btn span) { display: none; }
+  .is-sidebar-closed :is(.snc-sidebar__brand, .snc-nav-link, .snc-logout-btn) { justify-content: center; }
 }
+
+html.snc-drawer-open, html.snc-drawer-open body { overflow: hidden; }
 
 .snc-sidebar__inner {
-  width: var(--snc-sidebar-width);
+  width: 100%;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -111,6 +112,14 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.snc-sidebar[aria-label="Owner navigation"] .snc-sidebar__nav {
+  scrollbar-width: none;
+}
+
+.snc-sidebar[aria-label="Owner navigation"] .snc-sidebar__nav::-webkit-scrollbar {
+  display: none;
 }
 
 .snc-nav-group__label {
@@ -340,7 +349,7 @@ a:focus-visible {
     width: var(--snc-sidebar-width);
     flex: none;
     transform: translateX(-100%);
-    transition: transform var(--snc-transition-standard);
+    transition: transform .45s ease;
   }
 
   .snc-shell.is-sidebar-mobile-open .snc-sidebar {
@@ -360,7 +369,7 @@ a:focus-visible {
     background: #1a100a73;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s ease;
+    transition: opacity .45s ease;
   }
 
   .snc-shell.is-sidebar-mobile-open .snc-sidebar-backdrop {
@@ -375,7 +384,10 @@ a:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .snc-sidebar,
-  .snc-sidebar-backdrop,
+  .snc-sidebar-backdrop {
+    transition-duration: .15s;
+  }
+
   .snc-nav-link,
   .snc-sidebar-toggle {
     transition: none;

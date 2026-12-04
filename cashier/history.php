@@ -45,14 +45,14 @@ if (($from !== '' && !snc_history_date($from)) || ($to !== '' && !snc_history_da
         $stmt = $pdo->prepare('SELECT COUNT(*) FROM orders o' . $where);
         $stmt->execute($params);
         $total = (int) $stmt->fetchColumn();
-        $pages = max(1, (int) ceil($total / 20));
+        $pages = max(1, (int) ceil($total / 10));
         $page = min($page, $pages);
-        $offset = ($page - 1) * 20;
+        $offset = ($page - 1) * 10;
         $stmt = $pdo->prepare(
             "SELECT o.id, o.order_number, o.order_type, o.table_or_note, o.total_amount,
                     o.payment_status, o.kitchen_status, o.created_at,
                     (SELECT p.method FROM payments p WHERE p.order_id = o.id ORDER BY p.id ASC LIMIT 1) AS payment_method
-             FROM orders o{$where} ORDER BY o.id DESC LIMIT 20 OFFSET {$offset}"
+             FROM orders o{$where} ORDER BY o.id DESC LIMIT 10 OFFSET {$offset}"
         );
         $stmt->execute($params);
         $orders = $stmt->fetchAll();

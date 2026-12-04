@@ -50,7 +50,7 @@ try {
   <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
   <script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
-</head>
+<link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script></head>
 <body class="snc-pos-workspace"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-pos-bar">
     <div class="snc-pos-bar__brand">
@@ -141,7 +141,7 @@ try {
           </div>
         </div>
         <div class="snc-orders-scroll" role="region" aria-label="Recent orders table" tabindex="0">
-        <table class="snc-orders-table">
+        <table data-table-pagination class="snc-orders-table">
           <thead>
             <tr>
               <th>Order / Time</th>

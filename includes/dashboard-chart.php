@@ -25,4 +25,4 @@ $labelEvery = max(1, (int) ceil(count($series) / 7));
     <?php endif; endforeach; ?>
   </svg>
 </div>
-<details class="snc-dashboard-chart-data"><summary>View chart data</summary><div class="snc-table-wrap"><table class="snc-table"><thead><tr><th><?= $dashboardData['hourly'] ? 'Hour' : 'Date' ?></th><th>Paid Sales</th></tr></thead><tbody><?php foreach ($series as $point): ?><tr><td><?= snc_dashboard_escape($point['timestamp']) ?></td><td><?= snc_dashboard_money($point['amount']) ?></td></tr><?php endforeach; ?></tbody></table></div></details>
+<details class="snc-dashboard-chart-data"><summary>View chart data</summary><div class="snc-table-wrap"><table data-table-pagination class="snc-table"><thead><tr><th><?= $dashboardData['hourly'] ? 'Hour' : 'Date' ?></th><th>Paid Sales</th></tr></thead><tbody><?php foreach ($series as $point): ?><tr><td><?= snc_dashboard_escape($point['timestamp']) ?></td><td><?= snc_dashboard_money($point['amount']) ?></td></tr><?php endforeach; ?></tbody></table></div></details>

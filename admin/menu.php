@@ -27,10 +27,10 @@ try {
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM menu_items' . $where);
     $stmt->execute($params);
     $total = (int) $stmt->fetchColumn();
-    $pages = max(1, (int) ceil($total / 25));
+    $pages = max(1, (int) ceil($total / 10));
     $page = min($page, $pages);
-    $offset = ($page - 1) * 25;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, is_available, (SELECT COUNT(*) FROM menu_recipe_ingredients r WHERE r.menu_item_id=menu_items.id) AS recipe_count, COALESCE((SELECT stock_tracking FROM menu_recipes r WHERE r.menu_item_id=menu_items.id),'manual') AS stock_tracking FROM menu_items{$where} ORDER BY category, name LIMIT 25 OFFSET {$offset}");
+    $offset = ($page - 1) * 10;
+    $stmt = $pdo->prepare("SELECT id, name, category, price, is_available, (SELECT COUNT(*) FROM menu_recipe_ingredients r WHERE r.menu_item_id=menu_items.id) AS recipe_count, COALESCE((SELECT stock_tracking FROM menu_recipes r WHERE r.menu_item_id=menu_items.id),'manual') AS stock_tracking FROM menu_items{$where} ORDER BY category, name LIMIT 10 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
 } catch (Throwable $e) { http_response_code(503); $error = 'Menu management is unavailable. Please try again.'; }
@@ -43,8 +43,8 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   <title>Menu Management | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.1">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.0">
+  <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>

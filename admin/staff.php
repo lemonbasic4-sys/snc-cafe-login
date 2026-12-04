@@ -16,13 +16,13 @@ try {
     if($role!==''){$conditions[]='role=?';$params[]=$role;}
     if($status!==''){$conditions[]='is_active=?';$params[]=(int)$status;}
     $where=' WHERE '.implode(' AND ',$conditions);
-    $q=$pdo->prepare('SELECT COUNT(*) FROM users'.$where);$q->execute($params);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/25));$page=min($page,$pages);$offset=($page-1)*25;
-    $q=$pdo->prepare("SELECT id,full_name,username,role,is_active,last_login_at,staff_revision FROM users{$where} ORDER BY full_name,id LIMIT 25 OFFSET {$offset}");$q->execute($params);$rows=$q->fetchAll();
+    $q=$pdo->prepare('SELECT COUNT(*) FROM users'.$where);$q->execute($params);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/10));$page=min($page,$pages);$offset=($page-1)*10;
+    $q=$pdo->prepare("SELECT id,full_name,username,role,is_active,last_login_at,staff_revision FROM users{$where} ORDER BY full_name,id LIMIT 10 OFFSET {$offset}");$q->execute($params);$rows=$q->fetchAll();
 }catch(Throwable $e){http_response_code(503);$error='Staff Management is unavailable. Please try again.';}
 $filters=['search'=>$search,'role'=>$role,'status'=>$status];
 ?>
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff Management | SNC 2018 Café &amp; Resto</title>
-<link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg"><link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.1"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.2"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-staff.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
+<link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg"><link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.7"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-staff.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
 <script src="../assets/js/snc-notifications.js?v=1.0" defer></script><script src="../assets/js/snc-navigation.js?v=1.0" defer></script><script src="../assets/js/snc-staff.js?v=1.0" defer></script></head>
 <body<?= $flash?' data-snc-flash="'.snc_staff_escape(json_encode($flash)).'"':'' ?>><div class="snc-shell" id="snc-shell"><?php $adminPage='staff';require __DIR__.'/../includes/admin-shell.php'; ?><main class="snc-dashboard snc-staff-workspace">
 <section class="snc-dashboard__header"><div><h1 class="snc-dashboard__title">Staff Management</h1><p class="snc-dashboard__subtitle">Manage cashier and kitchen accounts and their access.</p></div><?php if(!$error): ?><button class="snc-menu-button snc-menu-button--primary" id="snc-add-staff" type="button">Add Staff</button><?php endif; ?></section>

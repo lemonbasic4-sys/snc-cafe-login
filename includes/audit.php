@@ -64,8 +64,8 @@ function snc_audit_report(PDO $pdo,array $filters,int $page=1): array
     if($filters['user']==='unknown')$conditions[]='actor_id IS NULL';elseif($filters['user']!==''){$conditions[]='actor_id=?';$params[]=(int)$filters['user'];}
     if($filters['activity']!==''){[$module,$action]=explode(':',$filters['activity']);$conditions[]='module=? AND action=?';$params[]=$module;$params[]=$action;}
     $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';$union=snc_audit_union();
-    $q=$pdo->prepare("SELECT COUNT(*) FROM ({$union}) e{$where}");$q->execute($params);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/25));$page=max(1,min($page,$pages));$offset=($page-1)*25;
-    $q=$pdo->prepare("SELECT source,event_id,occurred_at,module,action,actor_id,actor_name,target_type,target_id,target_name,order_id FROM ({$union}) e{$where} ORDER BY occurred_at DESC,source DESC,event_id DESC LIMIT 25 OFFSET {$offset}");$q->execute($params);
+    $q=$pdo->prepare("SELECT COUNT(*) FROM ({$union}) e{$where}");$q->execute($params);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/10));$page=max(1,min($page,$pages));$offset=($page-1)*10;
+    $q=$pdo->prepare("SELECT source,event_id,occurred_at,module,action,actor_id,actor_name,target_type,target_id,target_name,order_id FROM ({$union}) e{$where} ORDER BY occurred_at DESC,source DESC,event_id DESC LIMIT 10 OFFSET {$offset}");$q->execute($params);
     return ['rows'=>$q->fetchAll(),'total'=>$total,'page'=>$page,'pages'=>$pages];
 }
 function snc_audit_detail(PDO $pdo,string $source,int $id): ?array
