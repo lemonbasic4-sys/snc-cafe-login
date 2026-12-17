@@ -8,7 +8,21 @@
 .snc-receipt-controls > p:last-child { margin: 8px 0 0; }
 .snc-receipt-controls .snc-pos-head { margin-bottom: 8px; }
 .snc-receipt-actions { display: flex; align-items: end; flex-wrap: wrap; gap: var(--snc-spacing-md); }
-.snc-receipt-actions button { padding: 0 20px; }
+.snc-receipt-actions button { min-height: 40px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; font: 650 13px/1.2 Inter, system-ui, sans-serif; }
+.snc-receipt-actions [hidden] { display: none; }
+.snc-receipt-actions .snc-input { height: 40px; }
+.snc-receipt-sent { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; color: #235f3e; font: 12px/1.4 Inter, system-ui, sans-serif; }
+.snc-receipt-sent span { color: var(--snc-text-secondary); }
+.snc-receipt-sent[hidden] { display: none; }
+.snc-receipt-help { margin-top: 14px; border-top: 1px solid var(--snc-color-border); padding-top: 12px; font-size: 13px; color: var(--snc-text-secondary); }
+.snc-receipt-help summary { cursor: pointer; font-weight: 650; }
+.snc-receipt-help p { margin: 8px 0 0; line-height: 1.5; }
+.snc-receipt-help code { overflow-wrap: anywhere; }
+.snc-receipt-options { margin-top: 14px; font-size: 13px; color: var(--snc-text-secondary); }
+.snc-receipt-options summary { cursor: pointer; font-weight: 650; }
+.snc-receipt-options__controls { margin-top: 12px; }
+.snc-receipt-options p { margin: 8px 0 0; line-height: 1.5; }
+#snc-raw-print-status:empty { display: none; }
 .snc-receipt {
   width: var(--snc-receipt-width);
   max-width: 100%;
@@ -51,3 +65,49 @@
 }
 
 .snc-receipt-profile { white-space: pre-line; }
+
+/* The preview and actions share one workspace; receipt print styles stay above. */
+@media screen {
+  .snc-receipt-workspace {
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 28px;
+    padding-top: 28px;
+  }
+  .snc-receipt-workspace > .snc-pos-card {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 24px;
+    padding: 24px;
+    border-radius: 14px;
+  }
+  .snc-receipt-workspace > .snc-pos-card:only-child { grid-column: 1 / -1; }
+  .snc-receipt-controls .snc-pos-head { display: block; margin: 0; }
+  .snc-print-eyebrow { margin: 0 0 8px; font-size: 10px; font-weight: 750; letter-spacing: .12em; color: var(--snc-text-secondary); }
+  .snc-receipt-controls h1 { font: 700 24px/1.25 Inter, system-ui, sans-serif; }
+  .snc-print-order-number { margin: 8px 0 20px; color: var(--snc-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+  .snc-print-order-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .snc-print-order-summary strong { font-size: 25px; font-variant-numeric: tabular-nums; }
+  .snc-print-paid { padding: 4px 9px; border-radius: 5px; background: #e2f1e7; color: #235f3e; font-size: 11px; font-weight: 700; }
+  .snc-print-method { margin: 8px 0 22px; font-size: 12px; color: var(--snc-text-secondary); }
+  .snc-receipt-controls .snc-receipt-actions { align-items: stretch; gap: 10px; }
+  .snc-receipt-controls .snc-pos-head > .snc-receipt-actions { flex-direction: column; }
+  .snc-receipt-actions .snc-pos-submit { width: 100%; box-shadow: 0 3px 8px #38241920; }
+  .snc-receipt-options, .snc-receipt-help { border-top: 1px solid var(--snc-color-border); margin-top: 18px; padding-top: 15px; }
+  .snc-receipt-options__controls { flex-direction: column; }
+  .snc-receipt-options p, .snc-receipt-help p { font-size: 12px; }
+  .snc-receipt-sent { margin: 16px 0; border-left: 3px solid #2f8056; padding-left: 10px; }
+  .snc-receipt-stage { grid-column: 1; grid-row: 1; min-width: 0; padding: 20px 24px 30px; border: 1px solid #e0d5c7; border-radius: 14px; background: #ebe4da; }
+  .snc-receipt-stage__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; color: var(--snc-text-secondary); }
+  .snc-receipt-stage__head h2 { margin: 0; font-size: 13px; font-weight: 650; }
+  .snc-receipt-stage__head span { font-size: 11px; }
+  .snc-receipt-stage .snc-receipt { margin: 0 auto; box-shadow: 0 5px 18px #3824191f; }
+}
+@media screen and (max-width: 720px) {
+  .snc-receipt-workspace { grid-template-columns: minmax(0,1fr); gap: 18px; padding: 18px 14px; }
+  .snc-receipt-workspace > .snc-pos-card { grid-column: 1; grid-row: auto; position: static; padding: 20px; }
+  .snc-receipt-stage { grid-column: 1; grid-row: auto; padding: 16px 12px 24px; }
+}

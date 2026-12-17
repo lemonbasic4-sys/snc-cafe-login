@@ -59,6 +59,20 @@ if (!$orderId) {
         $error = 'The receipt could not be loaded. Return to the cashier and try again. Your saved order has not changed.';
     }
 }
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    header('Content-Type: application/json; charset=UTF-8');
+    if (!snc_verify_csrf(is_string($_SERVER['HTTP_X_CSRF_TOKEN']??null)?$_SERVER['HTTP_X_CSRF_TOKEN']:null)) {
+        http_response_code(403);echo json_encode(['ok'=>false,'message'=>'Session expired. Reload the receipt page.']);exit;
+    }
+    if (!$order) { echo json_encode(['ok'=>false,'message'=>$error]);exit; }
+    try {
+        require_once __DIR__.'/../includes/raw-receipt.php';
+        echo json_encode(snc_raw_receipt($order,$items,$receiptProfile,is_array($discountProfile)?$discountProfile:null));
+    } catch (Throwable $e) {
+        http_response_code(503);echo json_encode(['ok'=>false,'message'=>$e instanceof RuntimeException?$e->getMessage():'Unable to prepare this receipt. Reload and try again.']);
+    }
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -69,8 +83,8 @@ if (!$orderId) {
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=1.1">
-  <link rel="stylesheet" href="../assets/css/snc-receipt.css?v=1.3">
-  <script src="../assets/js/snc-receipt.js?v=1.1" defer></script>
+  <link rel="stylesheet" href="../assets/css/snc-receipt.css?v=1.8">
+  <script src="../assets/js/snc-receipt.js?v=1.5" defer></script>
 </head>
 <body class="snc-receipt-page<?= $paperWidth==='58'?' snc-receipt-page--58':'' ?>">
   <header class="snc-pos-bar snc-receipt-controls">
@@ -83,25 +97,57 @@ if (!$orderId) {
   <main class="snc-receipt-workspace">
     <section class="snc-pos-card snc-receipt-controls" aria-labelledby="snc-receipt-heading">
       <div class="snc-pos-head">
-        <h1 id="snc-receipt-heading">Receipt Preview</h1>
+        <div>
+          <p class="snc-print-eyebrow">ORDER RECEIPT</p>
+          <h1 id="snc-receipt-heading">Print receipt</h1>
+          <?php if ($order): ?>
+          <p class="snc-print-order-number"><?= snc_receipt_escape($order['order_number']) ?></p>
+          <div class="snc-print-order-summary">
+            <span class="snc-print-paid">Paid</span>
+            <strong><?= snc_receipt_money($order['total_amount']) ?></strong>
+          </div>
+          <p class="snc-print-method">Payment: <?= snc_receipt_escape(['cash'=>'Cash','gcash'=>'GCash','card'=>'Card'][$order['method']] ?? ucfirst($order['method'])) ?> · <?= $order['order_type']==='takeout'?'Takeout':'Dine-In' ?></p>
+          <?php endif; ?>
+          <?php if ($order): ?>
+          <div class="snc-receipt-sent" id="snc-receipt-sent" role="status" aria-live="polite" hidden>
+            <strong>✓ Receipt sent to printer</strong>
+            <span>Check the paper before printing another copy.</span>
+          </div>
+          <?php endif; ?>
+        </div>
         <?php if ($order): ?>
         <div class="snc-receipt-actions">
-          <div class="snc-field">
-            <label for="snc-paper-width">Paper width</label>
-            <select class="snc-input" id="snc-paper-width"><option value="80"<?= $paperWidth==='80'?' selected':'' ?>>80 mm</option><option value="58"<?= $paperWidth==='58'?' selected':'' ?>>58 mm</option></select>
-          </div>
+          <input type="hidden" id="snc-receipt-csrf" value="<?= snc_receipt_escape(snc_csrf_token()) ?>">
           <button class="snc-pos-submit" type="button" id="snc-print-receipt">Print Receipt</button>
+          <button class="snc-cat-btn" type="button" id="snc-reprint-receipt" hidden>Reprint Receipt</button>
         </div>
         <?php endif; ?>
       </div>
       <?php if ($error !== ''): ?>
       <p role="alert"><?= snc_receipt_escape($error) ?></p>
       <?php else: ?>
-      <p>Print with your thermal printer and matching paper size: 100% scale, no margins, headers or footers. Reprint anytime from Recent Orders.</p>
+      <p id="snc-raw-print-status" role="status" aria-live="polite"></p>
+      <details class="snc-receipt-options"><summary>Other print options</summary>
+        <div class="snc-receipt-actions snc-receipt-options__controls">
+          <div class="snc-field">
+            <label for="snc-paper-width">Paper width</label>
+            <select class="snc-input" id="snc-paper-width" aria-describedby="snc-paper-width-help"><option value="80"<?= $paperWidth==='80'?' selected':'' ?>>80 mm</option><option value="58"<?= $paperWidth==='58'?' selected':'' ?>>58 mm</option></select>
+          </div>
+          <button class="snc-cat-btn" type="button" id="snc-browser-print">Print / Save PDF…</button>
+        </div>
+        <p id="snc-paper-width-help">Opens the system print preview to choose another printer or save a PDF. Paper width applies to this preview and this option.</p>
+      </details>
+      <details class="snc-receipt-help"><summary>Printing help</summary>
+        <p>Print Receipt uses your configured receipt printer. Start <code>local-printer/start-helper.cmd</code> on this computer first and keep it running.</p>
+        <p>The receipt printer uses the helper’s configured width. Other print options lets you adjust the preview width and open the print dialog.</p>
+        <p>“Sent to printer” confirms submission to the Windows queue. Check the paper before reprinting. For Print / Save PDF, use matching paper size, Portrait, 100% scale, no margins, and no headers or footers.</p>
+      </details>
       <noscript><p>Use your browser’s Print command to print this <?= snc_receipt_escape($paperWidth) ?> mm receipt.</p></noscript>
       <?php endif; ?>
     </section>
     <?php if ($order): ?>
+    <section class="snc-receipt-stage" aria-label="Receipt preview">
+      <div class="snc-receipt-stage__head snc-receipt-controls"><h2>Receipt preview</h2><span>Paper copy</span></div>
     <article class="snc-receipt" aria-label="Paid order receipt">
       <header class="snc-receipt-brand">
         <img src="../assets/images/snc-dreamcatcher-emblem.svg" alt="" width="30" height="38">
@@ -133,7 +179,8 @@ if (!$orderId) {
         <div><dt><?= snc_receipt_escape(isset($discountProfile['name'])?'Discount · '.$discountProfile['name']:'Discount') ?></dt><dd><?= snc_receipt_money($order['discount_amount']) ?></dd></div>
         <?php endif; ?>
         <div class="snc-receipt-total"><dt>Total</dt><dd><?= snc_receipt_money($order['total_amount']) ?></dd></div>
-        <div><dt>Payment</dt><dd><?= snc_receipt_escape(strtoupper($order['method'])) ?> · PAID</dd></div>
+        <div><dt>Payment method</dt><dd><?= snc_receipt_escape(['cash'=>'Cash','gcash'=>'GCash','card'=>'Card'][$order['method']] ?? ucfirst($order['method'])) ?></dd></div>
+        <div><dt>Payment status</dt><dd>Paid</dd></div>
         <div><dt>Amount received</dt><dd><?= snc_receipt_money($order['amount_tendered']) ?></dd></div>
         <div><dt>Change</dt><dd><?= snc_receipt_money($order['change_amount']) ?></dd></div>
       </dl>
@@ -143,6 +190,7 @@ if (!$orderId) {
         <?php if($receiptProfile['receipt_footer']!==''): ?><p class="snc-receipt-profile"><?= snc_receipt_escape($receiptProfile['receipt_footer']) ?></p><?php endif; ?>
       </footer>
     </article>
+    </section>
     <?php endif; ?>
   </main>
 </body>
