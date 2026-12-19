@@ -1,6 +1,6 @@
 /* Owner menu management follows the cashier POS buttons, cards, and table styling. */
 .snc-menu-workspace { gap: 20px; }
-.snc-menu-workspace .snc-dashboard__header { align-items: center; }
+.snc-menu-workspace .snc-dashboard__header { align-items: center; flex-wrap: wrap; }
 .snc-menu-panel { padding: 18px; }
 .snc-menu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .snc-menu-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 14px; border: 1px solid var(--snc-color-border); border-radius: 999px; background: var(--snc-color-ivory); color: var(--snc-text-secondary); box-shadow: -3px -3px 6px #fff, 3px 3px 7px #3824191f; font-family: inherit; font-size: 14px; font-weight: 650; line-height: 1.3; text-decoration: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
@@ -27,10 +27,30 @@
 .snc-menu-table td:first-child { font-weight: 600; white-space: normal; min-width: 160px; }
 .snc-menu-table th:nth-child(3), .snc-menu-table td:nth-child(3) { text-align: right; padding-right: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .snc-menu-table th:last-child, .snc-menu-table td:last-child { width: 1%; }
-.snc-menu-table td:last-child > .snc-menu-actions { flex-wrap: nowrap; }
-.snc-menu-table .snc-menu-button { min-height: 32px; padding: 5px 11px; font-size: 13px; white-space: nowrap; }
-.snc-menu-table .snc-menu-actions > .snc-menu-button { background: transparent; box-shadow: none; }
-.snc-menu-table .snc-menu-actions > .snc-menu-button:hover { background: var(--snc-color-ivory); }
+.snc-menu-table th:last-child { text-align: center; }
+.snc-menu-table td:last-child > .snc-menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 136px);
+  gap: 6px 8px;
+  align-items: start;
+}
+.snc-menu-table .snc-menu-actions form { margin: 0; white-space: normal; }
+.snc-menu-button.snc-delete { color: #a32c21; border-color: #deb3aa; }
+#snc-delete-dialog .snc-delete { background: #99291e; color: white; }
+#snc-delete-title, #snc-restore-title { overflow-wrap: anywhere; }
+.snc-menu-table .snc-menu-button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: transparent;
+  box-shadow: none;
+}
+.snc-menu-table .snc-menu-button:hover { background: var(--snc-color-ivory); }
+.snc-menu-table .snc-delete:hover { background: #fff0ed; }
 .snc-menu-table tbody tr:hover { background: #fcf9f5; }
 .snc-menu-status { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #eee6dd; color: var(--snc-text-secondary); font-size: 12px; font-weight: 700; }
 .snc-menu-status.is-available { background: #e6efe7; color: var(--snc-status-success); }

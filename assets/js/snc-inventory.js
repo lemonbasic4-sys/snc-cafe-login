@@ -7,6 +7,19 @@
   const movementDialog = document.getElementById('snc-movement-dialog');
   const ingredientForm = document.getElementById('snc-ingredient-form');
   const movementForm = document.getElementById('snc-movement-form');
+  document.querySelectorAll('[data-product-status]').forEach(button => {
+    button.addEventListener('click',async () => {
+      button.disabled=true;
+      const error=button.parentElement.querySelector('[role="alert"]');
+      try {
+        const response=await fetch('../api/menu.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf.value},
+          body:JSON.stringify({action:'availability',id:button.dataset.productStatus,is_available:button.dataset.next})});
+        const result=await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to change status.');
+        window.location.reload();
+      } catch (e) { error.textContent=e.message;button.disabled=false; }
+    });
+  });
   const requestKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
   let movementUnit = 'g';
   let movementBalance = 0;
@@ -27,7 +40,7 @@
       return;
     }
     const amount = entered * (['kg','L'].includes(movementForm.elements.entry_unit.value) ? 1000 : 1);
-    const removing = ['usage','waste','correction_out'].includes(movementForm.elements.movement_type.value);
+    const removing = movementForm.elements.movement_type.value === 'correction_out';
     const after = movementBalance + (removing ? -amount : amount);
     const equation = `${formatStock(movementBalance)} ${removing ? '−' : '+'} ${formatStock(amount)} = ${formatStock(after)}`;
     const issue = after < 0 ? 'Not enough stock for this adjustment.' : (after > 9999999999 || amount > 9999999999) ? 'This adjustment exceeds the stock limit.' : '';
@@ -66,7 +79,7 @@
     movementForm.elements.quantity.step = movementUnit === 'pcs' ? '1' : '0.001';
     movementForm.elements.quantity.min = movementUnit === 'pcs' ? '1' : '0.001';
     const conversion = unit === 'kg' ? '1 kg = 1,000 g. ' : unit === 'L' ? '1 L = 1,000 ml. ' : '';
-    document.getElementById('snc-movement-hint').textContent = conversion + (['usage','waste','correction_out'].includes(type) ? 'This removes stock. The balance cannot go below zero.' : 'This adds stock.');
+    document.getElementById('snc-movement-hint').textContent = conversion + (type === 'correction_out' ? 'This removes stock. The balance cannot go below zero.' : 'This adds stock.');
     balancePreview();
   }
   document.getElementById('snc-add-ingredient')?.addEventListener('click', () => openIngredient(null));

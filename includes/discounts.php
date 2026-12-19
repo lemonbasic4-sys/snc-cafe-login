@@ -43,11 +43,11 @@ function snc_discount_choice(PDO $p,array $data,bool $lock=false): ?array {
 }
 function snc_discount_quantities(array $data): array {
  $input=$data['items']??null;if(!is_array($input)||!snc_is_list($input)||!count($input)||count($input)>100)throw new InvalidArgumentException('Add items before requesting a discount.');$quantities=[];
- foreach($input as $item){if(!is_array($item))throw new InvalidArgumentException('Choose valid items.');$id=filter_var($item['menu_item_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$qty=filter_var($item['quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>99]]);if(!$id||!$qty||($quantities[$id]??0)+$qty>99)throw new InvalidArgumentException('Choose valid item quantities.');$quantities[$id]=($quantities[$id]??0)+$qty;}ksort($quantities);return $quantities;
+ foreach($input as $item){if(!is_array($item))throw new InvalidArgumentException('Choose valid items.');$id=filter_var($item['menu_item_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$qty=filter_var($item['quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>99]]);if($id)$id=snc_line_key($id,$item);if(!$id||!$qty||($quantities[$id]??0)+$qty>99)throw new InvalidArgumentException('Choose valid item quantities.');$quantities[$id]=($quantities[$id]??0)+$qty;}ksort($quantities);return $quantities;
 }
 function snc_discount_cart(PDO $p,array $data): array {
  $quantities=snc_discount_quantities($data);$notes=snc_item_notes($data['items']);$items=[];$subtotal=0;
- foreach($quantities as $id=>$qty){$q=$p->prepare('SELECT id,name,price,is_available FROM menu_items WHERE id=? FOR UPDATE');$q->execute([$id]);$item=$q->fetch();if(!$item||!(int)$item['is_available'])throw new RuntimeException('An item is unavailable. Review the cart.',409);$price=snc_discount_cents($item['price']);$subtotal+=$price*$qty;if($subtotal>9999999999)throw new InvalidArgumentException('Cart exceeds the supported total.');$items[]=['id'=>(int)$id,'name'=>$item['name'],'qty'=>$qty,'price'=>$price]+(isset($notes[$id])?['notes'=>$notes[$id]]:[]);}
+ foreach($quantities as $lineKey=>$qty){$id=(int)$lineKey;$q=$p->prepare('SELECT id,name,price,medium_price,large_price,small_status,medium_status,large_status,is_available FROM menu_items WHERE id=? FOR UPDATE');$q->execute([$id]);$item=$q->fetch();if(!$item||!(int)$item['is_available'])throw new RuntimeException('An item is unavailable. Review the cart.',409);$item=snc_sized_menu($item,$lineKey);if(isset($item['size']) && snc_size_status($item,$item['size'])!=='available')throw new RuntimeException('Size unavailable. Review the cart.',409);$price=snc_discount_cents($item['price']);$subtotal+=$price*$qty;if($subtotal>9999999999)throw new InvalidArgumentException('Cart exceeds the supported total.');$items[]=['id'=>(int)$id,'name'=>$item['name'],'qty'=>$qty,'price'=>$price]+snc_size_field($item)+(isset($notes[$lineKey])?['notes'=>$notes[$lineKey]]:[]);}
  return ['items'=>$items,'subtotal'=>$subtotal];
 }
 function snc_discount_context(array $data): array {
@@ -66,7 +66,7 @@ function snc_discount_request(PDO $p,array $user,array $data): array {
   // Recover an earlier hold even if menu prices changed after its response was lost.
   $q=$p->prepare('SELECT * FROM discount_requests WHERE request_key=? FOR UPDATE');$q->execute([$key]);$old=$q->fetch();
   if($old){
-   $saved=[];$savedNotes=[];foreach(json_decode($old['items_json'],true,512,JSON_THROW_ON_ERROR) as $item){$saved[(int)$item['id']]=(int)$item['qty'];if(isset($item['notes']) && $item['notes'] !== '')$savedNotes[(int)$item['id']]=$item['notes'];}ksort($saved);ksort($savedNotes);
+   $saved=[];$savedNotes=[];foreach(json_decode($old['items_json'],true,512,JSON_THROW_ON_ERROR) as $item){$lineKey=snc_line_key((int)$item['id'],$item);$saved[$lineKey]=(int)$item['qty'];if(isset($item['notes']) && $item['notes'] !== '')$savedNotes[$lineKey]=$item['notes'];}ksort($saved);ksort($savedNotes);
    $choice=$data['discount'];$kind=$choice['kind']??'';$sameChoice=false;
    if($old['preset_id'])$sameChoice=$kind==='preset'&&(string)($choice['preset_id']??'')===(string)$old['preset_id']&&(!isset($choice['preset_revision'])||(string)$choice['preset_revision']===(string)$old['preset_revision']);
    elseif($kind==='custom')$sameChoice=($choice['discount_type']??'')===$old['discount_type']&&snc_discount_money(snc_discount_cents($choice['discount_value']??null))===$old['discount_value'];
@@ -94,7 +94,7 @@ function snc_discount_checkout(PDO $p,array $user,array $data,array $menu,int $s
  if((int)$choice['requires_approval']||isset($data['request_id'])){
   $requestId=filter_var($data['request_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$requestId)throw new RuntimeException('This discount needs owner approval before payment.',409);
   $q=$p->prepare('SELECT * FROM discount_requests WHERE id=? FOR UPDATE');$q->execute([$requestId]);$r=$q->fetch();
-  $items=array_map(static fn($item)=>['id'=>(int)$item['id'],'name'=>$item['name'],'qty'=>$item['qty'],'price'=>$item['price']]+(isset($item['notes']) && $item['notes'] !== ''?['notes'=>$item['notes']]:[]),$menu);
+  $items=array_map(static fn($item)=>['id'=>(int)$item['id'],'name'=>$item['name'],'qty'=>$item['qty'],'price'=>$item['price']]+snc_size_field($item)+(isset($item['notes']) && $item['notes'] !== ''?['notes'=>$item['notes']]:[]),$menu);
   if(!$r||(int)$r['requester_id']!==(int)$user['id']||((int)$choice['requires_approval']&&$r['status']!=='approved')||$r['status']==='cancelled'||$r['held_status']!=='held'||$r['used_order_id']||$r['cart_hash']!==snc_discount_hash($items,$type,$note)||($r['preset_id']??null)!=($choice['id']??null)||($r['preset_revision']??null)!=($choice['revision']??null)||$r['discount_type']!==$choice['discount_type']||$r['discount_value']!==$choice['discount_value']||((int)$choice['requires_approval']&&$r['reason']!==$choice['reason']))throw new RuntimeException('Discount approval is missing, used, or does not match this cart. Request approval again.',409);
   $approvedBy=(int)$choice['requires_approval']?$r['reviewer_name']:null;
  }

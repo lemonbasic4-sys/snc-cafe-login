@@ -30,6 +30,7 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
         if (!empty($entry['variation_id'])||!empty($entry['addon_ids'])) throw new InvalidArgumentException('Refresh the cashier page before submitting this order.');
         $id=filter_var($entry['menu_item_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $qty=filter_var($entry['quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>99]]);
+        if ($id) $id=snc_line_key($id,$entry);
         if (!$id||!$qty||($requested[$id]??0)+$qty>99) throw new InvalidArgumentException('Choose valid menu items with quantities from 1 to 99.');
         $requested[$id]=($requested[$id]??0)+$qty;
     }
@@ -73,22 +74,26 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
         $settings=snc_settings_get($pdo,true);
         if(!isset(snc_settings_methods($settings)[$method]))throw new RuntimeException('This payment method is no longer enabled. Choose another method or refresh the cashier page.',409);
         $menu=[];$demands=[];$snapshots=[];$total=0;
-        foreach ($requested as $id=>$qty) {
+        foreach ($requested as $lineKey=>$qty) {
+            $id=(int)$lineKey;
             // Recipe saves lock this same menu row, so quantities and tracking mode agree.
-            $stmt=$pdo->prepare('SELECT id,name,price,is_available FROM menu_items WHERE id=? FOR UPDATE');$stmt->execute([$id]);$item=$stmt->fetch();
+            $stmt=$pdo->prepare('SELECT id,name,price,medium_price,large_price,small_status,medium_status,large_status,is_available FROM menu_items WHERE id=? FOR UPDATE');$stmt->execute([$id]);$item=$stmt->fetch();
             if (!$item||!(int)$item['is_available']) throw new InvalidArgumentException('One or more selected items are unavailable. Refresh the menu.');
+            $item=snc_sized_menu($item,$lineKey);
             $price=snc_checkout_cents($item['price']);$line=$price*$qty;$total+=$line;
             if ($line>9999999999||$total>9999999999) throw new InvalidArgumentException('The order total exceeds the supported limit.');
-            $menu[]=['id'=>$id,'name'=>$item['name'],'qty'=>$qty,'price'=>$price,'line'=>$line]+(isset($itemNotes[$id])?['notes'=>$itemNotes[$id]]:[]);
-            $stmt=$pdo->prepare('SELECT stock_tracking,revision FROM menu_recipes WHERE menu_item_id=? FOR UPDATE');$stmt->execute([$id]);$recipe=$stmt->fetch();
-            if (!$recipe||$recipe['stock_tracking']!=='recipe') continue;
-            $stmt=$pdo->prepare('SELECT ingredient_id,quantity FROM menu_recipe_ingredients WHERE menu_item_id=? ORDER BY ingredient_id FOR UPDATE');$stmt->execute([$id]);$parts=$stmt->fetchAll();
+            $menu[]=['id'=>$id,'name'=>$item['name'],'qty'=>$qty,'price'=>$price,'line'=>$line]+snc_size_field($item)+(isset($itemNotes[$lineKey])?['notes'=>$itemNotes[$lineKey]]:[]);
+            $size=$item['size']??'';
+            if ($size!=='' && snc_size_status($item,$size)!=='available') throw new RuntimeException($item['name'].' is unavailable. Review the cart.',409);
+            $recipe=snc_order_recipe($pdo,$id,$size,true);
+            if (!$recipe) continue;
+            $parts=$recipe['parts'];
             if (!$parts) throw new RuntimeException($item['name'].' has automatic tracking enabled but no recipe. Ask the owner to review it.',409);
             foreach ($parts as $part) {
                 $perItem=snc_inventory_parse($part['quantity']);$used=$perItem*$qty;$ingredientId=(int)$part['ingredient_id'];
                 if ($perItem<=0||$used>9999999999) throw new RuntimeException('An ingredient quantity exceeds the stock limit. Ask the owner to review the recipe.',409);
                 $demands[$ingredientId]=($demands[$ingredientId]??0)+$used;
-                $snapshots[]=[$id,$item['name'],$qty,(int)$recipe['revision'],$ingredientId,$perItem,$used];
+                if (empty($recipe['direct'])) $snapshots[]=[$id,$item['name'],$qty,(int)$recipe['revision'],$ingredientId,$perItem,$used,$size];
             }
         }
 
@@ -103,6 +108,11 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
             $stmt=$pdo->prepare('SELECT * FROM inventory_ingredients WHERE id=? FOR UPDATE');$stmt->execute([$id]);$ingredient=$stmt->fetch();
             if (!$ingredient||!(int)$ingredient['is_active']) throw new RuntimeException('A required recipe ingredient is inactive or missing. Ask the owner to review the recipe.',409);
             $before=snc_inventory_parse($ingredient['current_stock']);
+            if ($used>$before && $ingredient['product_id']!==null) {
+                $label=preg_replace('/^\[POS [^\]]+\] /','',$ingredient['name']);
+                if ($ingredient['product_size']!=='') $label.=' ('.$ingredient['product_size'].')';
+                throw new RuntimeException($label.' has only '.(int)$ingredient['current_stock'].' left. Review the order.',409);
+            }
             if ($used>$before) throw new RuntimeException('Not enough '.$ingredient['name'].': need '.snc_inventory_qty(snc_inventory_decimal($used)).' '.$ingredient['base_unit'].', available '.snc_inventory_qty($ingredient['current_stock']).' '.$ingredient['base_unit'].'. No order was saved.',409);
             if ($ingredient['base_unit']==='pcs' && $used%1000) throw new RuntimeException('A recipe has an invalid pieces quantity. Ask the owner to review it.',409);
             $stock[$id]=$ingredient+['before'=>$before,'after'=>$before-$used];
@@ -115,8 +125,8 @@ function snc_checkout_create(PDO $pdo,array $user,array $payload): array
         $stmt=$pdo->prepare('INSERT INTO order_items(order_id,menu_item_id,item_name,unit_price,quantity,line_total,notes) VALUES(?,?,?,?,?,?,?)');
         foreach ($menu as $item) $stmt->execute([$orderId,$item['id'],$item['name'],snc_checkout_money($item['price']),$item['qty'],snc_checkout_money($item['line']),$item['notes']??'']);
         $pdo->prepare('INSERT INTO payments(order_id,method,amount_tendered,change_amount,cashier_id) VALUES(?,?,?,?,?)')->execute([$orderId,$method,snc_checkout_money($tendered),snc_checkout_money($tendered-$total),$user['id']]);
-        $stmt=$pdo->prepare('INSERT INTO order_recipe_usage(order_id,menu_item_id,item_name,quantity_sold,recipe_revision,ingredient_id,base_unit,quantity_per_item,quantity_used) VALUES(?,?,?,?,?,?,?,?,?)');
-        foreach ($snapshots as [$id,$name,$qty,$rev,$ingredientId,$perItem,$used]) $stmt->execute([$orderId,$id,$name,$qty,$rev,$ingredientId,$stock[$ingredientId]['base_unit'],snc_inventory_decimal($perItem),snc_inventory_decimal($used)]);
+        $stmt=$pdo->prepare('INSERT INTO order_recipe_usage(order_id,menu_item_id,item_name,quantity_sold,recipe_revision,ingredient_id,base_unit,quantity_per_item,quantity_used,serving_size) VALUES(?,?,?,?,?,?,?,?,?,?)');
+        foreach ($snapshots as [$id,$name,$qty,$rev,$ingredientId,$perItem,$used,$size]) $stmt->execute([$orderId,$id,$name,$qty,$rev,$ingredientId,$stock[$ingredientId]['base_unit'],snc_inventory_decimal($perItem),snc_inventory_decimal($used),$size]);
         foreach ($stock as $id=>$ingredient) {
             $pdo->prepare('UPDATE inventory_ingredients SET current_stock=? WHERE id=?')->execute([snc_inventory_decimal($ingredient['after']),$id]);
             $stmt=$pdo->prepare("INSERT INTO inventory_movements(ingredient_id,ingredient_name,base_unit,movement_type,quantity_delta,balance_before,balance_after,reason,actor_id,actor_name,request_key,request_hash,order_id) VALUES(?,?,?,'sale',?,?,?,?,?,?,?,?,?)");

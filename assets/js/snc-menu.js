@@ -106,7 +106,7 @@
       if (list.children[index + 1] !== row) list.insertBefore(row, list.children[index + 1] || null);
     });
     document.getElementById('snc-category-total').textContent = `${categories.length} total`;
-    const filter = document.querySelector('.snc-menu-filters select[name="category"]');
+    const filter = document.querySelector('.snc-stock-search select[name="category"]');
     const selectedFilter = changed && filter.value === result.old_name ? changed.name : filter.value;
     const selectedItem = itemForm.elements.category_id.value;
     filter.replaceChildren(new Option('All Categories', ''));
@@ -125,7 +125,9 @@
         if (item.category !== result.old_name) return;
         item.category = changed.name;
         button.dataset.editItem = JSON.stringify(item);
-        button.closest('tr').children[1].textContent = changed.name;
+      });
+      document.querySelectorAll('[data-product-category]').forEach(label => {
+        if (label.textContent === result.old_name) label.textContent = changed.name;
       });
       const url = new URL(window.location.href);
       if (url.searchParams.get('category') === result.old_name) {
@@ -170,9 +172,18 @@
     const fields = itemForm.elements;
     card.querySelector('.snc-menu-item__name').textContent = fields.name.value.trim() || 'Item name';
     card.querySelector('.snc-menu-item__cat').textContent = fields.category_id.selectedOptions[0]?.dataset.categoryName || 'Category';
-    card.querySelector('.snc-menu-item__price').textContent = '\u20b1' + currency.format(Number(fields.price.value));
-    card.dataset.available = fields.is_available.value;
-    badge.hidden = fields.is_available.value === '1';
+    const sized = fields.pricing.value === 'sizes';
+    document.getElementById('snc-price-label').textContent = (sized ? 'Small' : 'Price') + ' (' + String.fromCharCode(8369) + ')';
+    const prices = [Number(fields.price.value)];
+    itemForm.querySelectorAll('[data-size-price]').forEach(row => {
+      row.hidden = !sized;
+      const input = row.querySelector('input');
+      input.disabled = !sized;
+      input.required = sized;
+      if (sized && input.value) prices.push(Number(input.value));
+    });
+    card.querySelector('.snc-menu-item__price').textContent = (sized ? 'From ' : '') + String.fromCharCode(8369) + currency.format(Math.min(...prices));
+    badge.hidden = true;
   }
   itemForm.addEventListener('input', updateCard);
 
@@ -282,7 +293,7 @@
     itemForm.elements.id.value = '0';
     title.textContent = 'Add Item';
     itemForm.querySelector('[data-form-message]').textContent = '';
-    badge.textContent = 'Sold out';
+
     existingPhoto = null;
     loadPhoto();
     itemDialog.showModal();
@@ -291,16 +302,50 @@
   document.querySelectorAll('[data-edit-item]').forEach((button) => button.addEventListener('click', () => {
     const item = JSON.parse(button.dataset.editItem);
     itemForm.reset();
-    ['id', 'name', 'price', 'is_available'].forEach((name) => { itemForm.elements[name].value = item[name]; });
+    ['id', 'name', 'price'].forEach((name) => { itemForm.elements[name].value = item[name]; });
+    itemForm.elements.pricing.value = item.medium_price != null && item.large_price != null ? 'sizes' : 'single';
+    itemForm.elements.medium_price.value = item.medium_price ?? '';
+    itemForm.elements.large_price.value = item.large_price ?? '';
     const option = Array.from(itemForm.elements.category_id.options).find((entry) => entry.dataset.categoryName === item.category);
     itemForm.elements.category_id.value = option ? option.value : '';
     title.textContent = 'Edit Item';
     itemForm.querySelector('[data-form-message]').textContent = '';
-    badge.textContent = item.availability_status === 'temporarily_unavailable' ? 'Temporarily unavailable' : 'Sold out';
+
     existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id : null;
     loadPhoto();
     itemDialog.showModal();
   }));
+  const restoreDialog = document.getElementById('snc-restore-dialog');
+  document.querySelectorAll('[data-restore-item]').forEach(button => {
+    button.addEventListener('click', () => {
+      const form = restoreDialog.querySelector('form');
+      if (form.dataset.saving === 'true') return;
+      form.elements.id.value = button.dataset.restoreItem;
+      form.elements.revision.value = button.dataset.revision;
+      form.querySelector('[data-form-message]').textContent = '';
+      document.getElementById('snc-restore-title').textContent = 'Restore ' + button.dataset.name + '?';
+      restoreDialog.showModal();
+    });
+  });
+  const deleteDialog = document.getElementById('snc-delete-dialog');
+  document.querySelectorAll('[data-delete-item]').forEach(button => {
+    button.addEventListener('click', () => {
+      const form = deleteDialog.querySelector('form');
+      if (form.dataset.saving === 'true') return;
+      const {deleteItem, name, history} = button.dataset;
+      const archive = history === '1';
+      form.elements.id.value = deleteItem;
+      form.elements.name.value = name;
+      form.elements.history.value = history;
+      form.querySelector('[data-form-message]').textContent = '';
+      document.getElementById('snc-delete-title').textContent = (archive ? 'Archive ' : 'Delete ') + name + '?';
+      document.getElementById('snc-delete-detail').textContent = archive
+        ? 'This item has past orders. Archiving removes it from the menu and cashier POS while keeping order history and sales reports.'
+        : 'This permanently deletes the item, its photo and its recipe. This cannot be undone.';
+      form.querySelector('[type="submit"]').textContent = archive ? 'Archive Item' : 'Delete Permanently';
+      deleteDialog.showModal();
+    });
+  });
   document.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
   document.addEventListener('submit', async (event) => {
     const form = event.target;

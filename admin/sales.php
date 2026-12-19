@@ -45,7 +45,7 @@ $presets = [
   <title>Sales &amp; Transactions | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=2.5">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
@@ -55,7 +55,7 @@ $presets = [
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
+  <script src="../assets/js/snc-order-details.js?v=1.9" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_sales_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">

@@ -22,18 +22,31 @@ $isMultipart = str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-d
 $data = $isMultipart ? $_POST : json_decode(file_get_contents('php://input') ?: '', true);
 if (!is_array($data)) snc_menu_json(400, ['ok' => false, 'message' => 'Invalid request.']);
 $action = $data['action'] ?? '';
-if (!in_array($action, ['save_item', 'availability', 'add_category', 'rename_category'], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
+if (!in_array($action, ['restore_item', 'delete_item', 'save_item', 'availability', 'add_category', 'rename_category'], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
 $id = filter_var($data['id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-if ($id === false || ($action === 'availability' && $id === 0) || ($action === 'rename_category' && $id === 0)) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a valid item or category.']);
+if ($id === false || (in_array($action, ['availability','delete_item','restore_item'], true) && $id === 0) || ($action === 'rename_category' && $id === 0)) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a valid item or category.']);
 $name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
-if ($action !== 'availability') {
-    $maxLength = $action === 'save_item' ? 120 : 60;
+if (!in_array($action, ['availability','restore_item'], true)) {
+    $maxLength = in_array($action, ['save_item','delete_item'], true) ? 120 : 60;
     if ($name === '' || mb_strlen($name) > $maxLength || preg_match('/[\x00-\x1F\x7F]/u', $name)) snc_menu_json(422, ['ok' => false, 'message' => "Enter a name between 1 and {$maxLength} characters."]);
 }
-if (in_array($action, ['save_item', 'availability'], true) && !in_array($data['is_available'] ?? null, ['0', '1', 0, 1], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Choose an availability.']);
+if ($action === 'availability' && !in_array($data['is_available'] ?? null, ['0', '1', 0, 1], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Choose an availability.']);
 if ($action === 'save_item') {
     $price = is_string($data['price'] ?? null) ? trim($data['price']) : '';
     if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $price) || (float) $price <= 0) snc_menu_json(422, ['ok' => false, 'message' => 'Enter a price above zero, with up to two decimal places (maximum ₱99,999,999.99).']);
+    $pricing = $data['pricing'] ?? 'single';
+    if (!in_array($pricing, ['single','sizes'], true)) snc_menu_json(422, ['ok'=>false,'message'=>'Choose a pricing option.']);
+    $sizes = ['medium_price'=>null, 'large_price'=>null];
+    if ($pricing === 'sizes') {
+        if (mb_strlen($name) > 111) snc_menu_json(422, ['ok'=>false,'message'=>'Use up to 111 characters to leave room for the size.']);
+        foreach ($sizes as $field => $unused) {
+            $value = $data[$field] ?? null;
+            if (!is_string($value) || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $value) || (float)$value <= 0) {
+                snc_menu_json(422, ['ok'=>false,'message'=>'Enter a positive price for each size with up to two decimal places.']);
+            }
+            $sizes[$field] = number_format((float)$value, 2, '.', '');
+        }
+    }
     $categoryId = filter_var($data['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if (!$categoryId) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a category from the list.']);
 }
@@ -75,8 +88,46 @@ try {
         $stmt->execute([$name, $oldName]);
         $message = 'Category renamed.';
         $auditType='category';$auditAction='category_renamed';$auditBefore=['name'=>$oldName];$auditAfter=['name'=>$name,'affected_items'=>$stmt->rowCount()];
+    } elseif ($action === 'restore_item') {
+        $stmt = $pdo->prepare('SELECT name,category,price,medium_price,large_price,is_available,availability_status,availability_revision FROM menu_items WHERE id=? AND archived_at IS NOT NULL FOR UPDATE');
+        $stmt->execute([$id]);
+        $auditBefore = $stmt->fetch();
+        if (!$auditBefore || (string)$auditBefore['availability_revision'] !== ($data['revision'] ?? null)) {
+            throw new RuntimeException('The archived item changed. Refresh the list and try again.');
+        }
+        $auditName = $auditBefore['name'];
+        $auditAction = 'item_restored';
+        $auditBefore['archived'] = true;
+        $auditAfter = array_replace($auditBefore, ['archived'=>false,'is_available'=>0,'availability_status'=>'temporarily_unavailable']);
+        $pdo->prepare("UPDATE menu_items SET archived_at=NULL, is_available=0, availability_status='temporarily_unavailable', availability_revision=availability_revision+1 WHERE id=?")->execute([$id]);
+        $message = 'Item restored. Select Make Available in Inventory to sell it.';
+    } elseif ($action === 'delete_item') {
+        $stmt = $pdo->prepare('SELECT name,category,price,medium_price,large_price,is_available,availability_status FROM menu_items WHERE id=? AND archived_at IS NULL FOR UPDATE');
+        $stmt->execute([$id]);
+        $auditBefore = $stmt->fetch();
+        if (!$auditBefore || $auditBefore['name'] !== $name) throw new RuntimeException('Item changed or removed. Refresh the menu.');
+        $stmt = $pdo->prepare('SELECT 1 FROM order_items WHERE menu_item_id=? LIMIT 1 FOR UPDATE');
+        $stmt->execute([$id]);
+        $archive = (bool)$stmt->fetchColumn();
+        if (($data['history'] ?? null) !== ($archive ? '1' : '0')) throw new RuntimeException('Order history changed. Refresh the menu and confirm again.');
+        if ($archive) {
+            $pdo->prepare("UPDATE menu_items SET archived_at=NOW(),is_available=0,availability_status='temporarily_unavailable',availability_revision=availability_revision+1 WHERE id=?")->execute([$id]);
+            $auditAction='item_archived';
+            $auditAfter=['is_available'=>0,'availability_status'=>'temporarily_unavailable','archived'=>true];
+            $message='Item archived. Past orders are preserved.';
+        } else {
+            $stock=$pdo->prepare('SELECT id FROM inventory_ingredients WHERE product_id=? AND current_stock>0 FOR UPDATE');
+            $stock->execute([$id]);
+            if ($stock->fetch()) throw new RuntimeException('Clear the product quantity in Inventory before deleting this item.');
+            $pdo->prepare('UPDATE inventory_ingredients SET is_active=0 WHERE product_id=?')->execute([$id]);
+            $pdo->prepare('DELETE FROM menu_recipe_ingredients WHERE menu_item_id=?')->execute([$id]);
+            $pdo->prepare('DELETE FROM menu_recipes WHERE menu_item_id=?')->execute([$id]);
+            $pdo->prepare('DELETE FROM menu_items WHERE id=?')->execute([$id]);
+            $auditAction='item_deleted';
+            $message='Item permanently deleted.';
+        }
     } elseif ($action === 'availability') {
-        $stmt = $pdo->prepare('SELECT name,category,price,is_available,availability_status FROM menu_items WHERE id = ? FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT name,category,price,medium_price,large_price,is_available,availability_status FROM menu_items WHERE id = ? AND archived_at IS NULL FOR UPDATE');
         $stmt->execute([$id]);
         $oldItem=$stmt->fetch();if (!$oldItem) throw new RuntimeException('Item no longer exists. Refresh and try again.');
         $oldItem['is_available']=(int)$oldItem['is_available'];$auditBefore=$oldItem;
@@ -89,22 +140,39 @@ try {
         $stmt->execute([$categoryId]);
         $category = $stmt->fetchColumn();
         if ($category === false) throw new RuntimeException('Category no longer exists. Refresh and try again.');
-        $values = [$name, $category, $price, (int) $data['is_available']];
-        $status=(int)$data['is_available']?'available':'sold_out';
+        $values = [$name, $category, $price, ...array_values($sizes)];
+        $status='available';
+        $available=1;
         if ($id > 0) {
-            $stmt = $pdo->prepare('SELECT name,category,price,is_available,availability_status FROM menu_items WHERE id = ? FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT name,category,price,medium_price,large_price,is_available,availability_status FROM menu_items WHERE id = ? AND archived_at IS NULL FOR UPDATE');
             $stmt->execute([$id]);
             $oldItem=$stmt->fetch();if (!$oldItem) throw new RuntimeException('Item no longer exists. Refresh and try again.');
+            if (!isset($data['pricing']) && isset($oldItem['medium_price'])) throw new RuntimeException('Refresh the menu to edit size prices.');
             $oldItem['is_available']=(int)$oldItem['is_available'];$auditBefore=$oldItem;
-            $stmt = $pdo->prepare('UPDATE menu_items SET name=?,category=?,price=?,availability_status=?,is_available=?,availability_revision=availability_revision+1 WHERE id=?');
-            $status=(int)$data['is_available']===0&&$oldItem['availability_status']==='temporarily_unavailable'?'temporarily_unavailable':((int)$data['is_available']?'available':'sold_out');
-            $stmt->execute([$name,$category,$price,$status,(int)$data['is_available'],$id]);
+            $stmt = $pdo->prepare('UPDATE menu_items SET name=?,category=?,price=?,medium_price=?,large_price=?,availability_revision=availability_revision+1 WHERE id=?');
+            $status=$oldItem['availability_status'];
+            $available=$oldItem['is_available'];
+            if (isset($oldItem['medium_price']) !== ($pricing==='sizes')) {
+                $check=$pdo->prepare('SELECT id FROM inventory_ingredients WHERE product_id=? AND current_stock>0 FOR UPDATE');
+                $check->execute([$id]);
+                if ($check->fetch()) throw new RuntimeException('Clear remaining product quantities in Inventory before changing the pricing type.');
+            }
+            $stmt->execute([...$values,$id]);
         } else {
-            $stmt = $pdo->prepare('INSERT INTO menu_items (name, category, price, is_available,availability_status) VALUES (?, ?, ?, ?, ?)');
-            $stmt->execute([...$values,(int)$data['is_available']?'available':'sold_out']);$auditTarget=(int)$pdo->lastInsertId();
+            $stmt = $pdo->prepare('INSERT INTO menu_items (name, category, price, medium_price, large_price, is_available,availability_status) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([...$values,$available,$status]);$auditTarget=(int)$pdo->lastInsertId();
+        }
+        $findStock=$pdo->prepare('SELECT id FROM inventory_ingredients WHERE product_id=? AND product_size=? FOR UPDATE');
+        $newStock=$pdo->prepare("INSERT INTO inventory_ingredients(product_id,product_size,name,base_unit) VALUES(?,?,?,'pcs')");
+        foreach ($pricing==='sizes'?['Small','Medium','Large']:[''] as $size) {
+            $stockName=mb_substr("[POS $auditTarget $size] ".$name,0,120);
+            $findStock->execute([$auditTarget,$size]);
+            $stockId=$findStock->fetchColumn();
+            if ($stockId) $pdo->prepare('UPDATE inventory_ingredients SET name=? WHERE id=?')->execute([$stockName,$stockId]);
+            else $newStock->execute([$auditTarget,$size,$stockName]);
         }
         $message = $id > 0 ? 'Menu item updated.' : 'Menu item added.';
-        $auditAction=$id>0?'item_updated':'item_created';$auditAfter=['name'=>$name,'category'=>$category,'price'=>number_format((float)$price,2,'.',''),'is_available'=>(int)$data['is_available'],'availability_status'=>$status];
+        $auditAction=$id>0?'item_updated':'item_created';$auditAfter=$sizes+['name'=>$name,'category'=>$category,'price'=>number_format((float)$price,2,'.',''),'is_available'=>$available,'availability_status'=>$status];
     }
     if ($imageData !== null) {
         $stmt = $pdo->prepare('INSERT INTO menu_item_images (menu_item_id, mime_type, image_data) VALUES (?, ?, ?)
@@ -118,7 +186,7 @@ try {
     if($action==='rename_category'&&$oldName===$name)$auditAfter=$auditBefore;
     snc_audit_write($pdo,$user,'menu',$auditAction,$auditType,$auditTarget,$auditName,$auditBefore,$auditAfter);
     if (in_array($action, ['add_category', 'rename_category'], true)) {
-        $categories = $pdo->query('SELECT c.id, c.name, COUNT(m.id) AS item_count FROM menu_categories c LEFT JOIN menu_items m ON m.category = c.name GROUP BY c.id, c.name ORDER BY c.name')->fetchAll();
+        $categories = $pdo->query('SELECT c.id, c.name, COUNT(m.id) AS item_count FROM menu_categories c LEFT JOIN menu_items m ON m.category = c.name AND m.archived_at IS NULL GROUP BY c.id, c.name ORDER BY c.name')->fetchAll();
         $pdo->commit();
         snc_menu_json(200, ['ok' => true, 'message' => $message, 'categories' => $categories, 'category_id' => $id, 'old_name' => $oldName ?? null]);
     }

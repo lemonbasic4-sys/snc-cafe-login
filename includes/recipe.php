@@ -5,7 +5,7 @@ require_once __DIR__.'/audit.php';
 require_once __DIR__.'/array-utils.php';
 
 /** Replaces one complete recipe; never changes ingredient balances or past orders. */
-function snc_recipe_save(PDO $pdo, array $user, int $itemId, mixed $revision, mixed $ids, mixed $quantities, mixed $tracking = 'manual'): void
+function snc_recipe_save(PDO $pdo, array $user, int $itemId, mixed $revision, mixed $ids, mixed $quantities, mixed $tracking = 'manual', string $size = ''): void
 {
     if (!in_array($tracking,['manual','recipe'],true)) throw new InvalidArgumentException('Choose a stock tracking setting.');
     $revision = filter_var($revision, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
@@ -26,18 +26,22 @@ function snc_recipe_save(PDO $pdo, array $user, int $itemId, mixed $revision, mi
     $owns=!$pdo->inTransaction();
     if ($owns) $pdo->beginTransaction();
     try {
-        $stmt=$pdo->prepare('SELECT id,name FROM menu_items WHERE id=? FOR UPDATE');
+        $stmt=$pdo->prepare('SELECT id,name,medium_price,large_price FROM menu_items WHERE archived_at IS NULL AND id=? FOR UPDATE');
         $stmt->execute([$itemId]);
         $menuItem=$stmt->fetch();if (!$menuItem) throw new RuntimeException('Menu item no longer exists.',409);
-        $stmt=$pdo->prepare('SELECT revision,stock_tracking FROM menu_recipes WHERE menu_item_id=? FOR UPDATE');
-        $stmt->execute([$itemId]);$oldRecipe=$stmt->fetch();$saved=$oldRecipe?$oldRecipe['revision']:false;
+        if ($size !== '') {
+            if (!isset($menuItem['medium_price'],$menuItem['large_price']) || !in_array($size,['Small','Medium','Large'],true)) throw new RuntimeException('Size options changed. Reload the menu.',409);
+            $menuItem['name'].=' ('.$size.')';
+        }
+        $stmt=$pdo->prepare('SELECT revision,stock_tracking FROM menu_recipes WHERE menu_item_id=? AND serving_size=? FOR UPDATE');
+        $stmt->execute([$itemId,$size]);$oldRecipe=$stmt->fetch();$saved=$oldRecipe?$oldRecipe['revision']:false;
         if (($saved===false?0:(int)$saved)!==$revision) throw new RuntimeException('This recipe changed since you opened it. Reload the page and review the latest recipe before saving.',409);
-        $stmt=$pdo->prepare('SELECT ingredient_id FROM menu_recipe_ingredients WHERE menu_item_id=?');
-        $stmt->execute([$itemId]);$previous=$stmt->fetchAll(PDO::FETCH_COLUMN);
-        $stmt=$pdo->prepare('SELECT i.name,i.base_unit AS unit,r.quantity FROM menu_recipe_ingredients r JOIN inventory_ingredients i ON i.id=r.ingredient_id WHERE r.menu_item_id=? ORDER BY r.ingredient_id');
-        $stmt->execute([$itemId]);$previousParts=$stmt->fetchAll();$nextParts=[];
+        $stmt=$pdo->prepare('SELECT ingredient_id FROM menu_recipe_ingredients WHERE menu_item_id=? AND serving_size=?');
+        $stmt->execute([$itemId,$size]);$previous=$stmt->fetchAll(PDO::FETCH_COLUMN);
+        $stmt=$pdo->prepare('SELECT i.name,i.base_unit AS unit,r.quantity FROM menu_recipe_ingredients r JOIN inventory_ingredients i ON i.id=r.ingredient_id WHERE r.menu_item_id=? AND serving_size=? ORDER BY r.ingredient_id');
+        $stmt->execute([$itemId,$size]);$previousParts=$stmt->fetchAll();$nextParts=[];
         foreach ($lines as $id=>$quantity) {
-            $stmt=$pdo->prepare('SELECT name,base_unit,is_active FROM inventory_ingredients WHERE id=? FOR UPDATE');
+            $stmt=$pdo->prepare('SELECT name,base_unit,is_active FROM inventory_ingredients WHERE product_id IS NULL AND id=? FOR UPDATE');
             $stmt->execute([$id]);$ingredient=$stmt->fetch();
             if (!$ingredient) throw new InvalidArgumentException('An ingredient no longer exists. Reload the page to refresh the list.');
             if (!(int)$ingredient['is_active'] && !in_array($id,array_map('intval',$previous),true)) throw new InvalidArgumentException('Only active ingredients can be added to a recipe.');
@@ -46,15 +50,15 @@ function snc_recipe_save(PDO $pdo, array $user, int $itemId, mixed $revision, mi
             $nextParts[]=['name'=>$ingredient['name'],'unit'=>$ingredient['base_unit'],'quantity'=>snc_inventory_decimal($quantity)];
         }
         if ($saved===false) {
-            $stmt=$pdo->prepare('INSERT INTO menu_recipes(menu_item_id,revision,updated_by,updated_at,stock_tracking) VALUES(?,1,?,NOW(),?)');
-            $stmt->execute([$itemId,$user['id'],$tracking]);
+            $stmt=$pdo->prepare('INSERT INTO menu_recipes(menu_item_id,serving_size,revision,updated_by,updated_at,stock_tracking) VALUES(?,?,1,?,NOW(),?)');
+            $stmt->execute([$itemId,$size,$user['id'],$tracking]);
         } else {
-            $stmt=$pdo->prepare('UPDATE menu_recipes SET revision=revision+1,updated_by=?,updated_at=NOW(),stock_tracking=? WHERE menu_item_id=?');
-            $stmt->execute([$user['id'],$tracking,$itemId]);
+            $stmt=$pdo->prepare('UPDATE menu_recipes SET revision=revision+1,updated_by=?,updated_at=NOW(),stock_tracking=? WHERE menu_item_id=? AND serving_size=?');
+            $stmt->execute([$user['id'],$tracking,$itemId,$size]);
         }
-        $pdo->prepare('DELETE FROM menu_recipe_ingredients WHERE menu_item_id=?')->execute([$itemId]);
-        $stmt=$pdo->prepare('INSERT INTO menu_recipe_ingredients(menu_item_id,ingredient_id,quantity) VALUES(?,?,?)');
-        foreach ($lines as $id=>$quantity) $stmt->execute([$itemId,$id,snc_inventory_decimal($quantity)]);
+        $pdo->prepare('DELETE FROM menu_recipe_ingredients WHERE menu_item_id=? AND serving_size=?')->execute([$itemId,$size]);
+        $stmt=$pdo->prepare('INSERT INTO menu_recipe_ingredients(menu_item_id,serving_size,ingredient_id,quantity) VALUES(?,?,?,?)');
+        foreach ($lines as $id=>$quantity) $stmt->execute([$itemId,$size,$id,snc_inventory_decimal($quantity)]);
         snc_audit_write($pdo,$user,'recipe',$lines?'saved':'cleared','recipe',$itemId,$menuItem['name'],$oldRecipe?['stock_tracking'=>$oldRecipe['stock_tracking'],'ingredients'=>$previousParts]:null,['stock_tracking'=>$tracking,'ingredients'=>$nextParts]);
         if ($owns) $pdo->commit();
     } catch (Throwable $e) {

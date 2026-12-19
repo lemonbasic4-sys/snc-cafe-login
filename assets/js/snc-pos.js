@@ -52,6 +52,8 @@
   }
 
   const cart = new Map();
+  const lineKey = (id, size) => size ? id + ':' + size : Number(id);
+  const sizePicker = document.getElementById('snc-size-picker');
   let isSubmitting = false;
   let pendingCheckout = null;
   const checkoutStatus = document.getElementById('snc-checkout-status');
@@ -91,9 +93,9 @@
   const heldEls = Object.fromEntries(['count','refresh','status','list','previous','page','next','open','dialog','close'].map(key=>[key,document.getElementById('snc-held-'+key)]));
   let heldPage = 1, heldLoading = false, heldReloadRequested = false;
   const heldRequests = new Map();
-  const cartSignature = () => JSON.stringify([Array.from(cart.values()).sort((a,b)=>a.id-b.id).map(item=>[item.id,item.qty,Math.round(item.price*100),item.notes || '']),orderTypeEl.value,noteEl.value.trim()]);
+  const cartSignature = () => JSON.stringify([Array.from(cart.values()).sort((a,b)=>a.id-b.id).map(item=>[item.id,item.size,item.qty,Math.round(item.price*100),item.notes || '']),orderTypeEl.value,noteEl.value.trim()]);
   const discountMessage = text => {discountEls.status.textContent = text;};
-  const discountItems = () => Array.from(cart.values()).map(item=>({menu_item_id:item.id,quantity:item.qty,notes:item.notes || ''}));
+  const discountItems = () => Array.from(cart.values()).map(item=>({menu_item_id:item.id,size:item.size,quantity:item.qty,notes:item.notes || ''}));
   const activeHeldId = () => Number(discountState?.config.request_id || 0);
   const discountLocked = () => isSubmitting || pendingCheckout || discountBusy || discountRetry || holdRetry;
   function openHeldOrders(refresh=true) {
@@ -175,7 +177,7 @@
     if(isSubmitting || pendingCheckout || discountBusy || discountRetry || !cart.size)return;
     if(activeHeldId()){holdCurrentOrder();return;}
     if(!holdRetry && discountEls.choice.value==='custom' && !discountState){discountEls.apply.click();return;}
-    if(!holdRetry)holdRetry={request_key:checkoutKey(),items:Array.from(cart.values()).map(item=>({menu_item_id:item.id,quantity:item.qty,notes:(item.notesEditing?item.noteDraft:item.notes)||''})),order_type:orderTypeEl.value,table_or_note:noteEl.value.trim(),payment_method:payMethodEl.value||'cash',discount:discountState?.config||{kind:'none'},...(heldCartRef?{held_cart:heldCartRef}:{})};
+    if(!holdRetry)holdRetry={request_key:checkoutKey(),items:Array.from(cart.values()).map(item=>({menu_item_id:item.id,size:item.size,quantity:item.qty,notes:(item.notesEditing?item.noteDraft:item.notes)||''})),order_type:orderTypeEl.value,table_or_note:noteEl.value.trim(),payment_method:payMethodEl.value||'cash',discount:discountState?.config||{kind:'none'},...(heldCartRef?{held_cart:heldCartRef}:{})};
     discountBusy=true;updatePaymentDisplay();checkoutStatus.textContent='Saving held order…';
     try{
       const result=await heldCartPost(holdRetry);
@@ -190,7 +192,7 @@
     try{
       const {cart:r}=await discountFetch('../api/held_carts.php?id='+id);
       resetCurrentCart();heldCartRef={id:r.id,revision:r.revision};
-      r.items.forEach(item=>cart.set(Number(item.id),{id:Number(item.id),name:item.name,price:item.price/100,qty:Number(item.qty),notes:item.notes||''}));
+      r.items.forEach(item=>cart.set(lineKey(item.id,item.size),{id:Number(item.id),size:item.size,name:item.name,price:item.price/100,qty:Number(item.qty),notes:item.notes||''}));
       orderTypeEl.value=r.order_type;noteEl.value=r.table_or_note;
       if([...payMethodEl.options].some(option=>option.value===r.payment_method))payMethodEl.value=r.payment_method;
       if(r.discount.kind==='preset'){
@@ -238,7 +240,7 @@
     discountBusy=true;updatePaymentDisplay();
     try{
       const {request:r}=await discountFetch('../api/discounts.php?resume=1&request_id='+id);
-      cart.clear();r.current_items.forEach(item=>cart.set(Number(item.id),{id:Number(item.id),name:item.name,price:item.price/100,qty:Number(item.qty),notes:item.notes || ''}));
+      cart.clear();r.current_items.forEach(item=>cart.set(lineKey(item.id,item.size),{id:Number(item.id),size:item.size,name:item.name,price:item.price/100,qty:Number(item.qty),notes:item.notes || ''}));
       orderTypeEl.value=r.order_type;noteEl.value=r.table_or_note;tenderedEl.value='';
       discountEls.choice.value=r.preset_id?String(r.preset_id):'custom';discountEls.type.value=r.discount_type;discountEls.value.value=r.discount_value;discountEls.reason.value=r.reason;
       setRequestState(r);discountEls.load.hidden=true;discountEls.panel.open=false;renderCart();
@@ -430,7 +432,28 @@
     });
   }
 
+  function updateProductIndicator(button) {
+    const id = Number(button.dataset.id);
+    let total = 0;
+    button.querySelectorAll('[data-stock-size]').forEach(badge => {
+      const size = badge.dataset.stockSize;
+      const qty = cart.get(lineKey(id, size === 'Standard' ? undefined : size))?.qty || 0;
+      total += qty;
+      badge.classList.toggle('in-cart', qty > 0);
+      const stock = badge.querySelector('b').textContent;
+      const label = size === 'Standard' ? 'Stock' : size;
+      const detail = stock === '0' ? 'Unavailable' : stock + ' available';
+      badge.dataset.hint = label + ' \u00b7 ' + detail + (qty ? ' \u00b7 ' + qty + ' in cart' : '');
+      badge.setAttribute('aria-label', badge.dataset.hint);
+    });
+    const marker = button.querySelector('.snc-cart-marker');
+    marker.hidden = total === 0;
+    marker.textContent = total ? '\u2713 ' + total + ' in cart' : '';
+    button.classList.toggle('has-cart-items', total > 0);
+  }
+
   function renderCart() {
+    menuButtons.forEach(updateProductIndicator);
     cartList.innerHTML = '';
     if (cart.size === 0) {
       const empty = document.createElement('li');
@@ -696,6 +719,22 @@
         const availability = new Map(data.menu_availability.map(item=>[String(item.id),item]));
         menuButtons.forEach(button=>{
           const item = availability.get(button.dataset.id);
+          if (!item) button.remove();
+          button.querySelectorAll('[data-stock-size]').forEach(badge => {
+            const size = badge.dataset.stockSize;
+            const qty = item?.stock_qty?.[size] ?? 0;
+            badge.dataset.empty = qty === 0 ? '1' : '0';
+            badge.querySelector('b').textContent = qty.toLocaleString('en-PH');
+          });
+          updateProductIndicator(button);
+          if (item?.size_status && button.dataset.sizes) {
+            button.dataset.sizeStatus = JSON.stringify(item.size_status);
+            button.querySelector('.snc-menu-item__price').textContent = 'From ' + formatPeso(Number(item.starting_price));
+          }
+          if (sizePicker.open && sizePicker.dataset.itemId === button.dataset.id) {
+            if (Number(item?.is_available) !== 1 || !item.size_status) sizePicker.close();
+            else updateSizeOptions(button);
+          }
           const available = Number(item?.is_available) === 1;
           button.dataset.available = available ? '1' : '0';
           const badge=button.querySelector('.snc-menu-item__availability');
@@ -774,8 +813,25 @@
     }
   }
 
+  function updateSizeOptions(button) {
+    const statuses = JSON.parse(button.dataset.sizeStatus || '{}');
+    sizePicker.querySelectorAll('[data-size]').forEach(option => {
+      const status = statuses[option.dataset.size];
+      option.disabled = status !== 'available';
+      const badge = button.querySelector('[data-stock-size="' + option.dataset.size + '"]');
+      const count = option.querySelector('small');
+      count.hidden = option.disabled || !badge;
+      const selected = cart.get(lineKey(Number(button.dataset.id), option.dataset.size))?.qty || 0;
+      option.classList.toggle('in-cart', selected > 0);
+      count.textContent = badge ? badge.querySelector('b').textContent + ' left' + (selected ? ' \u00b7 ' + selected + ' in cart' : '') : '';
+      option.querySelector('strong').textContent = option.disabled
+        ? (status === 'temporarily_unavailable' ? 'Unavailable' : 'Sold out')
+        : formatPeso(Number(option.dataset.price));
+    });
+  }
+
   menuButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (event) => {
       if (isSubmitting || pendingCheckout || discountBusy || discountRetry || holdRetry) return;
       playClickSound();
       const id = Number(btn.dataset.id);
@@ -783,13 +839,43 @@
       const price = parseFloat(btn.dataset.price || '0');
       if (!id || !name || btn.dataset.available === '0' || btn.disabled) return;
 
-      if (cart.has(id)) {
-        const existing = cart.get(id);
-        if (existing.qty < 99) existing.qty += 1;
-      } else {
-        cart.set(id, { id, name, price, qty: 1, notes: '' });
+      function add(size, unitPrice) {
+        if (btn.disabled || btn.dataset.available === '0' || discountLocked()) return;
+        const key = lineKey(id, size);
+        const existing = cart.get(key);
+        if (existing) existing.qty = Math.min(99, existing.qty + 1);
+        else cart.set(key, { id, size, name: size ? name+' ('+size+')' : name, price: unitPrice, qty: 1, notes: '' });
+        renderCart();
       }
-      renderCart();
+      if (!btn.dataset.sizes) return add(undefined, price);
+      document.getElementById('snc-size-name').textContent = name;
+      const options = document.getElementById('snc-size-options');
+      options.replaceChildren();
+      for (const [size, sizePrice] of Object.entries(JSON.parse(btn.dataset.sizes))) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.textContent = size;
+        const amount = document.createElement('strong');
+        option.dataset.size = size;
+        option.dataset.price = sizePrice;
+        option.append(document.createElement('small'), amount);
+        option.onclick = () => {
+          sizePicker.close();
+          add(size, Number(sizePrice));
+        };
+        options.append(option);
+      }
+      sizePicker.dataset.itemId = btn.dataset.id;
+      updateSizeOptions(btn);
+      sizePicker.showModal();
+      const clicked = event.target.closest('[data-stock-size]');
+      if (clicked) {
+        const option = Array.from(options.children).find(row => row.dataset.size === clicked.dataset.stockSize);
+        if (option) {
+          option.classList.add('is-indicated');
+          if (!option.disabled) option.focus();
+        }
+      }
     });
   });
 
@@ -866,7 +952,7 @@
         ...(heldCartRef ? {held_cart:heldCartRef} : {}),
         discount: discountState ? discountState.config : {kind:'none'},
         request_key: checkoutKey(),
-        items: Array.from(cart.values()).map(item => ({menu_item_id: item.id, quantity: item.qty, notes: (item.notes || '').trim()})),
+        items: Array.from(cart.values()).map(item => ({menu_item_id: item.id, size: item.size, quantity: item.qty, notes: (item.notes || '').trim()})),
         order_type: orderTypeEl ? orderTypeEl.value : 'dine_in',
         table_or_note: noteEl ? noteEl.value.trim() : '',
         payment_method: method,

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/audit.php';
 
+const SNC_MANUAL_MOVEMENTS = ['delivery','correction_in','correction_out'];
 const SNC_INVENTORY_TYPES = ['sale' => 'Sale Deduction', 'opening' => 'Opening stock', 'delivery' => 'Stock Received', 'usage' => 'Stock Used', 'waste' => 'Waste / Spoilage', 'correction_in' => 'Correction — Increase', 'correction_out' => 'Correction — Decrease'];
 
 function snc_inventory_decimal(int $milli): string
@@ -42,6 +43,16 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
     if ($owns) $pdo->beginTransaction();
     try {
         if ($id) {
+            $link=$pdo->prepare('SELECT product_id,product_size FROM inventory_ingredients WHERE id=?');
+            $link->execute([$id]);
+            $product=$link->fetch();
+            if ($product && $product['product_id']!==null) {
+                if ($action!=='movement') throw new InvalidArgumentException('Update product details in Menu Management.');
+                $check=$pdo->prepare('SELECT medium_price FROM menu_items WHERE id=? AND archived_at IS NULL FOR UPDATE');
+                $check->execute([$product['product_id']]);
+                $menu=$check->fetch();
+                if (!$menu || isset($menu['medium_price'])!==($product['product_size']!=='')) throw new RuntimeException('Product changed. Refresh Inventory.',409);
+            }
             $stmt = $pdo->prepare('SELECT * FROM inventory_ingredients WHERE id = ? FOR UPDATE');
             $stmt->execute([$id]); $ingredient = $stmt->fetch();
             if (!$ingredient) throw new RuntimeException('Ingredient no longer exists. Refresh and try again.', 409);
@@ -84,7 +95,7 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
             if (!(int) $ingredient['is_active']) throw new RuntimeException('Activate this ingredient before recording a movement.', 409);
             $name = $ingredient['name']; $unit = $ingredient['base_unit'];
             $type = $data['movement_type'] ?? '';
-            if (!in_array($type, ['delivery','usage','waste','correction_in','correction_out'], true)) throw new InvalidArgumentException('Choose a movement type.');
+            if (!in_array($type, SNC_MANUAL_MOVEMENTS, true)) throw new InvalidArgumentException('Choose a movement type.');
             $entryUnit = $data['entry_unit'] ?? '';
             $allowed = [$unit => 1];
             if ($unit === 'g') $allowed['kg'] = 1000;
@@ -95,7 +106,7 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
             if ($unit === 'pcs' && $amount % 1000) throw new InvalidArgumentException('Pieces must use whole numbers.');
             $reason = snc_inventory_text($data['reason'] ?? null, 240, 'a movement reason');
             $before = snc_inventory_parse($ingredient['current_stock']);
-            if (in_array($type, ['usage','waste','correction_out'], true)) $amount = -$amount;
+            if ($type === 'correction_out') $amount = -$amount;
             $after = $before + $amount;
             if ($after < 0) throw new RuntimeException('Not enough stock. Refresh to check the current balance, then try again.', 409);
             if ($after > 9999999999) throw new InvalidArgumentException('The resulting stock exceeds 9,999,999.999 base units.');

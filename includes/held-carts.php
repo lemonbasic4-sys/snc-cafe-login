@@ -42,12 +42,14 @@ function snc_held_save(PDO $p,array $user,array $data): array {
         if($ref)snc_held_lock($p,$user,$ref);
         // A hold may contain a newly sold-out item; availability is enforced at payment.
         $cart=['items'=>[],'subtotal'=>0];
-        foreach($quantities as $itemId=>$qty){
-            $q=$p->prepare('SELECT name,price FROM menu_items WHERE id=? FOR UPDATE');$q->execute([$itemId]);$menu=$q->fetch();
+        foreach($quantities as $lineKey=>$qty){
+            $itemId=(int)$lineKey;
+            $q=$p->prepare('SELECT name,price,medium_price,large_price FROM menu_items WHERE archived_at IS NULL AND id=? FOR UPDATE');$q->execute([$itemId]);$menu=$q->fetch();
             if(!$menu)throw new InvalidArgumentException('An item was removed from the menu. Remove it from the cart before holding.');
+            $menu=snc_sized_menu($menu,$lineKey);
             $price=snc_discount_cents($menu['price']);$cart['subtotal']+=$price*$qty;
             if($cart['subtotal']>9999999999)throw new InvalidArgumentException('Cart exceeds the supported total.');
-            $cart['items'][]=['id'=>$itemId,'name'=>$menu['name'],'qty'=>$qty,'price'=>$price]+(isset($notes[$itemId])?['notes'=>$notes[$itemId]]:[]);
+            $cart['items'][]=['id'=>$itemId,'name'=>$menu['name'],'qty'=>$qty,'price'=>$price]+snc_size_field($menu)+(isset($notes[$lineKey])?['notes'=>$notes[$lineKey]]:[]);
         }
         $choice=snc_discount_choice($p,$discount,true);
         $record=['items'=>$cart['items'],'subtotal'=>snc_discount_money($cart['subtotal']),'order_type'=>$type,'table_or_note'=>$note,'payment_method'=>$method,'discount'=>$discount,'discount_name'=>$choice['name']??null];
@@ -69,9 +71,20 @@ function snc_held_resume(PDO $p,array $user,int $id): array {
     if(!$r)throw new RuntimeException('Held cart not found.',404);
     if($r['status']!=='held')throw new RuntimeException('This cart was already paid or removed.',409);
     $cart=json_decode($r['cart_json'],true,512,JSON_THROW_ON_ERROR);$issues=[];
+    $ids=array_unique(array_column($cart['items'],'id'));
+    $marks=implode(',',array_fill(0,count($ids),'?'));
+    $q=$p->prepare("SELECT id,name,price,medium_price,large_price,small_status,medium_status,large_status,is_available FROM menu_items WHERE archived_at IS NULL AND id IN ($marks)");
+    $q->execute(array_values($ids));
+    $available=array_column(snc_menu_stock($p,$q->fetchAll()),null,'id');
     foreach($cart['items'] as &$item){
-        $q=$p->prepare('SELECT name,price,is_available FROM menu_items WHERE id=?');$q->execute([$item['id']]);$menu=$q->fetch();
-        if(!$menu||!(int)$menu['is_available'])$issues[]=$item['name'].' is sold out or unavailable. Remove it before charging.';
+        $menu=$available[$item['id']]??null;
+        if ($menu && (bool)snc_menu_sizes($menu) !== isset($item['size'])) {
+            $issues[]=$item['name'].' size options changed. Remove it and add it again.';
+            continue;
+        } elseif ($menu) {
+            $menu=snc_sized_menu($menu,snc_line_key((int)$item['id'],$item));
+        }
+        if(!$menu||!(int)$menu['is_available']||(isset($item['size']) && $menu['size_status'][$item['size']]!=='available'))$issues[]=$item['name'].' is sold out or unavailable. Remove it before charging.';
         if($menu){$price=snc_discount_cents($menu['price']);if($price!==$item['price'])$issues[]=$menu['name'].' price changed. Review the total.';$item['name']=$menu['name'];$item['price']=$price;}
     }unset($item);
     try{snc_discount_choice($p,$cart['discount']);}catch(RuntimeException|InvalidArgumentException $e){$cart['discount']=['kind'=>'none'];$issues[]='Saved discount changed or is unavailable. Apply a current discount.';}

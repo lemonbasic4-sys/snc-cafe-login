@@ -4,7 +4,7 @@ declare(strict_types=1);
 const SNC_AUDIT_ACTIVITIES=[
     'auth'=>['label'=>'Authentication','actions'=>['login_success'=>'Signed in','login_failed'=>'Failed sign-in','portal_mismatch'=>'Wrong login portal','inactive_account'=>'Inactive account sign-in','logout'=>'Signed out']],
     'staff'=>['label'=>'Staff','actions'=>['created'=>'Staff account created','updated'=>'Staff account updated','activated'=>'Staff account activated','deactivated'=>'Staff account deactivated']],
-    'menu'=>['label'=>'Menu','actions'=>['item_created'=>'Menu item created','item_updated'=>'Menu item updated','availability_changed'=>'Availability changed','category_created'=>'Category created','category_renamed'=>'Category renamed']],
+    'menu'=>['label'=>'Menu','actions'=>['item_deleted'=>'Menu item deleted','item_archived'=>'Menu item archived','item_restored'=>'Menu item restored','item_created'=>'Menu item created','item_updated'=>'Menu item updated','availability_changed'=>'Availability changed','category_created'=>'Category created','category_renamed'=>'Category renamed']],
     'recipe'=>['label'=>'Recipes','actions'=>['saved'=>'Recipe saved','cleared'=>'Recipe cleared']],
     'inventory'=>['label'=>'Inventory','actions'=>['created'=>'Ingredient created','updated'=>'Ingredient details updated','opening'=>'Opening stock recorded','delivery'=>'Stock received','usage'=>'Stock used','waste'=>'Waste / spoilage recorded','correction_in'=>'Stock correction — increase','correction_out'=>'Stock correction — decrease','sale'=>'Ingredients deducted for sale']],
     'order'=>['label'=>'Orders','actions'=>['paid'=>'Paid order recorded','voided'=>'Order voided','void_requested'=>'Void requested','void_approved'=>'Void request approved','void_rejected'=>'Void request rejected']],
@@ -12,7 +12,7 @@ const SNC_AUDIT_ACTIVITIES=[
     'settings'=>['label'=>'Settings','actions'=>['updated'=>'System settings updated']],
     'kitchen'=>['label'=>'Kitchen','actions'=>['item_prepared'=>'Item preparation updated','status_changed'=>'Kitchen status changed']],
 ];
-const SNC_AUDIT_FIELDS=['availability_status','prepared_quantity','item_name','name','full_name','username','role','is_active','category','price','is_available','stock_tracking','ingredients','base_unit','low_stock_threshold','stock','unit','quantity_delta','reason','order_number','total_amount','payment_method','items_count','kitchen_status','affected_items','portal','ip_address','payment_status','request_status','business_name','business_address','contact_number','receipt_header','receipt_footer','paper_width','cash_enabled','gcash_enabled','card_enabled','discount_type','discount_value','requires_approval','reason_required','discount_amount','discount_name','approved_by'];
+const SNC_AUDIT_FIELDS=['archived','availability_status','prepared_quantity','item_name','name','full_name','username','role','is_active','category','price','medium_price','large_price','is_available','stock_tracking','ingredients','base_unit','low_stock_threshold','stock','unit','quantity_delta','reason','order_number','total_amount','payment_method','items_count','kitchen_status','affected_items','portal','ip_address','payment_status','request_status','business_name','business_address','contact_number','receipt_header','receipt_footer','paper_width','cash_enabled','gcash_enabled','card_enabled','discount_type','discount_value','requires_approval','reason_required','discount_amount','discount_name','approved_by'];
 
 function snc_audit_snapshot(?array $details): ?array
 {

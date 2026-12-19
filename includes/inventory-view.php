@@ -11,14 +11,15 @@ function snc_inventory_page_start(array $user, string $csrfToken, string $title,
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-inventory.css?v=1.2">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
+  <link rel="stylesheet" href="../assets/css/snc-inventory.css?v=1.4">
+  <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-inventory.js?v=1.2" defer></script>
+  <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
+  <script src="../assets/js/snc-inventory.js?v=1.4" defer></script>
 </head><body<?= $flash ? ' data-snc-flash="'.snc_inventory_escape(json_encode($flash)).'"' : '' ?>>
-  <div class="snc-shell" id="snc-shell">
+  <div class="snc-shell" id="snc-shell" data-compact-default>
   <?php $adminPage='inventory'; require __DIR__.'/admin-shell.php'; ?>
   <main class="snc-dashboard snc-owner-overview snc-inventory-main">
     <?php

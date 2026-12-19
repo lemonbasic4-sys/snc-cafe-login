@@ -44,12 +44,22 @@ function snc_discount_resume(PDO $pdo,array $user,int $id): array
         if($row['held_status']!=='held'||$row['used_order_id']||$row['status']==='cancelled')throw new RuntimeException('This held order was already paid or removed.',409);
         $result=snc_discount_public_request($row);$current=[];$issues=[];$demands=[];$stockOk=true;
         foreach($result['items'] as $item){
-            $q=$pdo->prepare('SELECT id,name,price,is_available FROM menu_items WHERE id=?');$q->execute([$item['id']]);$menu=$q->fetch();
+            $q=$pdo->prepare('SELECT id,name,price,medium_price,large_price,small_status,medium_status,large_status,is_available FROM menu_items WHERE id=?');$q->execute([$item['id']]);$menu=$q->fetch();
+            if ($menu && (bool)snc_menu_sizes($menu) !== isset($item['size'])) {
+                $issues[]=$item['name'].' size options changed. Remove it and add it again.';
+                $stockOk=false;
+            } elseif ($menu) {
+                $menu=snc_sized_menu($menu,snc_line_key((int)$item['id'],$item));
+            }
             if(!$menu||!(int)$menu['is_available']){$issues[]=$item['name'].' is no longer available.';$stockOk=false;}
-            $current[]=['id'=>(int)$item['id'],'name'=>$menu['name']??$item['name'],'qty'=>(int)$item['qty'],'price'=>$menu?snc_discount_cents($menu['price']):(int)$item['price']]+(isset($item['notes']) && $item['notes'] !== ''?['notes'=>$item['notes']]:[]);
-            $q=$pdo->prepare('SELECT stock_tracking FROM menu_recipes WHERE menu_item_id=?');$q->execute([$item['id']]);
-            if($q->fetchColumn()!=='recipe')continue;
-            $q=$pdo->prepare('SELECT ingredient_id,quantity FROM menu_recipe_ingredients WHERE menu_item_id=?');$q->execute([$item['id']]);$parts=$q->fetchAll();
+            $current[]=['id'=>(int)$item['id'],'name'=>$menu['name']??$item['name'],'qty'=>(int)$item['qty'],'price'=>$menu?snc_discount_cents($menu['price']):(int)$item['price']]+snc_size_field($item)+(isset($item['notes']) && $item['notes'] !== ''?['notes'=>$item['notes']]:[]);
+            $size=$item['size']??'';
+            if ($menu && $size!=='' && snc_size_status($menu,$size)!=='available') {
+                $issues[]=$item['name'].' is unavailable.';$stockOk=false;
+            }
+            $recipe=snc_order_recipe($pdo,(int)$item['id'],$size);
+            if(!$recipe)continue;
+            $parts=$recipe['parts'];
             if(!$parts){$issues[]=$item['name'].' has no recipe configured.';$stockOk=false;}
             foreach($parts as $part)$demands[(int)$part['ingredient_id']]=($demands[(int)$part['ingredient_id']]??0)+snc_inventory_parse($part['quantity'])*(int)$item['qty'];
         }

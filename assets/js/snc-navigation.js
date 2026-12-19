@@ -30,7 +30,7 @@
     } else {
       shell.classList.remove('is-sidebar-mobile-open');
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      shell.classList.toggle('is-sidebar-closed', saved === '0');
+      shell.classList.toggle('is-sidebar-closed', saved === '0' || (saved === null && shell.hasAttribute('data-compact-default')));
     }
     syncAria();
   }

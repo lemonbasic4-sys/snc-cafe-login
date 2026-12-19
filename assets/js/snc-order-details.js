@@ -40,13 +40,17 @@
     const badge = element('span', voided?'Voided':label(order.kitchen_status), 'snc-status-pill');
     badge.dataset.status = voided?'voided':order.kitchen_status;
     head.append(element('h3', order.order_number), badge);
-    const facts = element('dl', undefined, 'snc-order-facts');
-    fact(facts, 'Ordered at', order.created_at);
-    fact(facts, 'Cashier', order.cashier_name || 'Staff');
-    fact(facts, 'Order type', order.order_type === 'takeout' ? 'Takeout' : 'Dine-In');
-    fact(facts, 'Table / Customer', order.table_or_note || '—');
-    fact(facts, 'Payment status', label(order.payment_status));
-    if (order.completed_at) fact(facts, 'Completed at', order.completed_at);
+    const facts = element('div', undefined, 'snc-order-facts');
+    const dates = element('dl');
+    const staff = element('dl');
+    const customer = element('dl');
+    fact(dates, 'Ordered at', order.created_at);
+    if (order.completed_at) fact(dates, 'Completed at', order.completed_at);
+    fact(staff, 'Cashier', order.cashier_name || 'Staff');
+    fact(staff, 'Payment status', label(order.payment_status));
+    fact(customer, 'Order type', order.order_type === 'takeout' ? 'Takeout' : 'Dine-In');
+    fact(customer, 'Table / Customer', order.table_or_note || '\u2014');
+    facts.append(dates, staff, customer);
     const scroll = element('div', undefined, 'snc-orders-scroll');
     scroll.tabIndex = 0;
     scroll.setAttribute('role', 'region');
@@ -87,7 +91,9 @@
       fact(paymentFacts, 'Paid at', payment.paid_at);
       fact(paymentFacts, 'Amount received', money(payment.amount_tendered));
       fact(paymentFacts, 'Change', money(payment.change_amount));
-      paymentSection.append(element('h3', 'Payment details'), paymentFacts);
+      const heading = element('h3', 'Payment details');
+      heading.prepend(document.getElementById('snc-wallet-icon').content.cloneNode(true));
+      paymentSection.append(heading, paymentFacts);
       summary.appendChild(paymentSection);
     }
     summary.appendChild(totalsSection);

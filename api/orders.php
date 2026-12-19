@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/menu-sizes.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -115,7 +116,7 @@ if ($method === 'GET') {
         ],
         'orders' => $recent,
         'payment_methods' => $enabledMethods,
-        'menu_availability' => $pdo->query('SELECT id,is_available,availability_status FROM menu_items')->fetchAll(),
+        'menu_availability' => snc_menu_stock($pdo,$pdo->query('SELECT id,price,medium_price,large_price,small_status,medium_status,large_status,is_available,availability_status FROM menu_items WHERE archived_at IS NULL')->fetchAll()),
     ]);
 }
 

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/menu-sizes.php';
 
 $user = snc_require_auth(['cashier']);
 $csrfToken = snc_csrf_token();
@@ -17,12 +18,12 @@ try {
     require_once __DIR__.'/../includes/system-settings.php';
     $paymentMethods=snc_settings_methods(snc_settings_get($pdo));
     $stmt = $pdo->query(
-        'SELECT id, name, category, price, is_available, availability_status,
+        'SELECT id, name, category, small_status, medium_status, large_status, price, medium_price, large_price, is_available, availability_status,
                 EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image
-         FROM menu_items
+         FROM menu_items WHERE archived_at IS NULL
          ORDER BY category ASC, name ASC'
     );
-    $menuItems = $stmt->fetchAll();
+    $menuItems = snc_menu_stock($pdo,$stmt->fetchAll());
     foreach ($menuItems as $item) {
         $cat = (string) $item['category'];
         if (!in_array($cat, $categories, true)) {
@@ -43,14 +44,14 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.3">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8">
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.8" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.14" defer></script>
   <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-order-details.js?v=1.8" defer></script>
+  <script src="../assets/js/snc-order-details.js?v=1.9" defer></script>
 <link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script>  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1">
 </head>
 <body class="snc-pos-workspace snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
@@ -101,7 +102,7 @@ try {
           <?php elseif ($menuItems === []): ?>
             <p>No menu items available. Add items in Menu Management.</p>
           <?php else: ?>
-            <?php foreach ($menuItems as $item): ?>
+            <?php foreach ($menuItems as $item): $sizes=snc_menu_sizes($item); ?>
               <button
                 class="snc-menu-item"
                 type="button"
@@ -110,6 +111,7 @@ try {
                 data-id="<?= (int) $item['id'] ?>"
                 data-name="<?= htmlspecialchars((string) $item['name'], ENT_QUOTES, 'UTF-8') ?>"
                 data-category="<?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?>"
+                <?php if ($sizes): ?>data-size-status="<?= htmlspecialchars(json_encode($item['size_status']), ENT_QUOTES, 'UTF-8') ?>" data-sizes="<?= htmlspecialchars(json_encode($sizes), ENT_QUOTES, 'UTF-8') ?>"<?php endif; ?>
                 data-price="<?= htmlspecialchars(number_format((float) $item['price'], 2, '.', ''), ENT_QUOTES, 'UTF-8') ?>"
               >
                 <span class="snc-menu-item__photo" aria-hidden="true">
@@ -119,10 +121,18 @@ try {
                     <img class="snc-menu-item__placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="" loading="lazy">
                   <?php endif; ?>
                 </span>
-                <span class="snc-menu-item__cat"><?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="snc-cart-marker" hidden></span>
+                <span class="snc-stock-line">
+                  <span class="snc-menu-item__cat"><?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?></span>
+                  <span class="snc-qty-badges">
+                    <?php foreach ($item['stock_qty'] as $size=>$qty): ?>
+                      <span class="snc-stock-qty" data-stock-size="<?= $size ?>" data-empty="<?= (int)($qty===0) ?>" aria-label="<?= $size ?> available <?= $qty ?>"><?= $sizes?$size[0]:'Qty' ?> <b><?= number_format($qty) ?></b></span>
+                    <?php endforeach; ?>
+                  </span>
+                </span>
                 <span class="snc-menu-item__name"><?= htmlspecialchars((string) $item['name'], ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="snc-menu-item__availability" <?= (int) $item['is_available'] ? 'hidden' : '' ?>><?= $item['availability_status']==='temporarily_unavailable'?'Temporarily unavailable':'Sold out' ?></span>
-                <span class="snc-menu-item__price">₱<?= number_format((float) $item['price'], 2) ?></span>
+                <span class="snc-menu-item__price"><?= $sizes ? 'From ' : '' ?>₱<?= number_format((float) ($item['starting_price'] ?? $item['price']), 2) ?></span>
               </button>
             <?php endforeach; ?>
           <?php endif; ?>
@@ -267,5 +277,13 @@ try {
     </div>
   </dialog>
   <?php require __DIR__ . '/../includes/cashier-order-dialog.php'; ?>
+  <dialog id="snc-size-picker" aria-labelledby="snc-size-name">
+    <form method="dialog">
+      <h2 id="snc-size-name"></h2>
+      <p>Choose a size</p>
+      <div id="snc-size-options"></div>
+      <button class="snc-size-cancel">Cancel</button>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -438,3 +438,40 @@ UPDATE order_items i JOIN orders o ON o.id=i.order_id
  SET i.prepared_quantity=i.quantity
  WHERE o.kitchen_status IN ('ready','completed');
 -- Historical preparation timestamps remain unknown; do not invent start times.
+
+ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS archived_at DATETIME NULL;
+
+ALTER TABLE menu_items
+  ADD COLUMN IF NOT EXISTS medium_price DECIMAL(10,2) NULL,
+  ADD COLUMN IF NOT EXISTS large_price DECIMAL(10,2) NULL;
+
+-- Existing recipes remain the default for sizes without an override.
+ALTER TABLE menu_items
+  ADD COLUMN IF NOT EXISTS small_status ENUM('available','sold_out','temporarily_unavailable') NOT NULL DEFAULT 'available',
+  ADD COLUMN IF NOT EXISTS medium_status ENUM('available','sold_out','temporarily_unavailable') NOT NULL DEFAULT 'available',
+  ADD COLUMN IF NOT EXISTS large_status ENUM('available','sold_out','temporarily_unavailable') NOT NULL DEFAULT 'available';
+
+ALTER TABLE menu_recipes
+  ADD COLUMN IF NOT EXISTS serving_size VARCHAR(6) NOT NULL DEFAULT '',
+  DROP PRIMARY KEY, ADD PRIMARY KEY (menu_item_id, serving_size);
+ALTER TABLE menu_recipe_ingredients
+  ADD COLUMN IF NOT EXISTS serving_size VARCHAR(6) NOT NULL DEFAULT '',
+  DROP FOREIGN KEY IF EXISTS fk_recipe_line_recipe,
+  DROP PRIMARY KEY, ADD PRIMARY KEY (menu_item_id, serving_size, ingredient_id);
+ALTER TABLE menu_recipe_ingredients ADD CONSTRAINT fk_recipe_line_recipe FOREIGN KEY (menu_item_id, serving_size) REFERENCES menu_recipes(menu_item_id, serving_size);
+ALTER TABLE order_recipe_usage
+  ADD COLUMN IF NOT EXISTS serving_size VARCHAR(6) NOT NULL DEFAULT '',
+  DROP PRIMARY KEY, ADD PRIMARY KEY (order_id, menu_item_id, serving_size, ingredient_id);
+
+ALTER TABLE inventory_ingredients
+  ADD COLUMN IF NOT EXISTS product_id INT UNSIGNED NULL,
+  ADD COLUMN IF NOT EXISTS product_size VARCHAR(6) NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_product_size ON inventory_ingredients(product_id,product_size);
+
+-- Finished products use the existing movement ledger, separate from recipe ingredients.
+INSERT INTO inventory_ingredients (product_id,product_size,name,base_unit)
+SELECT m.id,s.size_name,LEFT(CONCAT('[POS ',m.id,' ',s.size_name,'] ',m.name),120),'pcs'
+FROM menu_items m
+CROSS JOIN (SELECT '' size_name UNION ALL SELECT 'Small' UNION ALL SELECT 'Medium' UNION ALL SELECT 'Large') s
+LEFT JOIN inventory_ingredients i ON i.product_id=m.id AND i.product_size=s.size_name
+WHERE i.id IS NULL AND (s.size_name<>'') = (m.medium_price IS NOT NULL AND m.large_price IS NOT NULL);
