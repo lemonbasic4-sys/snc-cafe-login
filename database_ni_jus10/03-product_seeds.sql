@@ -14,10 +14,9 @@ INSERT INTO `menu_categories` (`name`) VALUES
   ('Pasta'),
   ('Silog Meals'),
   ('Rice Meals'),
-  ('Non-coffee Beverages'),
-  ('Coffee Beverages'),
-  ('Espresso'),
   ('Matcha series'),
+  ('Non-coffee Beverages'),
+  ('Espresso'),
   ('Soda')
 ON DUPLICATE KEY UPDATE `name` = `menu_categories`.`name`;
 
@@ -75,15 +74,15 @@ INSERT INTO `menu_items` (`name`, `category`, `price`, `is_available`, `availabi
   ('Ube Dreamy', 'Non-coffee Beverages', 99.00, 1, 'available'),
   ('Milky Banana', 'Non-coffee Beverages', 139.00, 1, 'available'),
 -- Espresso
-  ('Hazelnut', 'Non-coffee Beverages', 129.00, 1, 'available'),
-  ('Caramel Macchiato', 'Non-coffee Beverages', 139.00, 1, 'available'),
-  ('French Vanilla', 'Non-coffee Beverages', 129.00, 1, 'available'),
-  ('Spanish Latte', 'Non-coffee Beverages', 129.00, 1, 'available'),
-  ('Mocha', 'Non-coffee Beverages', 139.00, 1, 'available'),
-  ('Americano', 'Non-coffee Beverages', 99.00, 1, 'available'),
-  ('Coconut Latte', 'Non-coffee Beverages', 129.00, 1, 'available'),
-  ('Ube Dreamy Latte', 'Non-coffee Beverages', 139.00, 1, 'available'),
-  ('Biscoff Latte', 'Non-coffee Beverages', 169.00, 1, 'available'),
+  ('Hazelnut', 'Espresso', 129.00, 1, 'available'),
+  ('Caramel Macchiato', 'Espresso', 139.00, 1, 'available'),
+  ('French Vanilla', 'Espresso', 129.00, 1, 'available'),
+  ('Spanish Latte', 'Espresso', 129.00, 1, 'available'),
+  ('Mocha', 'Espresso', 139.00, 1, 'available'),
+  ('Americano', 'Espresso', 99.00, 1, 'available'),
+  ('Coconut Latte', 'Espresso', 129.00, 1, 'available'),
+  ('Ube Dreamy Latte', 'Espresso', 139.00, 1, 'available'),
+  ('Biscoff Latte', 'Espresso', 169.00, 1, 'available'),
 -- Matcha series (wala original price)
   ('Matcha Latte', 'Matcha series', 150.00, 1, 'available'),
   ('Biscoff Matcha', 'Matcha series', 169.00, 1, 'available'),
@@ -96,16 +95,9 @@ INSERT INTO `menu_items` (`name`, `category`, `price`, `is_available`, `availabi
   ('Blueberry', 'Soda', 59.00, 1, 'available'),
   ('Green Apple', 'Soda', 59.00, 1, 'available'),
   ('Lychee', 'Soda', 59.00, 1, 'available'),
-  ('Strawberry', 'Soda', 59.00, 1, 'available')
+  ('Strawberry Soda', 'Soda', 59.00, 1, 'available');
 
 ON DUPLICATE KEY UPDATE `name` = `menu_items`.`name`;
-
--- Sample size prices. The base price is Small.
-INSERT INTO menu_items (name, category, price, medium_price, large_price, is_available, availability_status) VALUES
-  ('Crinkled Fries', 'Starters', 89.00, 109.00, 129.00, 1, 'available'),
-  ('Overload Crinkled Fries', 'Starters', 169.00, 189.00, 209.00, 1, 'available'),
-  ('Fries', 'Starters', 69.00, 89.00, 109.00, 1, 'available')
-ON DUPLICATE KEY UPDATE name = menu_items.name;
 
 -- Finished products use the existing movement ledger, separate from recipe ingredients.
 INSERT INTO inventory_ingredients (product_id,product_size,name,base_unit)
