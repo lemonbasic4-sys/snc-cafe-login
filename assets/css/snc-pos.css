@@ -1,3 +1,4 @@
+@import url("snc-menu-card.css?v=1");
 /* SNC 2018 Café & Resto | Cashier POS Workspace */
 .snc-menu-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .snc-menu-search { width: 200px; max-width: 100%; }
@@ -207,48 +208,6 @@ select:focus-visible {
   padding: 2px 8px 2px 2px;
 }
 
-.snc-menu-item {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  padding: 13px;
-  min-height: 94px;
-  border: 1px solid #ece0d2;
-  border-radius: 12px;
-  background: #f9f3eb;
-  color: var(--snc-text-primary);
-  box-shadow:
-    -4px -4px 9px #ffffff,
-    4px 4px 10px #38241924;
-  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.snc-menu-item__photo {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 96px;
-  flex: 0 0 96px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #efe4d6;
-}
-
-.snc-menu-item__photo img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-}
-
-.snc-menu-item__photo .snc-menu-item__placeholder {
-  width: 38px;
-  height: 48px;
-  object-fit: contain;
-}
-
 .snc-menu-item:hover {
   border-color: #d3bda5;
   background: #fcf8f3;
@@ -267,27 +226,6 @@ select:focus-visible {
 
 .snc-menu-item.is-hidden {
   display: none;
-}
-
-.snc-menu-item__cat {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--snc-text-secondary);
-}
-
-.snc-menu-item__name {
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.snc-menu-item__price {
-  font-size: 13px;
-  font-weight: 750;
-  color: var(--snc-color-bistre);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Cart */
@@ -669,9 +607,7 @@ a:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px;
 .snc-cart-note__hint { margin: 4px 0 0; font-size: 11px; color: var(--snc-text-secondary); }
 .snc-cart-note [hidden] { display: none; }
 
-.snc-menu-item[data-available="0"] { cursor: not-allowed; background: #eee9e2; border-style: dashed; box-shadow: none; color: #70665e; }
-.snc-menu-item__availability { justify-self: start; padding: 3px 7px; border-radius: 5px; background: #eee0d8; color: #85432c; font-size: 11px; font-weight: 750; }
-.snc-menu-item__availability[hidden] { display: none; }
+
 .snc-hold-order { width: 100%; margin-top: 14px; min-height: 38px; }
 .snc-active-tabs { margin-bottom: 14px; }
 .snc-status-pill[data-status="preparing"] { background: #fae8cc; color: #7c4c0c; }

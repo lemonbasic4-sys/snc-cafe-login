@@ -62,7 +62,3 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-.snc-staff-surface .snc-ticket__head {
-  background: var(--snc-color-ivory);
-}

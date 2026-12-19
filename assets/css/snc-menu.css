@@ -45,8 +45,24 @@
 .snc-menu-dialog__head h2 { margin: 0; font: 700 18px/1.3 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
 .snc-menu-dialog__head .snc-menu-hint { margin: 6px 0 0; font-size: 13px; }
 .snc-menu-dialog__head > .snc-menu-button { flex-shrink: 0; min-height: 32px; padding: 5px 10px; font-size: 13px; }
-.snc-item-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+#snc-item-dialog { width: min(810px, calc(100% - 24px)); }
+#snc-item-dialog .snc-menu-dialog__head { align-items: center; padding-bottom: 12px; }
+#snc-item-title { font-size: 21px; }
+#snc-item-dialog .snc-menu-button { box-shadow: none; }
+#snc-item-dialog .snc-menu-dialog__head button { width: 34px; height: 34px; padding: 0; font: 22px/1 system-ui; }
+.snc-item-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .snc-item-fields__wide { grid-column: 1 / -1; }
+.snc-item-fields :is(input, select) { height: 42px; box-sizing: border-box; }
+.snc-item-upload { background: var(--snc-color-ivory); border: 1px dashed #cdb9a3; border-radius: 12px; padding: 14px; }
+.snc-item-upload small { font-size: 13px; font-weight: 400; }
+.snc-item-upload input[type=file] { height: auto; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.snc-item-upload input::file-selector-button { margin-right: 10px; padding: 9px 12px; border: 1px solid #cdb9a3; border-radius: 8px; background: var(--snc-color-surface); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.snc-item-upload input:hover::file-selector-button { border-color: currentColor; }
+#snc-item-form .snc-menu-button { min-height: 42px; padding-inline: 20px; }
+@media (max-width: 520px) {
+  .snc-item-fields { grid-template-columns: 1fr; gap: 12px; }
+  #snc-item-form .snc-menu-button { flex: 1; padding-inline: 8px; }
+}
 .snc-menu-dialog form > .snc-menu-actions { justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--snc-color-border); }
 .snc-category-row { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #ece1d4; padding: 12px 0; }
 .snc-category-row label { flex: 1 1 200px; }
@@ -72,7 +88,6 @@
   .snc-menu-panel { padding: 12px; }
   .snc-menu-filters > label:not(:first-child) { flex: 1 1 150px; }
   .snc-menu-dialog { padding: 16px; }
-  .snc-item-fields { grid-template-columns: 1fr; }
 }
 @media (max-width: 440px) {
   .snc-category-dialog { --snc-category-action-width: 104px; }
@@ -93,3 +108,25 @@
 .snc-menu-list-heading { margin: 18px 0 12px; }
 .snc-menu-workspace .snc-dashboard__header .snc-menu-button { gap: 7px; }
 .snc-menu-hero-icon { display: inline-flex; }
+
+.snc-photo-editor:not([hidden]) { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 18px; }
+.snc-photo-editor canvas:active { cursor: grabbing; }
+.snc-photo-editor canvas { cursor: grab; touch-action: none; width: 100%; border-radius: 10px; background: #efe4d6; }
+.snc-photo-editor > div { display: grid; gap: 8px; min-width: 0; }
+.snc-photo-editor output { float: right; font-weight: 400; }
+.snc-photo-editor input[type=range] { height: 22px; padding: 0; margin: 0; accent-color: #784825; cursor: pointer; }
+.snc-photo-editor button { justify-self: start; background: transparent; border: none; color: #784825; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+@media (max-width: 520px) {
+  .snc-photo-editor:not([hidden]) { grid-template-columns: 1fr; gap: 10px; }
+  .snc-photo-editor canvas { max-width: 180px; justify-self: center; }
+}
+
+#snc-item-form { display: grid; grid-template-columns: minmax(0, 1fr) 210px; column-gap: 24px; }
+#snc-item-form > :is(.snc-menu-error, .snc-menu-actions) { grid-column: 1 / -1; }
+.snc-pos-preview { width: 210px; max-width: 100%; justify-self: center; font-size: 14px; }
+.snc-pos-preview .snc-menu-item { margin-top: 10px; overflow-wrap: anywhere; }
+.snc-pos-preview canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; }
+@media (max-width: 670px) {
+  #snc-item-form { grid-template-columns: minmax(0, 1fr); }
+  .snc-pos-preview { margin-top: 18px; }
+}

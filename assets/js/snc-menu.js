@@ -145,11 +145,141 @@
     }
     document.getElementById('snc-category-feedback').textContent = result.old_name!==null && changed ? `Renamed “${result.old_name}” to “${changed.name}”.` : result.message;
   }
+  const editor = itemForm.querySelector('.snc-photo-editor');
+  const canvas = editor.querySelector('canvas');
+  const zoom = editor.querySelector('input[type=range]');
+  const upload = itemForm.elements.product_image;
+  const saveItem = itemForm.querySelector('[type=submit]');
+  const feedback = itemForm.querySelector('[data-form-message]');
+  let photo, existingPhoto, revision = 0;
+
+  let panX = 0, panY = 0, drag = null;
+
+  const card = itemForm.querySelector('.snc-menu-item');
+  const preview = card.querySelector('canvas');
+  const placeholder = card.querySelector('img');
+  const badge = card.querySelector('.snc-menu-item__availability');
+  const currency = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function updateCard() {
+    const fields = itemForm.elements;
+    card.querySelector('.snc-menu-item__name').textContent = fields.name.value.trim() || 'Item name';
+    card.querySelector('.snc-menu-item__cat').textContent = fields.category_id.selectedOptions[0]?.dataset.categoryName || 'Category';
+    card.querySelector('.snc-menu-item__price').textContent = '\u20b1' + currency.format(Number(fields.price.value));
+    card.dataset.available = fields.is_available.value;
+    badge.hidden = fields.is_available.value === '1';
+  }
+  itemForm.addEventListener('input', updateCard);
+
+  function photoAdjusted() {
+    return photo && (zoom.value !== '100' || panX !== 0 || panY !== 0);
+  }
+
+  function limitPan(offset, overflow) {
+    const limit = Math.abs(overflow) / 2;
+    return Math.max(-limit, Math.min(limit, offset));
+  }
+
+  function drawPhoto() {
+    const context = canvas.getContext('2d');
+    const scale = Math.max(canvas.width / photo.width, canvas.height / photo.height) * zoom.value / 100;
+    const width = photo.width * scale;
+    const height = photo.height * scale;
+    editor.querySelector('output').value = zoom.value + '%';
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    panX = limitPan(panX, width - canvas.width);
+    panY = limitPan(panY, height - canvas.height);
+    context.drawImage(photo, (canvas.width - width) / 2 + panX, (canvas.height - height) / 2 + panY, width, height);
+
+    // Unedited uploads retain their original aspect ratio on the POS.
+    const source = photoAdjusted() ? canvas : photo;
+    if (preview.width !== source.width) preview.width = source.width;
+    if (preview.height !== source.height) preview.height = source.height;
+    const output = preview.getContext('2d');
+    output.clearRect(0, 0, preview.width, preview.height);
+    output.drawImage(source, 0, 0);
+    placeholder.hidden = true;
+    preview.hidden = false;
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!photo || drag || event.button !== 0) return;
+    canvas.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX, panY };
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!photo || drag?.id !== event.pointerId) return;
+    const rect = canvas.getBoundingClientRect();
+    panX = drag.panX + (event.clientX - drag.x) * canvas.width / rect.width;
+    panY = drag.panY + (event.clientY - drag.y) * canvas.height / rect.height;
+    drawPhoto();
+  });
+  canvas.addEventListener('lostpointercapture', () => { drag = null; });
+  canvas.addEventListener('keydown', event => {
+    const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
+    if (!photo || !step) return;
+    event.preventDefault();
+    panX += step[0];
+    panY += step[1];
+    drawPhoto();
+  });
+
+  function resetPhoto() {
+    drag = null;
+    panX = panY = 0;
+    zoom.value = 100;
+    drawPhoto();
+  }
+
+  async function loadPhoto() {
+    const current = ++revision;
+    photo?.close();
+    photo = null;
+    updateCard();
+    preview.hidden = true;
+    placeholder.hidden = false;
+    editor.hidden = true;
+    feedback.textContent = '';
+    const file = upload.files[0];
+    saveItem.disabled = false;
+    if (!file && !existingPhoto) return;
+    saveItem.disabled = true;
+    try {
+      const blob = file || await fetch(existingPhoto).then(response => response.blob());
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || blob.size > 2097152) throw new Error();
+      const bitmap = await createImageBitmap(blob);
+      if (current !== revision) return bitmap.close();
+      if (bitmap.width > 4096 || bitmap.height > 4096) {
+        bitmap.close();
+        throw new Error();
+      }
+      photo = bitmap;
+      resetPhoto();
+      editor.hidden = false;
+    } catch {
+      if (current !== revision) return;
+      feedback.textContent = file ? 'Choose a valid JPEG, PNG or WebP up to 2 MB and 4096 x 4096 pixels.' : 'Could not preview the saved photo.';
+      if (file) upload.value = '';
+    } finally {
+      if (current === revision) saveItem.disabled = false;
+    }
+  }
+  upload.addEventListener('change', loadPhoto);
+  zoom.addEventListener('input', drawPhoto);
+  editor.querySelector('button').addEventListener('click', resetPhoto);
+  itemDialog.addEventListener('close', () => {
+    revision++;
+    photo?.close();
+    photo = null;
+  });
   document.getElementById('snc-add-item')?.addEventListener('click', () => {
     itemForm.reset();
     itemForm.elements.id.value = '0';
     title.textContent = 'Add Item';
     itemForm.querySelector('[data-form-message]').textContent = '';
+    badge.textContent = 'Sold out';
+    existingPhoto = null;
+    loadPhoto();
     itemDialog.showModal();
   });
   document.getElementById('snc-manage-categories')?.addEventListener('click', () => categoryDialog.showModal());
@@ -161,6 +291,9 @@
     itemForm.elements.category_id.value = option ? option.value : '';
     title.textContent = 'Edit Item';
     itemForm.querySelector('[data-form-message]').textContent = '';
+    badge.textContent = item.availability_status === 'temporarily_unavailable' ? 'Temporarily unavailable' : 'Sold out';
+    existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id : null;
+    loadPhoto();
     itemDialog.showModal();
   }));
   document.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
@@ -179,7 +312,8 @@
     message.textContent = '';
     const submit = form.querySelector('[type="submit"]');
     const formData = new FormData(form);
-    const hasUpload = form === itemForm && itemForm.elements.product_image.files.length > 0;
+    const adjusted = form === itemForm && photoAdjusted();
+    const hasUpload = form === itemForm && (adjusted || upload.files.length > 0);
     const headers = { 'X-CSRF-Token': csrf.value, Accept: 'application/json' };
     if (!hasUpload) headers['Content-Type'] = 'application/json';
     const body = hasUpload ? formData : JSON.stringify(Object.fromEntries(formData));
@@ -191,6 +325,11 @@
       document.getElementById('snc-category-feedback').textContent = '';
     }
     try {
+      if (adjusted) {
+        const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!image) throw new Error('Unable to resize this image.');
+        formData.set('product_image', image, 'menu.png');
+      }
       const response = await fetch('../api/menu.php', { method: 'POST', headers, body });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to save changes.');

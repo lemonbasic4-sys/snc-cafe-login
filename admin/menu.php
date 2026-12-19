@@ -30,7 +30,7 @@ try {
     $pages = max(1, (int) ceil($total / 10));
     $page = min($page, $pages);
     $offset = ($page - 1) * 10;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, is_available, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image, (SELECT COUNT(*) FROM menu_recipe_ingredients r WHERE r.menu_item_id=menu_items.id) AS recipe_count, COALESCE((SELECT stock_tracking FROM menu_recipes r WHERE r.menu_item_id=menu_items.id),'manual') AS stock_tracking FROM menu_items{$where} ORDER BY category, name LIMIT 10 OFFSET {$offset}");
+    $stmt = $pdo->prepare("SELECT id, name, category, price, is_available, availability_status, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image, (SELECT COUNT(*) FROM menu_recipe_ingredients r WHERE r.menu_item_id=menu_items.id) AS recipe_count, COALESCE((SELECT stock_tracking FROM menu_recipes r WHERE r.menu_item_id=menu_items.id),'manual') AS stock_tracking FROM menu_items{$where} ORDER BY category, name LIMIT 10 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
 } catch (Throwable $e) { http_response_code(503); $error = 'Menu management is unavailable. Please try again.'; }
@@ -45,11 +45,12 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.8">
+  <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=1">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.3">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-menu.js?v=1.8" defer></script>
+  <script src="../assets/js/snc-menu.js?v=2.3" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
@@ -102,18 +103,47 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   </div>
   <input type="hidden" id="snc-menu-csrf" value="<?= snc_menu_escape($csrfToken) ?>">
   <dialog class="snc-menu-dialog" id="snc-item-dialog" aria-labelledby="snc-item-title">
-    <div class="snc-menu-dialog__head"><div><h2 id="snc-item-title">Add Item</h2><p class="snc-menu-hint">Set the product details shown on your menu.</p></div><button class="snc-menu-button" type="button" data-close-dialog>Close</button></div>
+    <div class="snc-menu-dialog__head">
+      <h2 id="snc-item-title">Add Item</h2>
+      <button class="snc-menu-button" type="button" data-close-dialog aria-label="Close">&times;</button>
+    </div>
     <form data-menu-save id="snc-item-form" enctype="multipart/form-data">
       <input type="hidden" name="action" value="save_item"><input type="hidden" name="id" value="0">
-      <div class="snc-item-fields"><label class="snc-item-fields__wide">Item name<input name="name" maxlength="120" required placeholder="e.g. Iced Spanish Latte"></label>
-      <label class="snc-item-fields__wide">Category<select name="category_id" required><option value="">Choose a category</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>" data-category-name="<?= snc_menu_escape($cat['name']) ?>"><?= snc_menu_escape($cat['name']) ?></option><?php endforeach; ?></select></label>
-      <?php if (!$categories): ?><p class="snc-menu-hint">Add a category using Manage Categories first.</p><?php endif; ?>
-      <label>Price (₱)<input name="price" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00"></label>
-      <label class="snc-item-fields__wide">Product image
-        <input type="file" name="product_image" accept="image/jpeg,image/png,image/webp">
-        <small class="snc-menu-hint">Optional ? JPEG, PNG, or WebP ? up to 2 MB</small>
-      </label>
-      <label>Availability<select name="is_available"><option value="1">Available</option><option value="0">Unavailable</option></select></label></div>
+      <div class="snc-item-fields">
+        <label>Item name<input name="name" maxlength="120" required placeholder="e.g. Iced Spanish Latte"></label>
+        <label>Category<select name="category_id" required><option value="">Choose a category</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>" data-category-name="<?= snc_menu_escape($cat['name']) ?>"><?= snc_menu_escape($cat['name']) ?></option><?php endforeach; ?></select></label>
+        <?php if (!$categories): ?><p class="snc-menu-hint snc-item-fields__wide">Add a category using Manage Categories first.</p><?php endif; ?>
+        <label>Price (₱)<input name="price" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00"></label>
+        <label>Availability<select name="is_available"><option value="1">Available</option><option value="0">Unavailable</option></select></label>
+        <label class="snc-item-fields__wide snc-item-upload">
+          <span>Product image <small>(optional)</small></span>
+          <input type="file" name="product_image" accept="image/jpeg,image/png,image/webp">
+          <small>JPEG, PNG or WebP &middot; Up to 2 MB</small>
+        </label>
+        <div class="snc-item-fields__wide snc-photo-editor" hidden>
+          <canvas width="800" height="600" tabindex="0" aria-label="Menu image preview" aria-describedby="snc-pan-help"></canvas>
+          <div>
+            <small id="snc-pan-help">Drag the photo or use arrow keys to reposition.</small>
+            <label><span>Zoom <output></output></span>
+              <input type="range" min="25" max="200" value="100">
+            </label>
+            <button type="button" data-reset-photo>Reset zoom &amp; position</button>
+          </div>
+        </div>
+      </div>
+      <aside class="snc-pos-preview">
+        <strong>Live POS preview</strong>
+        <div class="snc-menu-item">
+          <span class="snc-menu-item__photo">
+            <img class="snc-menu-item__placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="">
+            <canvas width="800" height="600" hidden></canvas>
+          </span>
+          <span class="snc-menu-item__cat"></span>
+          <span class="snc-menu-item__name"></span>
+          <span class="snc-menu-item__availability" hidden></span>
+          <span class="snc-menu-item__price"></span>
+        </div>
+      </aside>
       <p class="snc-menu-error" role="status" data-form-message></p>
       <div class="snc-menu-actions"><button class="snc-menu-button" type="button" data-close-dialog>Cancel</button><button class="snc-menu-button snc-menu-button--primary" type="submit">Save Item</button></div>
     </form>

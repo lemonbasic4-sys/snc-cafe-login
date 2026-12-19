@@ -15,12 +15,12 @@ $flash = snc_pop_flash();
   <title>Kitchen Orders | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.6">
+  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.7">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-kitchen-availability.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-kitchen.js?v=2.5" defer></script>
-  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1">
+  <script src="../assets/js/snc-kitchen.js?v=2.6" defer></script>
+  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1.1">
 </head>
 <body class="snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
   <header class="snc-kitchen-bar">
@@ -52,6 +52,7 @@ $flash = snc_pop_flash();
       </div>
       <div class="snc-kitchen-updates">
         <span class="snc-kitchen-update-status" id="snc-kitchen-update-status" role="status">Loading queue…</span>
+        <a class="snc-history-link" href="history.php" target="_blank" rel="noopener">Serving history &#8599;</a>
         <button class="snc-kitchen-refresh" id="snc-availability-open" type="button" aria-haspopup="dialog" aria-controls="snc-availability-dialog">Item availability</button>
         <button class="snc-kitchen-refresh" id="snc-kitchen-fullscreen" type="button" aria-pressed="false" hidden>Full screen</button>
         <button class="snc-kitchen-refresh" id="snc-kitchen-refresh" type="button">Refresh</button>

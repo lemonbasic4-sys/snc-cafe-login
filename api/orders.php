@@ -49,8 +49,10 @@ if ($method === 'GET') {
             $ids = array_map(static fn (array $o): int => (int) $o['id'], $orders);
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
             $itemStmt = $pdo->prepare(
-                "SELECT id, order_id, item_name, notes, quantity, prepared_quantity
+                "SELECT id, order_id, item_name, notes, quantity, prepared_quantity,
+                        images.menu_item_id AS image_id
                  FROM order_items
+                 LEFT JOIN menu_item_images images ON images.menu_item_id = order_items.menu_item_id
                  WHERE order_id IN ($placeholders)
                  ORDER BY id ASC"
             );
@@ -59,6 +61,7 @@ if ($method === 'GET') {
             foreach ($itemStmt->fetchAll() as $row) {
                 $byOrder[(int) $row['order_id']][] = [
                     'id' => (int) $row['id'],
+                    'image_id' => (int) $row['image_id'],
                     'prepared_quantity' => (int) $row['prepared_quantity'],
                     'name' => (string) $row['item_name'],
                     'notes' => (string) $row['notes'],

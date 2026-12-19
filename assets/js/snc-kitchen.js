@@ -303,7 +303,21 @@
           completed.setAttribute('role','img');completed.setAttribute('aria-label',`All ${quantity} ${item.name} prepared`);
           li.appendChild(completed);
         }else li.appendChild(check);
-        li.appendChild(nameSpan);
+        const photo = document.createElement('img');
+        photo.className = 'snc-ticket__photo';
+        photo.alt = '';
+        photo.loading = 'lazy';
+        const showPlaceholder = () => {
+          photo.classList.add('is-placeholder');
+          photo.src = '../assets/images/snc-dreamcatcher-emblem.svg';
+        };
+        if (item.image_id) {
+          photo.addEventListener('error', showPlaceholder, { once: true });
+          photo.src = '../api/menu-image.php?id=' + item.image_id;
+        } else {
+          showPlaceholder();
+        }
+        li.append(photo, nameSpan);
         li.appendChild(qtySpan);
         if (item.notes) {
           const note = document.createElement('strong');

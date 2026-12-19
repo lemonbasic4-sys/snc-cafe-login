@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 
-if (!in_array(snc_current_user()['role'] ?? '', ['admin', 'cashier'], true)) {
+if (!in_array(snc_current_user()['role'] ?? '', ['admin', 'cashier', 'kitchen'], true)) {
     http_response_code(403);
     exit;
 }

@@ -115,7 +115,7 @@ button:focus-visible {
   gap: 6px;
 }
 
-.snc-kitchen-tab {
+.snc-kitchen-tab, .snc-history-link {
   height: 34px;
   padding: 0 14px;
   border: 1px solid var(--snc-color-border);
@@ -375,7 +375,11 @@ button:focus-visible {
 .snc-ticket__prep-time--unknown { font-size: 12px; font-weight: 500; color: var(--snc-text-secondary); }
 .snc-ticket__progress { display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
 .snc-ticket__progress progress { width: 100%; height: 7px; accent-color: #2f8056; }
-.snc-ticket__item { grid-template-columns: 20px minmax(0,1fr) auto; }
+.snc-ticket__item { grid-template-columns: 18px 56px minmax(0,1fr) auto; align-items: center; column-gap: 8px; }
+.snc-ticket__photo { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; background: #efe4d6; }
+.snc-ticket__photo.is-placeholder { object-fit: contain; padding: 6px; }
+.snc-ticket__name { line-height: 1.35; }
+.snc-ticket__timer-alerts:not(:has(.snc-ticket__overdue:not([hidden]))) { display: none; }
 .snc-ticket__check { width: 17px; height: 17px; margin: 3px 0 0; accent-color: #2f8056; }
 .snc-ticket__item.is-prepared .snc-ticket__name { color: #2d704d; }
 .snc-ticket__item .snc-ticket__note { grid-column: 2 / -1; }
@@ -426,3 +430,5 @@ button:focus-visible {
 .snc-availability-table .snc-kitchen-refresh { min-width: 0; width: 100%; height: 34px; padding: 0 8px; font-size: 12px; }
 .snc-availability-item.has-unsaved-change td { background: #fff5e3; }
 .snc-availability-pending { display: block; margin-top: 4px; color: #7c4c0c; font-size: 10px; font-weight: 650; }
+
+.snc-history-link { display: inline-flex; align-items: center; text-decoration: none; }
