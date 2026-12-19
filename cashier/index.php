@@ -30,6 +30,21 @@ try {
             $categories[] = $cat;
         }
     }
+    $categoryOrder = array_flip([
+        'starters',
+        'mini pizza',
+        'waffle bites',
+        'platter',
+        'soup',
+        'pasta',
+        'silog meals',
+        'rice meals',
+    ]);
+    usort($categories, static function (string $a, string $b) use ($categoryOrder): int {
+        $aOrder = $categoryOrder[strtolower($a)] ?? PHP_INT_MAX;
+        $bOrder = $categoryOrder[strtolower($b)] ?? PHP_INT_MAX;
+        return $aOrder === $bOrder ? strcasecmp($a, $b) : $aOrder <=> $bOrder;
+    });
 } catch (Throwable $e) {
     error_log('Cashier menu load failed: ' . $e->getMessage());
     $menuLoadFailed = true;
