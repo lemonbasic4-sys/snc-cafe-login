@@ -1,8 +1,10 @@
-CREATE DATABASE IF NOT EXISTS `snc-sample-jus10`
+DROP DATABASE IF EXISTS `snc_cafe_db`;
+
+CREATE DATABASE `snc_cafe_db`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE `snc-sample-jus10`;
+USE `snc_cafe_db`;
 
 CREATE TABLE IF NOT EXISTS `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,

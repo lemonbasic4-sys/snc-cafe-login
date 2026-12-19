@@ -1,4 +1,4 @@
-USE `snc-sample-jus10`;
+USE `snc_cafe_db`;
 
 REPLACE INTO `users` (`username`, `full_name`, `role`, `password_hash`, `is_active`) VALUES
   ('admin', 'SNC Business Owner', 'admin', '$2y$10$WAHudk2/Z40OEsojXdLUIudaEOaQmXauFIjRoRYP.55Wyp4gjBjDS', 1),

@@ -1,7 +1,7 @@
 -- SNC 2018 Cafe & Resto printed menu.
 -- Items without a listed price start at zero and temporarily unavailable.
 -- Existing menu items keep their current prices and availability on re-import.
-USE `snc-sample-jus10`;
+USE `snc_cafe_db`;
 
 START TRANSACTION;
 
