@@ -70,11 +70,6 @@
       document.getElementById('snc-category-feedback').textContent='';setCategoryEditing(row,Boolean(edit));
     }
   });
-  categoryDialog.addEventListener('focusout',event=>{
-    if(categorySaving)return;
-    const row=event.target.closest('.snc-category-row--existing');
-    if(row && !row.contains(event.relatedTarget))closeUnchangedCategories();
-  });
   categoryDialog.addEventListener('close',()=>{if(!categorySaving)closeUnchangedCategories();});
   categoryDialog.addEventListener('input',event=>{if(event.target.name==='name')refreshCategoryControls();});
   categoryDialog.addEventListener('keydown',event=>{
@@ -143,7 +138,17 @@
       addForm.elements.name.value = '';
       if (categoryDialog.open) addForm.elements.name.focus();
     }
-    document.getElementById('snc-category-feedback').textContent = result.old_name!==null && changed ? `Renamed “${result.old_name}” to “${changed.name}”.` : result.message;
+    if (result.old_name !== null && changed) {
+      const toast = window.SncToast.success(`Renamed “${result.old_name}” to “${changed.name}”.`);
+      // Native modal dialogs sit above the page's toast region.
+      const region = toast.parentElement;
+      if (categoryDialog.open && region.parentElement !== categoryDialog) {
+        categoryDialog.appendChild(region);
+        categoryDialog.addEventListener('close', () => document.body.appendChild(region), { once: true });
+      }
+    } else {
+      document.getElementById('snc-category-feedback').textContent = result.message;
+    }
   }
   const editor = itemForm.querySelector('.snc-photo-editor');
   const canvas = editor.querySelector('canvas');

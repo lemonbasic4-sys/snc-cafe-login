@@ -50,7 +50,7 @@ $filters = ['search' => $search, 'category' => $category, 'availability' => $ava
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-menu.js?v=2.3" defer></script>
+  <script src="../assets/js/snc-menu.js?v=2.5" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell">
