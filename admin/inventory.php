@@ -13,15 +13,22 @@ $items=[];$stats=null;$error='';$total=0;$pages=1;
 try {
     $pdo=snc_get_db();
     if ($products) {
+        $category=is_string($_GET['category']??null)?$_GET['category']:'';
+        $categories=$pdo->query("SELECT DISTINCT category FROM menu_items WHERE archived_at IS NULL AND category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
         $where=" FROM menu_items m WHERE m.archived_at IS NULL AND LOCATE(?,m.name)>0";
+        $params=[$search];
+        if ($category!=='') {
+            $where.=' AND m.category=?';
+            $params[]=$category;
+        }
         $stmt=$pdo->prepare('SELECT COUNT(*)'.$where);
-        $stmt->execute([$search]);
+        $stmt->execute($params);
         $total=(int)$stmt->fetchColumn();
         $pages=max(1,(int)ceil($total/10));$page=min($page,$pages);$offset=($page-1)*10;
         $stmt=$pdo->prepare("SELECT m.id,m.name,m.category,EXISTS(SELECT 1 FROM menu_item_images img WHERE img.menu_item_id=m.id) AS has_image,m.is_available,m.medium_price,m.large_price,
             m.small_status,m.medium_status,m.large_status,m.availability_revision
             {$where} ORDER BY m.category,m.name,m.id LIMIT 10 OFFSET {$offset}");
-        $stmt->execute([$search]);$items=$stmt->fetchAll();
+        $stmt->execute($params);$items=$stmt->fetchAll();
         $balances=$pdo->prepare("SELECT i.id,i.name,i.base_unit,i.current_stock,i.product_size,
             COALESCE(r.stock_tracking,d.stock_tracking,'manual') AS tracking
             FROM inventory_ingredients i
@@ -62,6 +69,12 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
             <input type="search" aria-label="Search products" name="search" value="<?= snc_inventory_escape($search) ?>" placeholder="Search products..." maxlength="120">
           </label>
+          <select name="category" aria-label="Category">
+            <option value="">All Categories</option>
+            <?php foreach ($categories as $name): ?>
+              <option value="<?= snc_inventory_escape($name) ?>"<?= $category===$name?' selected':'' ?>><?= snc_inventory_escape($name) ?></option>
+            <?php endforeach; ?>
+          </select>
           <button class="snc-menu-button">Search</button>
           <a class="snc-menu-button" href="inventory.php">Reset</a>
         </form>

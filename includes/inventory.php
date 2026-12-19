@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/audit.php';
 
 const SNC_MANUAL_MOVEMENTS = ['delivery','correction_in','correction_out'];
-const SNC_INVENTORY_TYPES = ['sale' => 'Sale Deduction', 'opening' => 'Opening stock', 'delivery' => 'Stock Received', 'usage' => 'Stock Used', 'waste' => 'Waste / Spoilage', 'correction_in' => 'Correction — Increase', 'correction_out' => 'Correction — Decrease'];
+const SNC_INVENTORY_TYPES = ['void_return' => 'Void Return', 'sale' => 'Sale Deduction', 'opening' => 'Opening stock', 'delivery' => 'Stock Received', 'usage' => 'Stock Used', 'waste' => 'Waste / Spoilage', 'correction_in' => 'Correction — Increase', 'correction_out' => 'Correction — Decrease'];
 
 function snc_inventory_decimal(int $milli): string
 {

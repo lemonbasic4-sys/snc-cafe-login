@@ -45,3 +45,9 @@
   });
   const initial=document.getElementById('snc-approval-review');if(initial)open(initial,document.querySelector(`a[data-approval-review][href="${CSS.escape(initial.dataset.reviewUrl)}"]`));
 })();
+
+document.addEventListener('change', event => {
+  if (!event.target.matches('.snc-return-stock input[name="inventory_action"]')) return;
+  const lines = event.target.form.querySelector('.snc-return-lines');
+  if (lines) lines.hidden = lines.disabled = event.target.value === 'keep';
+});

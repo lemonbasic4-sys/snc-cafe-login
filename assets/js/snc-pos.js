@@ -700,6 +700,7 @@
     return { row, cells, number, time, type, customer, pill, details, link, unavailable };
   }
 
+  document.addEventListener('snc:stock-voided', () => loadRecentOrders());
   async function loadRecentOrders() {
     if (!recentBody) return;
     if (recentLoading) {

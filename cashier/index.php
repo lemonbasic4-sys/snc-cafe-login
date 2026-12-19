@@ -63,10 +63,11 @@ try {
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.14" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.15" defer></script>
   <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
+  <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-order-details.js?v=1.9" defer></script>
+  <script src="../assets/js/snc-order-details.js?v=2.1" defer></script>
 <link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script>  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1">
 </head>
 <body class="snc-pos-workspace snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>

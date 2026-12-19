@@ -13,7 +13,7 @@ try {
     $filters=['from'=>'','to'=>'','method'=>'','status'=>'','search'=>$tag];$before=snc_sales_report($p,$filters);
     void_expect($before['totals']['paid_sales']==='100.00','paid order initially contributes to sales');
     $request=['order_id'=>(string)$id,'request_key'=>bin2hex(random_bytes(16)),'kitchen_status'=>'pending','reason'=>'QA duplicate order'];
-    void_reject(fn()=>snc_void_order($p,$cashier,$request),403,'cashier cannot void orders');
+    void_reject(fn()=>snc_void_order($p,$cashier,$request),403,'cashier cannot use the general owner void');
     void_reject(fn()=>snc_void_order($p,$owner,array_replace($request,['reason'=>''])),422,'reason is required');
     void_reject(fn()=>snc_void_order($p,$owner,array_replace($request,['request_key'=>'invalid'])),422,'confirmation request key validated');
     $p->prepare("UPDATE orders SET kitchen_status='preparing' WHERE id=?")->execute([$id]);
@@ -33,6 +33,28 @@ try {
     $p->prepare("UPDATE orders SET kitchen_status='completed',completed_at=NOW() WHERE id=?")->execute([$completed['id']]);
     snc_void_order($p,$owner,['order_id'=>(string)$completed['id'],'request_key'=>bin2hex(random_bytes(16)),'kitchen_status'=>'completed','reason'=>'QA owner correction']);
     $q=$p->prepare('SELECT completed_at FROM orders WHERE id=?');$q->execute([$completed['id']]);void_expect((bool)$q->fetchColumn(),'completed order can be voided by owner without erasing completion time');
+    $stockVoid=['action'=>'stock_void','order_id'=>$completed['id'],'request_key'=>bin2hex(random_bytes(16)),'kitchen_status'=>'completed','reason'=>'No fries'];
+    $payload['request_key']=bin2hex(random_bytes(16));
+    $sale=snc_checkout_create($p,$cashier,$payload);
+    $stockVoid['order_id']=$sale['id'];
+    $stockVoid['kitchen_status']='pending';
+    $kitchen=$p->query("SELECT id,full_name,role FROM users WHERE role='kitchen' LIMIT 1")->fetch();
+    void_reject(fn()=>snc_void_order($p,$kitchen,$stockVoid),403,'kitchen cannot directly void');
+    $p->prepare("UPDATE orders SET kitchen_status='ready' WHERE id=?")->execute([$sale['id']]);
+    void_reject(fn()=>snc_void_order($p,$cashier,array_replace($stockVoid,['kitchen_status'=>'ready'])),403,'ready orders need owner review');
+    $p->prepare("UPDATE orders SET kitchen_status='preparing',cashier_id=? WHERE id=?")->execute([$owner['id'],$sale['id']]);
+    $stockVoid['kitchen_status']='preparing';
+    void_reject(fn()=>snc_void_order($p,$cashier,$stockVoid),403,'cashier cannot void another account sale');
+    $p->prepare("UPDATE orders SET cashier_id=? WHERE id=?")->execute([$cashier['id'],$sale['id']]);
+    snc_void_order($p,$cashier,$stockVoid);
+    snc_void_order($p,$cashier,$stockVoid);
+    $q=$p->prepare("SELECT COUNT(*) FROM audit_events WHERE target_type='order' AND target_id=? AND action='voided'");
+    $q->execute([$sale['id']]);
+    void_expect((int)$q->fetchColumn()===1,'cashier retry records exactly one void');
+    $record=snc_order_void_record($p,$sale['id']);
+    void_expect($record['actor_name']===$cashier['full_name'] && str_contains($record['reason'],'No fries'),'cashier stock void recorded with reason');
+    $filters['status']='';
+    void_expect((float)snc_sales_report($p,$filters)['totals']['paid_sales']===0.0,'cashier void excluded from paid sales');
     $p->prepare("INSERT INTO orders(order_number,cashier_id,table_or_note,payment_status) VALUES(?,?,?,'unpaid')")->execute(['QA-'.bin2hex(random_bytes(8)),$cashier['id'],$tag]);$unpaid=(int)$p->lastInsertId();
     void_reject(fn()=>snc_void_order($p,$owner,['order_id'=>(string)$unpaid,'request_key'=>bin2hex(random_bytes(16)),'kitchen_status'=>'pending','reason'=>'QA unpaid order']),409,'unpaid orders are not treated as paid voids');
 }finally{

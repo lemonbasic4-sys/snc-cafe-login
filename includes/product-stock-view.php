@@ -49,9 +49,9 @@ if (!isset($products,$user) || !$products || $user['role']!=='admin') exit;
     </div>
   </article>
 <?php endforeach; ?>
-<?php if (!$items): ?><p><?= $search!==''?'No matching products.':'Add an item in Menu Management to start tracking stock.' ?></p><?php endif; ?>
+<?php if (!$items): ?><p><?= $search!=='' || $category!==''?'No matching products.':'Add an item in Menu Management to start tracking stock.' ?></p><?php endif; ?>
 <?php
 $stockHint='Recipe tracking deducts ingredients instead of product units.';
-$pageFilters=['search'=>$search];
+$pageFilters=['search'=>$search,'category'=>$category];
 require __DIR__.'/product-footer.php';
 ?>

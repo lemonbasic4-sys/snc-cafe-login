@@ -68,6 +68,7 @@
     data.items.forEach((item) => {
       const row = element('tr');
       [item.item_name, item.quantity, money(item.unit_price), money(item.line_total)].forEach((value) => row.appendChild(element('td', value)));
+      if (Number(item.restored_quantity)) row.firstChild.appendChild(element('div', 'Stock restored for ' + item.restored_quantity + ' unit(s)', 'snc-order-secondary'));
       if (item.notes) row.firstChild.appendChild(element('div', 'Note: ' + item.notes, 'snc-order-secondary'));
       tbody.appendChild(row);
     });
@@ -102,9 +103,10 @@
       const notice=element('section',undefined,'snc-void-notice');notice.append(element('h3','Order Voided'));
       if(data.void){notice.append(element('p',data.void.actor_name+' · '+data.void.voided_at),element('p','Reason: '+data.void.reason),element('p','Kitchen status at void: '+label(data.void.kitchen_status)));}
       else notice.append(element('p','Void details are not available for this older record.'));
-      notice.append(element('p','Voiding does not refund payment or return ingredients to stock.'));content.append(notice);
+      notice.append(element('p','Excluded from paid sales. No automatic refund. Verify the '+money(order.total_amount)+' refund before returning any money.'));content.append(notice);
     }
     if(window.SncVoidRequest&&data.void_request)content.append(window.SncVoidRequest.create(data));
+    if(data.can_stock_void && window.SncVoidOrder) content.append(window.SncVoidOrder.create(order,data.void_csrf,true));
     if(data.can_void&&window.SncVoidOrder)content.append(window.SncVoidOrder.create(order,data.void_csrf));
     print.href = `receipt.php?order_id=${encodeURIComponent(order.id)}`;
     print.hidden = dialog.dataset.printDisabled === 'true' || !payment || order.payment_status !== 'paid';
@@ -113,7 +115,7 @@
     requestForm=null;
     title.textContent='Order Details';backButton.hidden=true;sendButton.hidden=true;
     requestButton.hidden=!(data.can_request_void&&window.SncVoidRequest);
-    requestButton.textContent=data.void_request?'Request Void Again':'Request Void';
+    requestButton.textContent=data.can_stock_void?'Request Void for Other Reasons':(data.void_request?'Request Void Again':'Request Void');
     if(!requestButton.hidden){requestForm=window.SncVoidRequest.createForm(data);requestForm.hidden=true;content.append(requestForm);}
     body.scrollTop=0;
   }

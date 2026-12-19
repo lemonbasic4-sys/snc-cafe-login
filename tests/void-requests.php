@@ -15,6 +15,7 @@ try{
  request_reject(fn()=>snc_submit_void_request($p,$kitchen,$request),403,'kitchen cannot request a void');
  request_reject(fn()=>snc_submit_void_request($p,$cashier,array_replace($request,['reason'=>''])),422,'request reason is required');
  snc_submit_void_request($p,$cashier,$request);snc_submit_void_request($p,$cashier,$request);$latest=snc_void_request_latest($p,$id);$rid=(int)$latest['id'];
+ request_reject(fn()=>snc_void_order($p,$cashier,$request+['action'=>'stock_void','kitchen_status'=>'pending']),409,'cashier stock void cannot bypass pending owner review');
  $q=$p->prepare('SELECT COUNT(*) FROM order_void_requests WHERE order_id=?');$q->execute([$id]);request_expect((int)$q->fetchColumn()===1,'retry records one request');
  request_reject(fn()=>snc_submit_void_request($p,$cashier,array_replace($request,['request_key'=>bin2hex(random_bytes(16))])),409,'another confirmation cannot duplicate a pending request');
  request_reject(fn()=>snc_submit_void_request($p,$cashier,array_replace($request,['reason'=>'Changed request reason'])),409,'request key cannot be reused for changed details');

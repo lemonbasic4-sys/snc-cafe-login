@@ -20,6 +20,8 @@
       } catch (e) { error.textContent=e.message;button.disabled=false; }
     });
   });
+  const category = document.querySelector('.snc-stock-search select[name="category"]');
+  category?.addEventListener('change', () => category.form.requestSubmit());
   const requestKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
   let movementUnit = 'g';
   let movementBalance = 0;

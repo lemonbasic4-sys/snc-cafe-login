@@ -16,7 +16,22 @@ $reviewStep=$selected['status']==='pending'&&$error&&in_array($_POST['decision']
 <?php if($selected['status']==='pending'): ?>
 <form id="snc-approval-approve" class="snc-approval-confirm" method="post" action="<?= snc_cashier_escape($reviewUrl) ?>" data-approval-decision data-approval-step="approved">
 <input type="hidden" name="csrf_token" value="<?= snc_cashier_escape($csrfToken) ?>"><input type="hidden" name="request_id" value="<?= (int)$selected['id'] ?>"><input type="hidden" name="decision" value="approved"><input type="hidden" name="kitchen_status" value="<?= snc_cashier_escape($selected['kitchen_status']) ?>">
-<h3>Approve this void?</h3><p>This removes <?= snc_cashier_money($selected['total_amount']) ?> from paid sales and removes the order from the active kitchen queue.</p><p class="snc-menu-hint">Payment is not refunded and ingredients are not returned. This cannot be undone here.</p>
+<h3>Approve this void?</h3><p>This removes <?= snc_cashier_money($selected['total_amount']) ?> from paid sales and removes the order from the active kitchen queue.</p><p class="snc-menu-hint">Refunds are handled separately. This cannot be undone here.</p>
+<fieldset class="snc-return-stock">
+<legend>Inventory</legend>
+<label><input type="radio" name="inventory_action" value="keep" required> Do Not Restore Stock</label>
+<p class="snc-menu-hint">Choose this for missing stock or ingredients already used.</p>
+<?php if(array_sum(array_column($returnLines,'max'))): ?>
+<label><input type="radio" name="inventory_action" value="restore" required> Restore Stock</label>
+<fieldset class="snc-return-lines">
+<p>Return only unused portions. Enter 0 for missing stock. Recipe items return their original ingredients.</p>
+<?php foreach($returnLines as $line): ?>
+<label><span><?= snc_cashier_escape($line['item_name']) ?><small>Ordered <?= (int)$line['quantity'] ?> &middot; Prepared <?= (int)$line['prepared_quantity'] ?> &middot; Return up to <?= $line['max'] ?></small></span>
+<input type="number" name="restore_qty[<?= (int)$line['id'] ?>]" min="0" max="<?= $line['max'] ?>" value="<?= $line['max'] ?>" <?= !$line['max']?'disabled':'' ?>></label>
+<?php endforeach; ?>
+</fieldset>
+<?php else: ?><p>No unprepared items with recorded stock deductions.</p><?php endif; ?>
+</fieldset>
 <button class="snc-menu-button snc-void-trigger snc-approval-native-submit" type="submit">Confirm Approval &amp; Void</button></form>
 <form id="snc-approval-reject" class="snc-approval-confirm" method="post" action="<?= snc_cashier_escape($reviewUrl) ?>" data-approval-decision data-approval-step="rejected">
 <input type="hidden" name="csrf_token" value="<?= snc_cashier_escape($csrfToken) ?>"><input type="hidden" name="request_id" value="<?= (int)$selected['id'] ?>"><input type="hidden" name="decision" value="rejected">
