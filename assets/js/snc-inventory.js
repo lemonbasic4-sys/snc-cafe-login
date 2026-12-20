@@ -20,8 +20,55 @@
       } catch (e) { error.textContent=e.message;button.disabled=false; }
     });
   });
-  const category = document.querySelector('.snc-stock-search select[name="category"]');
-  category?.addEventListener('change', () => category.form.requestSubmit());
+  const filters = document.querySelector('.snc-stock-workspace .snc-stock-search');
+  if (filters) {
+    const search = filters.elements.search;
+    let timer;
+    let composing = false;
+    filters.querySelector('[type="submit"]')?.remove();
+    const focusKey = 'snc-inventory-search-focus';
+    try {
+      if (sessionStorage.getItem(focusKey) === window.location.search) {
+        sessionStorage.removeItem(focusKey);
+        search.focus({ preventScroll: true });
+        const value = search.value; search.value = ''; search.value = value;
+      }
+    } catch { /* Search works without optional focus restoration. */ }
+    const schedule = () => {
+      clearTimeout(timer);
+      if (composing) return;
+      timer = setTimeout(() => {
+        try { sessionStorage.setItem(focusKey, '?' + new URLSearchParams(new FormData(filters)).toString()); } catch { /* Storage is optional. */ }
+        filters.requestSubmit();
+      }, 600);
+    };
+    filters.elements.category.addEventListener('change', () => { clearTimeout(timer); filters.requestSubmit(); });
+    search.addEventListener('input', schedule);
+    search.addEventListener('compositionstart', () => { composing = true; clearTimeout(timer); });
+    search.addEventListener('compositionend', () => { composing = false; schedule(); });
+    filters.addEventListener('submit', () => clearTimeout(timer));
+  }
+  document.querySelectorAll('[data-stock-expand]').forEach(button => {
+    button.addEventListener('click', () => {
+      const rows = document.getElementById(button.getAttribute('aria-controls'));
+      const expanded = button.getAttribute('aria-expanded') !== 'true';
+      rows.hidden = !expanded;
+      button.setAttribute('aria-expanded', String(expanded));
+    });
+  });
+  const stockMenus = document.querySelectorAll('.snc-stock-action-menu');
+  stockMenus.forEach(menu => {
+    menu.addEventListener('beforetoggle', event => {
+      if (event.newState !== 'open') return;
+      const anchor = document.querySelector('[popovertarget="' + menu.id + '"]');
+      const rect = anchor.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(rect.right - 190, window.innerWidth - 198)) + 'px';
+      menu.style.top = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 110)) + 'px';
+    });
+  });
+  const closeStockMenus = () => stockMenus.forEach(menu => { if (menu.matches(':popover-open')) menu.hidePopover(); });
+  window.addEventListener('resize', closeStockMenus);
+  document.addEventListener('scroll', event => { if (!event.target.closest?.('.snc-stock-action-menu')) closeStockMenus(); }, true);
   const requestKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
   let movementUnit = 'g';
   let movementBalance = 0;

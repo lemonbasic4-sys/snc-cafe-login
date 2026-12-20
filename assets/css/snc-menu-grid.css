@@ -1,0 +1,76 @@
+/* Menu-only card layout; shared inventory and POS components retain their styles. */
+.snc-menu-workspace.snc-dashboard { padding: 26px 32px; gap: 22px; }
+/* Use the shared patterned header and gold primary action from the other owner pages. */
+.snc-menu-workspace .snc-stock-panel { padding: 0; border: 0; background: transparent; box-shadow: none; gap: 20px; overflow: visible; }
+.snc-menu-workspace .snc-stock-tools { gap: 16px; padding-bottom: 0; border-bottom: 0; }
+.snc-menu-workspace .snc-stock-tools > nav { margin-left: auto; }
+.snc-menu-workspace .snc-stock-tools .snc-menu-button { box-shadow: none; border-radius: 9px; }
+.snc-menu-workspace .snc-stock-search { max-width: 680px; gap: 10px; }
+.snc-menu-workspace .snc-stock-search :is(input, select) { height: 40px; }
+.snc-menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.snc-menu-product {
+  min-width: 0; display: flex; flex-direction: column; border: 1px solid #dec9b4;
+  border-radius: 15px; background: var(--snc-color-surface, #fffcf9);
+  padding: 8px; box-shadow: 0 2px 3px #482b1810;
+}
+.snc-menu-product__media { position: relative; }
+.snc-menu-product .snc-stock-photo { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #efe2d1; }
+.snc-menu-product .snc-stock-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.snc-menu-product .snc-stock-photo > svg { width: 48px; height: 54px; color: #a88662; }
+.snc-menu-product__body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 14px 6px 6px; }
+.snc-menu-product__category {
+  display: inline-block; max-width: 100%; box-sizing: border-box; border-radius: 6px;
+  background: #f1e3d0; color: #755139; padding: 3px 8px; font-size: 11px; font-weight: 750;
+  line-height: 1.35; letter-spacing: .7px; text-transform: uppercase; overflow-wrap: anywhere;
+}
+.snc-menu-product h2 { margin: 7px 0 16px; font: 700 clamp(21px, 1.8vw, 27px)/1.2 Georgia, serif; overflow-wrap: anywhere; }
+.snc-menu-product__prices {
+  display: flex; align-items: center; min-height: 64px; margin: auto 0 12px; padding: 9px 0;
+  box-sizing: border-box; border-radius: 9px; background: #f6ebdd; font-variant-numeric: tabular-nums;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.snc-menu-product__prices > div { flex: 1; min-width: 0; padding: 0 4px; text-align: center; }
+.snc-menu-product__prices > div + div { border-left: 1px solid #dac2a7; }
+.snc-menu-product__prices dt { margin-bottom: 3px; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-menu-product__prices dd { margin: 0; font-size: clamp(13px, 1.25vw, 18px); font-weight: 750; overflow-wrap: anywhere; }
+.snc-menu-product:has(.snc-menu-product__prices--single) h2 { margin-bottom: 8px; }
+.snc-menu-product__prices--single { min-height: 0; margin: 0 0 12px; padding: 0; border-radius: 0; background: transparent; }
+.snc-menu-product__prices--single > div { padding: 0; text-align: left; }
+.snc-menu-product__prices--single dd { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.snc-menu-product .snc-menu-product__edit {
+  width: 100%; gap: 8px; min-height: 38px; margin-top: 0; border-radius: 8px; box-shadow: none;
+  background: transparent; border-color: #977258; color: var(--snc-text-primary);
+}
+.snc-menu-product .snc-menu-product__edit:hover { background: #f2e6d7; border-color: #63432e; }
+.snc-menu-product__more { position: absolute; top: 10px; right: 10px; z-index: 1; }
+.snc-menu-product__more[open] { z-index: 2; }
+.snc-menu-product__more summary {
+  display: grid; place-items: center; list-style: none; width: 36px; height: 36px;
+  border: 1px solid #e4d1ba; border-radius: 50%; background: #fff9ef; color: #422b1c;
+  cursor: pointer; box-shadow: 0 2px 5px #3824191a;
+}
+.snc-menu-product__more summary::-webkit-details-marker { display: none; }
+.snc-menu-product__more summary:hover { background: #efdfc9; }
+.snc-menu-product__more summary:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px; }
+.snc-menu-product__popover { position: absolute; top: 43px; right: 0; padding: 6px; min-width: 132px; background: #fffcf9; border: 1px solid #dec9b4; border-radius: 10px; box-shadow: 0 6px 20px #38241926; }
+.snc-menu-product__popover .snc-menu-button { width: 100%; border-radius: 6px; box-shadow: none; background: #fff5f1; }
+.snc-menu-product__archived { display: block; margin: -5px 0 14px; color: var(--snc-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.snc-menu-product__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.snc-menu-empty { padding: 48px 20px; text-align: center; background: #fffcf9; border: 1px dashed #dec9b4; border-radius: 12px; }
+.snc-menu-workspace .snc-stock-footer { padding-top: 16px; line-height: 1.5; }
+@container (max-width: 940px) {
+  .snc-menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .snc-menu-product__prices dd { font-size: 17px; }
+  .snc-menu-product__prices--single dd { font-size: 24px; }
+}
+@container (max-width: 540px) {
+  .snc-menu-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .snc-menu-product h2 { font-size: 25px; }
+  .snc-menu-workspace .snc-stock-search { flex-wrap: wrap; }
+  .snc-menu-workspace .snc-stock-search label { flex-basis: 100%; }
+  .snc-menu-workspace .snc-stock-search select { flex: 1; max-width: none; }
+}
+@media (max-width: 700px) {
+  .snc-menu-workspace.snc-dashboard { padding: 20px 14px; }
+  .snc-menu-workspace .snc-dashboard__header .snc-menu-button { padding-inline: 12px; font-size: 13px; }
+}

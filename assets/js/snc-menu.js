@@ -7,6 +7,43 @@
   const categoryDialog = document.getElementById('snc-category-dialog');
   const itemForm = document.getElementById('snc-item-form');
   const title = document.getElementById('snc-item-title');
+  const filters = document.querySelector('.snc-stock-search');
+  if (filters) {
+    const search = filters.elements.search;
+    const category = filters.elements.category;
+    const focusKey = 'snc-menu-search-focus';
+    let searchTimer;
+    let composing = false;
+    filters.querySelector('[type="submit"]').remove();
+    try {
+      if (sessionStorage.getItem(focusKey) === window.location.search) {
+        sessionStorage.removeItem(focusKey);
+        search.focus({ preventScroll: true });
+        const value = search.value;
+        search.value = '';
+        search.value = value;
+      }
+    } catch { /* Filtering also works when browser storage is unavailable. */ }
+    const applyFilters = (restoreFocus = false) => {
+      clearTimeout(searchTimer);
+      if (restoreFocus) {
+        try {
+          const query = new URLSearchParams(new FormData(filters));
+          sessionStorage.setItem(focusKey, '?' + query.toString());
+        } catch { /* Focus restoration is optional. */ }
+      }
+      filters.requestSubmit();
+    };
+    const scheduleSearch = () => {
+      clearTimeout(searchTimer);
+      if (!composing) searchTimer = setTimeout(() => applyFilters(true), 600);
+    };
+    category.addEventListener('change', () => applyFilters());
+    search.addEventListener('input', scheduleSearch);
+    search.addEventListener('compositionstart', () => { composing = true; clearTimeout(searchTimer); });
+    search.addEventListener('compositionend', () => { composing = false; scheduleSearch(); });
+    filters.addEventListener('submit', () => clearTimeout(searchTimer));
+  }
   let categorySaving = false;
   function node(tag, text, className) {
     const element = document.createElement(tag);
@@ -158,7 +195,7 @@
   const upload = itemForm.elements.product_image;
   const saveItem = itemForm.querySelector('[type=submit]');
   const feedback = itemForm.querySelector('[data-form-message]');
-  let photo, existingPhoto, revision = 0;
+  let photo, originalBlob, savedCrop, existingPhoto, revision = 0;
 
   let panX = 0, panY = 0, drag = null;
 
@@ -188,8 +225,10 @@
   itemForm.addEventListener('input', updateCard);
 
   function photoAdjusted() {
-    return photo && (zoom.value !== '100' || panX !== 0 || panY !== 0);
+    return photo && JSON.stringify(cropState()) !== savedCrop;
   }
+  function cropState() { return { zoom: Number(zoom.value), panX, panY }; }
+  function photoTransformed() { return zoom.value !== '100' || panX !== 0 || panY !== 0; }
 
   function limitPan(offset, overflow) {
     const limit = Math.abs(overflow) / 2;
@@ -208,7 +247,7 @@
     context.drawImage(photo, (canvas.width - width) / 2 + panX, (canvas.height - height) / 2 + panY, width, height);
 
     // Unedited uploads retain their original aspect ratio on the POS.
-    const source = photoAdjusted() ? canvas : photo;
+    const source = photoTransformed() ? canvas : photo;
     if (preview.width !== source.width) preview.width = source.width;
     if (preview.height !== source.height) preview.height = source.height;
     const output = preview.getContext('2d');
@@ -251,6 +290,8 @@
     const current = ++revision;
     photo?.close();
     photo = null;
+    originalBlob = null;
+    savedCrop = null;
     updateCard();
     preview.hidden = true;
     placeholder.hidden = false;
@@ -261,7 +302,14 @@
     if (!file && !existingPhoto) return;
     saveItem.disabled = true;
     try {
-      const blob = file || await fetch(existingPhoto).then(response => response.blob());
+      let crop = { zoom: 100, panX: 0, panY: 0 };
+      let blob = file;
+      if (!blob) {
+        const response = await fetch(existingPhoto);
+        if (!response.ok) throw new Error();
+        crop = JSON.parse(response.headers.get('X-SNC-Image-Crop') || JSON.stringify(crop));
+        blob = await response.blob();
+      }
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || blob.size > 2097152) throw new Error();
       const bitmap = await createImageBitmap(blob);
       if (current !== revision) return bitmap.close();
@@ -270,7 +318,13 @@
         throw new Error();
       }
       photo = bitmap;
-      resetPhoto();
+      originalBlob = blob;
+      drag = null;
+      zoom.value = crop.zoom;
+      panX = crop.panX;
+      panY = crop.panY;
+      drawPhoto();
+      savedCrop = JSON.stringify(cropState());
       editor.hidden = false;
     } catch {
       if (current !== revision) return;
@@ -311,7 +365,7 @@
     title.textContent = 'Edit Item';
     itemForm.querySelector('[data-form-message]').textContent = '';
 
-    existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id : null;
+    existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id + '&source=1' : null;
     loadPhoto();
     itemDialog.showModal();
   }));
@@ -325,6 +379,18 @@
       form.querySelector('[data-form-message]').textContent = '';
       document.getElementById('snc-restore-title').textContent = 'Restore ' + button.dataset.name + '?';
       restoreDialog.showModal();
+    });
+  });
+  const moreActions = document.querySelectorAll('.snc-menu-product__more');
+  document.addEventListener('click', event => {
+    moreActions.forEach(menu => { if (!menu.contains(event.target)) menu.open = false; });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    moreActions.forEach(menu => {
+      if (!menu.open) return;
+      menu.open = false;
+      menu.querySelector('summary').focus();
     });
   });
   const deleteDialog = document.getElementById('snc-delete-dialog');
@@ -343,6 +409,7 @@
         ? 'This item has past orders. Archiving removes it from the menu and cashier POS while keeping order history and sales reports.'
         : 'This permanently deletes the item, its photo and its recipe. This cannot be undone.';
       form.querySelector('[type="submit"]').textContent = archive ? 'Archive Item' : 'Delete Permanently';
+      button.closest('details')?.removeAttribute('open');
       deleteDialog.showModal();
     });
   });
@@ -375,10 +442,15 @@
       document.getElementById('snc-category-feedback').textContent = '';
     }
     try {
-      if (adjusted) {
-        const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (hasUpload) {
+        if (!originalBlob || !photo) throw new Error('Wait for the photo to finish loading.');
+        const image = photoTransformed()
+          ? await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+          : originalBlob;
         if (!image) throw new Error('Unable to resize this image.');
         formData.set('product_image', image, 'menu.png');
+        formData.set('original_image', originalBlob, 'original');
+        formData.set('image_crop', JSON.stringify(cropState()));
       }
       const response = await fetch('../api/menu.php', { method: 'POST', headers, body });
       const result = await response.json();

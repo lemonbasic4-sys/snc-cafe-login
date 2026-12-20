@@ -155,6 +155,13 @@ select:focus-visible {
   color: var(--snc-text-primary);
 }
 
+.snc-menu-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 16px; }
+.snc-menu-heading .snc-menu-search { width: 100%; min-width: 0; }
+.snc-menu-categories { margin-bottom: 14px; }
+@media (max-width: 600px) {
+  .snc-menu-heading { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
 .snc-cat-tabs {
   display: flex;
   flex-wrap: wrap;

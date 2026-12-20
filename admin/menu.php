@@ -29,10 +29,10 @@ try {
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM menu_items' . $where);
     $stmt->execute($params);
     $total = (int) $stmt->fetchColumn();
-    $pages = max(1, (int) ceil($total / 10));
+    $pages = max(1, (int) ceil($total / 12));
     $page = min($page, $pages);
-    $offset = ($page - 1) * 10;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 10 OFFSET {$offset}");
+    $offset = ($page - 1) * 12;
+    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
 } catch (Throwable $e) { http_response_code(503); $error = 'Menu management is unavailable. Please try again.'; }
@@ -50,10 +50,11 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=1">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
+  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.7">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.0" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.3" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -68,10 +69,6 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
       <section class="snc-card snc-stock-panel">
         <?php if ($error): ?><p role="alert"><?= snc_menu_escape($error) ?></p><?php else: ?>
         <div class="snc-stock-tools">
-          <nav class="snc-menu-actions" aria-label="Menu views">
-            <a class="snc-menu-button<?= !$archive?' snc-menu-button--primary':'' ?>" href="menu.php" <?= !$archive?'aria-current="page"':'' ?>>Menu Items</a>
-            <a class="snc-menu-button<?= $archive?' snc-menu-button--primary':'' ?>" href="menu.php?view=archive" <?= $archive?'aria-current="page"':'' ?>>Archived Items (<?= $archiveCount ?>)</a>
-          </nav>
           <form class="snc-stock-search" method="get" action="menu.php">
             <label>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
@@ -86,40 +83,50 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
             <button class="snc-menu-button" type="submit">Search</button>
             <a class="snc-menu-button" href="menu.php<?= $archive?'?view=archive':'' ?>">Reset</a>
           </form>
+          <nav class="snc-menu-actions" aria-label="Menu views">
+            <a class="snc-menu-button<?= !$archive?' snc-menu-button--primary':'' ?>" href="menu.php" <?= !$archive?'aria-current="page"':'' ?>>Menu Items</a>
+            <a class="snc-menu-button<?= $archive?' snc-menu-button--primary':'' ?>" href="menu.php?view=archive" <?= $archive?'aria-current="page"':'' ?>>Archived Items (<?= $archiveCount ?>)</a>
+          </nav>
         </div>
+        <div class="snc-menu-grid">
         <?php foreach ($items as $product):
           $prices=isset($product['medium_price'],$product['large_price'])
             ? ['Small'=>'price','Medium'=>'medium_price','Large'=>'large_price'] : ['Standard'=>'price'];
           $name=snc_menu_escape($product['name']);
         ?>
-          <article class="snc-stock-product">
-            <header class="snc-stock-heading">
+          <article class="snc-menu-product" aria-labelledby="menu-item-<?= (int)$product['id'] ?>">
+            <div class="snc-menu-product__media">
               <?php require __DIR__.'/../includes/product-photo.php'; ?>
-              <div>
-                <h2><?= $name ?></h2>
-                <span data-product-category><?= snc_menu_escape($product['category']) ?></span> &middot; <?= count($prices)===1?'1 size':'3 sizes' ?>
-                <?php if ($archive): ?><small>Archived <?= snc_menu_escape($product['archived_at']) ?></small><?php endif; ?>
-              </div>
-              <div class="snc-stock-toggle snc-menu-actions">
-                <?php if ($archive): ?>
-                  <button type="button" class="snc-menu-button" data-restore-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" data-revision="<?= (int)$product['availability_revision'] ?>">Restore</button>
-                <?php else: ?>
-                  <button class="snc-menu-button" type="button" data-edit-item="<?= snc_menu_escape(json_encode($product)) ?>" aria-label="Edit <?= snc_menu_escape($product['name']) ?>">Edit</button>
+              <?php if (!$archive): ?>
+                <details class="snc-menu-product__more">
+                  <summary aria-label="More actions for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
+                  <div class="snc-menu-product__popover">
                   <button class="snc-menu-button snc-delete" type="button" data-delete-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" data-history="<?= (int)$product['has_orders'] ?>" aria-label="Delete <?= snc_menu_escape($product['name']) ?>">Delete</button>
-                <?php endif; ?>
-              </div>
-            </header>
-            <table class="snc-table snc-stock-table snc-price-table" aria-label="<?= $name ?> prices">
-              <thead><tr><th>Size</th><th>Price</th></tr></thead>
-              <tbody>
+                  </div>
+                </details>
+              <?php endif; ?>
+            </div>
+            <div class="snc-menu-product__body">
+              <header>
+                <span class="snc-menu-product__category" data-product-category><?= snc_menu_escape($product['category']) ?></span>
+                <h2 id="menu-item-<?= (int)$product['id'] ?>"><?= $name ?></h2>
+              </header>
+              <?php if ($archive): ?><small class="snc-menu-product__archived">Archived <?= snc_menu_escape($product['archived_at']) ?></small><?php endif; ?>
+              <dl class="snc-menu-product__prices<?= count($prices)===1?' snc-menu-product__prices--single':'' ?>" aria-label="<?= $name ?> prices">
                 <?php foreach ($prices as $size=>$field): ?>
-                  <tr><td><?= $size ?></td><td>&#8369;<?= number_format((float)$product[$field],2) ?></td></tr>
+                  <div><dt<?= count($prices)===1?' class="snc-menu-product__sr-only"':'' ?>><?= count($prices)===1?'Price':$size ?></dt><dd>&#8369;<?= number_format((float)$product[$field],2) ?></dd></div>
                 <?php endforeach; ?>
-              </tbody>
-            </table>
+              </dl>
+              <?php if ($archive): ?>
+                <button type="button" class="snc-menu-button snc-menu-product__edit" data-restore-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" data-revision="<?= (int)$product['availability_revision'] ?>" aria-label="Restore <?= $name ?>">Restore item</button>
+              <?php else: ?>
+                <button class="snc-menu-button snc-menu-product__edit" type="button" data-edit-item="<?= snc_menu_escape(json_encode($product)) ?>" aria-label="Edit <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>Edit item</button>
+              <?php endif; ?>
+            </div>
           </article>
         <?php endforeach; ?>
-        <?php if (!$items): ?><p><?= $search!=='' || $category!==''?'No items match your filters.':($archive?'No archived items yet.':'No menu items yet. Add your first item to get started.') ?></p><?php endif; ?>
+        </div>
+        <?php if (!$items): ?><p class="snc-menu-empty"><?= $search!=='' || $category!==''?'No items match your filters.':($archive?'No archived items yet.':'No menu items yet. Add your first item to get started.') ?></p><?php endif; ?>
         <?php
           $stockHint=$archive?'Restored items stay unavailable until you select Make Available in Inventory.':'New items start with zero stock. Set quantities and recipes in Inventory.';
           $pageFilters=$filters;

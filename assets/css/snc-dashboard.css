@@ -229,6 +229,7 @@
 .snc-period-bar a { display: inline-flex; align-items: center; text-decoration: none; }
 .snc-dashboard-report-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--snc-text-secondary); font-size: 13px; }
 .snc-dashboard-report-meta > span { margin-right: auto; }
+.snc-overview-actions { margin-left: auto; justify-content: flex-end; }
 .snc-dashboard__header :is(.snc-dashboard-action, .snc-menu-button) {
   display: inline-flex;
   align-items: center;

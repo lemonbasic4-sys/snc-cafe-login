@@ -684,3 +684,7 @@ Existing installations: apply `database/order-ready-notifications.sql` after dis
 Changes are audited and revision checks reject conflicting stale saves; repeating an already-applied status is safe. Background refresh avoids overwriting unsaved selections. Refresh explicitly discards unsaved selections and fetches current statuses. Kitchen permissions are limited to availability; menu names, categories, and prices remain under owner control. Owner menu saves maintain the availability state and revision.
 
 Existing installations: apply `database/kitchen-availability.sql`, applied locally and included in the fresh schema. Run `D:/xampp/php/php.exe tests/kitchen-availability.php` and `D:/xampp/php/php.exe tests/audit-trail.php`. Code-only UI checks covered the dialog, saving, search, filtering, and empty states. No browser checks were performed.
+
+### Re-editable menu photos
+
+Menu photo edits preserve the original upload and store zoom and position separately. Reopening Edit restores the saved crop; Reset returns to the preserved original. Existing installations need `database/menu-image-sources.sql` (applied locally); new installations include it in `database/schema.sql`. Photos cropped before this change have only their saved pixels available until the original is uploaded again. `node tests/menu-photo-editor.js` checks reloading, repeated cropping, reset, and replacement uploads without browser automation.

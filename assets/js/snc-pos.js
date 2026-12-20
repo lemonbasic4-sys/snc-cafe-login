@@ -319,13 +319,11 @@
   heldEls.previous.addEventListener('click',()=>{heldPage--;loadHeldOrders();});heldEls.next.addEventListener('click',()=>{heldPage++;loadHeldOrders();});
   function discountSelectionChanged() {
     if(discountLocked())return;
-    clearDiscount('Select an owner discount to apply it automatically, or request a custom discount.');
-    const preset=discountPresets.get(discountEls.choice.value),custom=discountEls.choice.value==='custom';
-    discountEls.custom.hidden=!custom;discountEls['reason-field'].hidden=!custom;
-    if(!custom)discountEls.reason.value='';
-    discountEls['value-label'].textContent=discountEls.type.value==='percent'?'Discount rate (%)':'Discount amount (₱)';
-    discountEls['reason-hint'].textContent='(required)';
-    discountEls.apply.textContent=custom?'Hold Order & Request Approval':'Apply Discount';
+    clearDiscount('Select an owner discount to apply it automatically.');
+    const preset=discountPresets.get(discountEls.choice.value);
+    discountEls.custom.hidden=true;discountEls['reason-field'].hidden=true;
+    discountEls.reason.value='';
+    discountEls.apply.textContent='Apply Discount';
     if(preset){
       discountState={status:'direct',type:preset.discount_type,value:preset.discount_value,name:preset.name,config:{kind:'preset',preset_id:Number(preset.id),preset_revision:Number(preset.revision)},signature:cartSignature()};
       discountMessage('This owner discount applies automatically when items are added.');
@@ -349,31 +347,20 @@
   discountEls['pending-remove'].addEventListener('click',()=>removeRequest(activeHeldId()));
   [discountEls['pending-hold'],discountEls['hold-applied']].forEach(button=>button.addEventListener('click',holdCurrentOrder));
   discountEls.load.addEventListener('click',()=>{if(requestedCart)resumeHeldOrder(Number(requestedCart.id));});
-  discountEls.apply.addEventListener('click',async()=>{
-    if(discountLocked()&&!discountRetry || discountBusy || pendingCheckout || isSubmitting || !cart.size)return;
-    const preset=discountPresets.get(discountEls.choice.value),custom=discountEls.choice.value==='custom';
-    if(!discountRetry&&!preset&&!custom){discountMessage('Choose a discount first.');return;}
-    const type=custom?discountEls.type.value:preset?.discount_type,value=custom?discountEls.value.value:preset?.discount_value;
-    const reason=custom?discountEls.reason.value.trim():'',needsApproval=custom;
-    if(!discountRetry&&(!/^\d{1,8}(\.\d{1,2})?$/.test(String(value))||Number(value)<=0||(type==='percent'&&Number(value)>100))){discountMessage('Enter a positive amount, or a percentage up to 100.');return;}
-    if(!discountRetry&&needsApproval&&reason.length<3){discountMessage('Enter a reason of at least 3 characters.');return;}
-    const config=custom?{kind:'custom',discount_type:type,discount_value:value,reason}:{kind:'preset',preset_id:Number(preset?.id),preset_revision:Number(preset?.revision),reason};
-    if(!needsApproval&&!discountRetry){discountEditing=false;discountState={status:'direct',type,value,name:preset.name,config,signature:cartSignature()};discountEls.remove.hidden=false;updatePaymentDisplay();discountEls.change.focus();return;}
-    if(!discountRetry)discountRetry={...(heldCartRef?{held_cart:heldCartRef}:{}),request_key:checkoutKey(),items:discountItems(),order_type:orderTypeEl.value,table_or_note:noteEl.value.trim(),discount:config};
-    discountBusy=true;updatePaymentDisplay();discountMessage('Holding order and sending approval request…');
-    try{
-      const data=await discountPost(discountRetry);
-      if(data.held_status!=='held'){const error=new Error('This request was already paid or removed. Review Held Orders.');error.definite=true;throw error;}
-      resetCurrentCart();heldEls.status.textContent=`Order #${data.request_id} held. You can serve the next customer.`;await loadHeldOrders();openHeldOrders(false);
-      window.SncToast?.success('Order held. The POS is ready for the next customer.','Approval Requested');
-    }catch(error){if(error.definite)discountRetry=null;discountMessage(error.message+(discountRetry?' Retry Approval Request will check the same saved cart.':''));}
-    finally{discountBusy=false;discountEls.apply.textContent=discountRetry?'Retry Approval Request':'Apply Discount';updatePaymentDisplay();}
+  discountEls.apply.addEventListener('click',()=>{
+    if(discountLocked() || discountBusy || pendingCheckout || isSubmitting || !cart.size)return;
+    const preset=discountPresets.get(discountEls.choice.value);
+    if(!preset){discountMessage('Choose an owner-created discount first.');return;}
+    const type=preset.discount_type,value=preset.discount_value;
+    const config={kind:'preset',preset_id:Number(preset.id),preset_revision:Number(preset.revision)};
+    discountEditing=false;
+    discountState={status:'direct',type,value,name:preset.name,config,signature:cartSignature()};
+    discountEls.remove.hidden=false;updatePaymentDisplay();discountEls.change.focus();
   });
   async function initializeDiscounts(){
     try{
       const {presets}=await discountFetch('../api/discounts.php');
       for(const preset of presets){discountPresets.set(String(preset.id),preset);const option=document.createElement('option');option.value=String(preset.id);option.textContent=preset.name+' · '+(preset.discount_type==='percent'?Number(preset.discount_value)+'%':formatPeso(preset.discount_value));discountEls.choice.append(option);}
-      const option=document.createElement('option');option.value='custom';option.textContent='Custom discount · Approval required';discountEls.choice.append(option);
       const id=new URL(location.href).searchParams.get('discount_request');
       if(id&&/^\d+$/.test(id)){const {request:r}=await discountFetch('../api/discounts.php?request_id='+id);requestedCart=r;discountEls.panel.open=true;discountEls.load.hidden=r.held_status!=='held'||!!r.used_order_id;discountMessage('Discount request #'+r.id+': '+r.status+'. Finish the current cart before resuming this customer.');}
     }catch(error){discountMessage(error.message+' Reload this page to load discounts.');}

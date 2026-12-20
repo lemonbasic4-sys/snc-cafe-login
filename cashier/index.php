@@ -59,11 +59,11 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.9">
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.15" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.16" defer></script>
   <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
@@ -97,11 +97,11 @@ try {
         <a class="snc-cat-btn snc-receipt-link" id="snc-last-receipt" target="_blank" rel="noopener">Print Receipt</a>
       </section>
       <section class="snc-pos-card" aria-label="Menu items">
-        <div class="snc-pos-head">
+        <div class="snc-pos-head snc-menu-heading">
           <h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4"/></svg></span>Menu</h2>
-          <div class="snc-menu-filters">
           <input class="snc-input snc-menu-search" id="snc-menu-search" type="search" aria-label="Search menu by name or category" placeholder="Search menu…" autocomplete="off">
-          <div class="snc-cat-tabs" role="group" aria-label="Filter by category">
+        </div>
+          <div class="snc-cat-tabs snc-menu-categories" role="group" aria-label="Filter by category">
             <button class="snc-cat-btn is-active" type="button" data-category="all">All</button>
             <?php foreach ($categories as $cat): ?>
               <button class="snc-cat-btn" type="button" data-category="<?= htmlspecialchars($cat, ENT_QUOTES, 'UTF-8') ?>">
@@ -109,8 +109,6 @@ try {
               </button>
             <?php endforeach; ?>
           </div>
-          </div>
-        </div>
         <p id="snc-menu-results" class="snc-menu-results" role="status" hidden></p>
         <div class="snc-menu-grid">
           <?php if ($menuLoadFailed): ?>
@@ -236,7 +234,7 @@ try {
           <div id="snc-discount-custom" hidden class="snc-discount-fields"><label>Type<select id="snc-discount-type"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (₱)</option></select></label><label><span id="snc-discount-value-label">Discount rate (%)</span><input id="snc-discount-value" type="number" min="0.01" step="0.01"></label></div>
           <label id="snc-discount-reason-field" hidden><span>Reason <span id="snc-discount-reason-hint">(optional)</span></span><input id="snc-discount-reason" maxlength="240"></label>
           <div class="snc-discount-actions"><button type="button" class="snc-cat-btn" id="snc-discount-apply">Apply Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-keep" hidden>Keep Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-refresh" hidden>Check Status</button><button type="button" class="snc-cat-btn" id="snc-discount-remove" hidden>Remove Discount</button><button type="button" class="snc-cat-btn" id="snc-discount-load" hidden>Resume Order</button></div>
-        </div><p class="snc-discount-message" id="snc-discount-status" role="status">One discount per order. Custom discounts need owner approval.</p>
+        </div><p class="snc-discount-message" id="snc-discount-status" role="status">Choose an owner-created discount. One discount per order.</p>
       </details>
       <section class="snc-cart-payment" aria-labelledby="snc-cart-payment-title">
         <h3 id="snc-cart-payment-title">Payment</h3>

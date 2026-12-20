@@ -1,0 +1,47 @@
+/* Product inventory uses one shared table; ingredient and history pages keep their own layout. */
+.snc-stock-workspace { gap: 18px; padding: 22px 20px 16px; }
+.snc-stock-workspace .snc-stock-tools { display: flex; flex-direction: column; align-items: stretch; border: 0; padding: 0; gap: 18px; }
+.snc-stock-workspace .snc-stock-search { flex: auto; max-width: none; width: 100%; gap: 12px; }
+.snc-stock-workspace .snc-stock-search input { height: 40px; }
+.snc-stock-workspace .snc-stock-search select { height: 40px; max-width: none; width: 230px; }
+.snc-stock-workspace .snc-menu-button { box-shadow: none; }
+.snc-stock-table-scroll { overflow-x: auto; padding-bottom: 4px; }
+.snc-stock-list { width: 100%; min-width: 930px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.snc-stock-list th, .snc-stock-list td { padding: 15px 16px; text-align: left; vertical-align: middle; border-bottom: 1px solid #e9ddd0; }
+.snc-stock-list thead th { padding-block: 12px; background: #f0dfcb; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.snc-stock-list thead th:first-child { border-radius: 9px 0 0 9px; width: 28%; }
+.snc-stock-list thead th:last-child { border-radius: 0 9px 9px 0; width: 23%; }
+.snc-stock-list tbody th { font-weight: 400; }
+.snc-stock-identity { display: flex; align-items: center; gap: 12px; }
+.snc-stock-identity .snc-stock-photo { width: 56px; height: 52px; border-radius: 9px; }
+.snc-stock-identity .snc-stock-photo img { height: 100%; }
+.snc-stock-identity strong { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.snc-stock-identity small, .snc-stock-child-name small, .snc-stock-note { display: block; margin-top: 4px; color: var(--snc-text-secondary); font-size: 12px; font-weight: 400; }
+.snc-stock-size-note { display: block; margin-top: 5px; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-stock-tracking { display: inline-block; padding: 5px 10px; background: #f5eadc; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.snc-stock-derived { color: var(--snc-text-secondary); font-size: 12px; line-height: 1.5; }
+.snc-stock-size-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid #d9c7b6; border-radius: 8px; color: inherit; background: transparent; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.snc-stock-size-toggle svg { width: 14px; height: 14px; }
+.snc-stock-size-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.snc-stock-size-rows { background: #fbf6f0; }
+.snc-stock-child-name { display: block; padding-left: 68px; font-size: 13px; font-weight: 650; }
+.snc-stock-availability { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.snc-stock-state { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.snc-stock-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #96918c; }
+.snc-stock-state[data-available="1"]::before { background: #4c7d31; }
+.snc-stock-availability .snc-stock-status-change { min-height: 28px; padding: 4px 8px; border-radius: 7px; background: transparent; font-size: 11px; }
+.snc-stock-availability .snc-menu-error { flex-basis: 100%; }
+.snc-stock-row-actions { display: flex; align-items: center; gap: 8px; }
+.snc-stock-row-actions .snc-stock-adjust { min-height: 33px; padding: 6px 13px; border-radius: 8px; background: var(--snc-color-bistre); border-color: var(--snc-color-bistre); color: #fff8ef; font-size: 12px; white-space: nowrap; }
+.snc-stock-row-actions .snc-stock-more { width: 34px; min-height: 33px; flex: none; margin-left: auto; padding: 5px; border-radius: 8px; background: transparent; }
+.snc-stock-row-actions .snc-stock-adjust:hover { background: #63432e; }
+.snc-stock-action-menu { position: fixed; inset: auto; margin: 0; width: 190px; padding: 6px; border: 1px solid #dfd1c1; border-radius: 10px; background: #fffdfa; color: var(--snc-text-primary); box-shadow: 0 6px 22px #38241926; }
+.snc-stock-action-menu a { display: block; padding: 10px 12px; border-radius: 6px; color: inherit; text-decoration: none; font-size: 13px; }
+.snc-stock-action-menu a:hover { background: #f5eadc; }
+.snc-stock-action-menu a:focus-visible, .snc-stock-size-toggle:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 2px; }
+.snc-stock-workspace .snc-stock-footer { margin-top: 0; border: 0; padding-top: 0; line-height: 1.5; }
+@container (max-width: 690px) {
+  .snc-stock-workspace .snc-stock-search { flex-wrap: wrap; }
+  .snc-stock-workspace .snc-stock-search label { flex-basis: 100%; }
+  .snc-stock-workspace .snc-stock-search select { flex: 1; min-width: 0; }
+}

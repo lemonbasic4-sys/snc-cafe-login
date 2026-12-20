@@ -65,7 +65,7 @@ if ($productIds) {
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.15">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
@@ -77,8 +77,9 @@ if ($productIds) {
         <section class="snc-dashboard__header" aria-labelledby="snc-overview-heading">
           <div>
             <h1 class="snc-dashboard__title" id="snc-overview-heading">Business Overview</h1>
-            <div class="snc-dashboard-report-meta"><span><?= snc_dashboard_escape($rangeLabel) ?></span><a class="snc-dashboard-action snc-dashboard-action--primary" href="<?= snc_dashboard_escape($salesUrl) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 5 9 5 9-5"/></svg>View Transactions</a><a class="snc-dashboard-action" href="?period=<?= $period ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg>Refresh</a></div>
+            <p class="snc-dashboard__subtitle"><?= snc_dashboard_escape($rangeLabel) ?></p>
           </div>
+          <div class="snc-dashboard-report-meta snc-overview-actions"><a class="snc-dashboard-action snc-dashboard-action--primary" href="<?= snc_dashboard_escape($salesUrl) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 5 9 5 9-5"/></svg>View Transactions</a><a class="snc-dashboard-action" href="?period=<?= $period ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg>Refresh</a></div>
         </section>
         
         <?php if (!$dashboardData): ?><p class="snc-dashboard-report-error" role="alert">Sales data could not be loaded. Please refresh to try again.</p><?php endif; ?>

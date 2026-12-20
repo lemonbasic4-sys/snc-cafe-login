@@ -52,19 +52,41 @@ if ($action === 'save_item') {
 }
 $imageData = null;
 $imageMime = null;
-$upload = $_FILES['product_image'] ?? null;
-if ($action === 'save_item' && $upload && $upload['error'] !== UPLOAD_ERR_NO_FILE) {
+$sourceData = null;
+$sourceMime = null;
+$cropState = '{"zoom":100,"panX":0,"panY":0}';
+foreach (['product_image', 'original_image'] as $imageField) {
+    $upload = $_FILES[$imageField] ?? null;
+    if ($action !== 'save_item' || !$upload || $upload['error'] === UPLOAD_ERR_NO_FILE) continue;
     if ($upload['error'] !== UPLOAD_ERR_OK || $upload['size'] > 2 * 1024 * 1024 || !is_uploaded_file($upload['tmp_name'])) {
         snc_menu_json(422, ['ok' => false, 'message' => 'Choose a product image up to 2 MB.']);
     }
     $imageInfo = @getimagesize($upload['tmp_name']);
-    $imageMime = $imageInfo['mime'] ?? null;
-    if (!$imageInfo || !in_array($imageMime, ['image/jpeg', 'image/png', 'image/webp'], true)
+    $mime = $imageInfo['mime'] ?? null;
+    if (!$imageInfo || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
         || $imageInfo[0] > 4096 || $imageInfo[1] > 4096) {
-        snc_menu_json(422, ['ok' => false, 'message' => 'Use a JPEG, PNG, or WebP image up to 4096 ? 4096 pixels.']);
+        snc_menu_json(422, ['ok' => false, 'message' => 'Use a JPEG, PNG, or WebP image up to 4096 × 4096 pixels.']);
     }
-    $imageData = file_get_contents($upload['tmp_name']);
-    if ($imageData === false) snc_menu_json(422, ['ok' => false, 'message' => 'Unable to read the uploaded image.']);
+    $bytes = file_get_contents($upload['tmp_name']);
+    if ($bytes === false) snc_menu_json(422, ['ok' => false, 'message' => 'Unable to read the uploaded image.']);
+    if ($imageField === 'original_image') {
+        $sourceData = $bytes;
+        $sourceMime = $mime;
+    } else {
+        $imageData = $bytes;
+        $imageMime = $mime;
+    }
+}
+if ($sourceData !== null) {
+    if ($imageData === null) snc_menu_json(422, ['ok'=>false,'message'=>'The cropped image is missing.']);
+    $crop = is_string($data['image_crop'] ?? null) ? json_decode($data['image_crop'], true) : null;
+    if (!is_array($crop)) snc_menu_json(422, ['ok'=>false,'message'=>'Invalid image crop.']);
+    foreach (['zoom'=>[25,200], 'panX'=>[-10000,10000], 'panY'=>[-10000,10000]] as $field=>$bounds) {
+        if (!is_numeric($crop[$field] ?? null) || !is_finite((float)$crop[$field]) || (float)$crop[$field] < $bounds[0] || (float)$crop[$field] > $bounds[1]) {
+            snc_menu_json(422, ['ok'=>false,'message'=>'Invalid image crop.']);
+        }
+    }
+    $cropState = json_encode(['zoom'=>(float)$crop['zoom'],'panX'=>(float)$crop['panX'],'panY'=>(float)$crop['panY']]);
 }
 $pdo = null;
 try {
@@ -181,6 +203,17 @@ try {
         $stmt->bindValue(2, $imageMime);
         $stmt->bindValue(3, $imageData, PDO::PARAM_LOB);
         $stmt->execute();
+        if ($sourceData !== null) {
+            $stmt = $pdo->prepare('INSERT INTO menu_item_image_sources (menu_item_id,mime_type,image_data,crop_state) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE mime_type=VALUES(mime_type),image_data=VALUES(image_data),crop_state=VALUES(crop_state)');
+            $stmt->bindValue(1, $auditTarget, PDO::PARAM_INT);
+            $stmt->bindValue(2, $sourceMime);
+            $stmt->bindValue(3, $sourceData, PDO::PARAM_LOB);
+            $stmt->bindValue(4, $cropState);
+            $stmt->execute();
+        } else {
+            // Older clients replacing a photo must not leave an unrelated source behind.
+            $pdo->prepare('DELETE FROM menu_item_image_sources WHERE menu_item_id=?')->execute([$auditTarget]);
+        }
         $auditAfter['product_image_updated'] = true;
     }
     if($action==='rename_category'&&$oldName===$name)$auditAfter=$auditBefore;

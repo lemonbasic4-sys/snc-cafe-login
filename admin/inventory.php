@@ -57,7 +57,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
 ?>
   <section class="snc-dashboard__header"><div><h1 class="snc-dashboard__title">Inventory</h1><p class="snc-dashboard__subtitle">Manage product quantities, recipes and ingredients.</p></div><div class="snc-menu-actions"><a class="snc-menu-button" href="inventory-history.php"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span>Stock History</a><?php if(!$error && !$products): ?><button class="snc-menu-button snc-menu-button--primary" type="button" id="snc-add-ingredient"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add Ingredient</button><?php endif; ?></div></section>
   <?php if($error): ?><section class="snc-card"><p role="alert"><?= snc_inventory_escape($error) ?></p></section><?php else: ?>
-  <section class="snc-card snc-stock-panel">
+  <section class="snc-card snc-stock-panel<?= $products?' snc-stock-workspace':'' ?>">
     <div class="snc-stock-tools">
   <nav class="snc-menu-actions" aria-label="Inventory views">
     <a href="inventory.php" class="snc-menu-button<?= $products?' snc-menu-button--primary':'' ?>">Product Stock</a>
@@ -75,7 +75,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
               <option value="<?= snc_inventory_escape($name) ?>"<?= $category===$name?' selected':'' ?>><?= snc_inventory_escape($name) ?></option>
             <?php endforeach; ?>
           </select>
-          <button class="snc-menu-button">Search</button>
+          <button class="snc-menu-button" type="submit">Search</button>
           <a class="snc-menu-button" href="inventory.php">Reset</a>
         </form>
       <?php endif; ?>

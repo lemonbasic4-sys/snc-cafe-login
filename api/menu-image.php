@@ -16,7 +16,14 @@ if (!$id) {
 }
 
 try {
-    $stmt = snc_get_db()->prepare('SELECT mime_type, image_data FROM menu_item_images WHERE menu_item_id = ?');
+    $source = ($_GET['source'] ?? '') === '1';
+    if ($source && (snc_current_user()['role'] ?? '') !== 'admin') {
+        http_response_code(403);
+        exit;
+    }
+    $stmt = snc_get_db()->prepare($source
+        ? 'SELECT COALESCE(s.mime_type,i.mime_type) AS mime_type, COALESCE(s.image_data,i.image_data) AS image_data, s.crop_state FROM menu_item_images i LEFT JOIN menu_item_image_sources s ON s.menu_item_id=i.menu_item_id WHERE i.menu_item_id=?'
+        : 'SELECT mime_type, image_data FROM menu_item_images WHERE menu_item_id = ?');
     $stmt->execute([$id]);
     $image = $stmt->fetch();
 } catch (PDOException $e) {
@@ -30,6 +37,14 @@ if (!$image || !in_array($image['mime_type'], ['image/jpeg', 'image/png', 'image
 }
 
 session_write_close();
+if ($source) {
+    header('Cache-Control: private, no-store');
+    header('X-SNC-Image-Crop: ' . ($image['crop_state'] ?? '{"zoom":100,"panX":0,"panY":0}'));
+    header('Content-Type: ' . $image['mime_type']);
+    header('X-Content-Type-Options: nosniff');
+    echo $image['image_data'];
+    exit;
+}
 $etag = '"' . hash('sha256', $image['image_data']) . '"';
 header('Cache-Control: private, no-cache');
 header('ETag: ' . $etag);
