@@ -51,12 +51,10 @@ $stockQuantity = static function (array $balance): void {
         <?php elseif ($balance): $stockQuantity($balance); else: ?><span class="snc-stock-derived">Not configured</span><?php endif; ?></td>
         <td><span class="snc-stock-tracking"><?= $tracking ?></span></td>
         <td><div class="snc-stock-availability">
-          <span class="snc-stock-state" data-available="<?= (int)$product['is_available'] ?>"><?= $product['is_available']?'Enabled':'Disabled' ?></span>
-          <span class="snc-stock-change-wrap"><select class="snc-stock-status-change" data-product-status="<?= (int)$product['id'] ?>" aria-label="Change selling status for <?= $productName ?>">
-            <option value="" selected disabled>Change</option>
-            <option value="1"<?= $product['is_available']?' disabled':'' ?>>Enabled</option>
-            <option value="0"<?= !$product['is_available']?' disabled':'' ?>>Disabled</option>
-          </select></span>
+          <button type="button" class="snc-stock-selling-switch" role="switch" aria-checked="<?= $product['is_available']?'true':'false' ?>" aria-label="Selling for <?= $productName ?>" data-product-status="<?= (int)$product['id'] ?>" data-next="<?= (int)!$product['is_available'] ?>">
+            <span class="snc-stock-switch-track" aria-hidden="true"></span>
+            <span><?= $product['is_available']?'Enabled':'Disabled' ?></span>
+          </button>
           <small role="alert" class="snc-menu-error"></small>
         </div></td>
         <td><?php if ($sized): ?><span class="snc-stock-derived">Choose a size to manage</span><?php elseif ($balance): $stockActions($product,$balance); else: ?><a class="snc-menu-button" href="recipe.php?item_id=<?= (int)$product['id'] ?>">Manage recipe</a><?php endif; ?></td>

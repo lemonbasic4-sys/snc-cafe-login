@@ -11,7 +11,16 @@
 .snc-menu-results-region { display: grid; gap: 20px; min-width: 0; }
 .snc-menu-search-status { margin: 0; }
 .snc-menu-search-status:empty { display: none; }
+.snc-category-archived { display: inline-block; padding: 2px 7px; border-radius: 5px; background: #f0e4d5; color: #785e45; font-size: 11px; }
+.snc-category-more { flex: 0 0 34px; min-width: 0; }
+.snc-category-more summary { list-style: none; padding: 4px 8px; min-height: 36px; box-shadow: none; font-size: 20px; }
+.snc-category-more summary::-webkit-details-marker { display: none; }
+.snc-category-more[open] { flex-basis: 100%; }
+.snc-category-more[open] summary { width: 34px; margin-left: auto; }
+.snc-category-more-options { display: grid; gap: 6px; padding: 8px 0 0; }
+.snc-category-more-options small { font-size: 11px; line-height: 1.4; color: var(--snc-text-secondary); }
 .snc-menu-product {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   min-width: 0; display: flex; flex-direction: column; border: 1px solid #dec9b4;
   border-radius: 15px; background: var(--snc-color-surface, #fffcf9);
   padding: 8px; box-shadow: 0 2px 3px #482b1810;
@@ -22,6 +31,12 @@
   .snc-menu-product:hover { border-color: #b48d64; box-shadow: 0 4px 12px #482b181a; }
 }
 .snc-menu-product__media { position: relative; }
+.snc-menu-product__status { position: absolute; top: 10px; left: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 66px); box-sizing: border-box; padding: 6px 10px; border: 1px solid #ffffff80; border-radius: 999px; background: #f0efec; color: #54524e; font-size: 12px; font-weight: 700; line-height: 1.3; box-shadow: 0 1px 4px #3824191a; }
+.snc-menu-product__status::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: #817e78; }
+.snc-menu-product__status[data-status="available"] { background: #e4f1dc; color: #35602b; }
+.snc-menu-product__status[data-status="available"]::before { background: #4c7d31; }
+.snc-menu-product__status[data-status="archived"] { background: #f2e3cd; color: #775434; }
+.snc-menu-product__status[data-status="archived"]::before { background: #aa8054; }
 .snc-menu-product .snc-stock-photo { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #efe2d1; }
 .snc-menu-product .snc-stock-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .snc-menu-product .snc-stock-photo > svg { width: 48px; height: 54px; color: #a88662; }
@@ -35,7 +50,7 @@
   background: #f1e3d0; color: #755139; padding: 3px 8px; font-size: 11px; font-weight: 750;
   line-height: 1.35; letter-spacing: .7px; text-transform: uppercase; overflow-wrap: anywhere;
 }
-.snc-menu-product h2 { margin: 7px 0 16px; font: 700 clamp(20px, 1.5vw, 23px)/1.25 Georgia, serif; overflow-wrap: anywhere; }
+.snc-menu-product h2 { margin: 7px 0 16px; font: 700 clamp(19px, 1.4vw, 22px)/1.3 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
 .snc-menu-product__prices {
   display: flex; align-items: center; min-height: 64px; margin: auto 0 12px; padding: 9px 0;
   box-sizing: border-box; border-radius: 9px; background: #f6ebdd; font-variant-numeric: tabular-nums;

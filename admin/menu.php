@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/menu-sizes.php';
+require_once __DIR__ . '/../includes/menu-categories.php';
 $user = snc_require_auth(['admin']);
 $csrfToken = snc_csrf_token();
 $flash = snc_pop_flash();
@@ -12,13 +14,14 @@ $category = is_string($_GET['category'] ?? null) ? $_GET['category'] : '';
 $archive = ($_GET['view'] ?? '') === 'archive';
 $archiveCount = 0;
 $page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
-$items = $categories = [];
+$items = $categories = $allCategories = [];
 $error = '';
 $total = 0;
 $pages = 1;
 try {
     $pdo = snc_get_db();
-    $categories = $pdo->query('SELECT c.id, c.name, COUNT(m.id) AS item_count FROM menu_categories c LEFT JOIN menu_items m ON m.category = c.name AND m.archived_at IS NULL GROUP BY c.id, c.name ORDER BY c.name')->fetchAll();
+    $allCategories = snc_menu_categories($pdo);
+    $categories = array_values(array_filter($allCategories, fn($c) => $c['archived_at'] === null));
     $archiveCount = (int)$pdo->query('SELECT COUNT(*) FROM menu_items WHERE archived_at IS NOT NULL')->fetchColumn();
     $conditions = [$archive ? 'archived_at IS NOT NULL' : 'archived_at IS NULL'];
     $order = $archive ? 'archived_at DESC, id DESC' : 'category, name';
@@ -32,9 +35,10 @@ try {
     $pages = max(1, (int) ceil($total / 12));
     $page = min($page, $pages);
     $offset = ($page - 1) * 12;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
+    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
+    if (!$archive) $items = snc_menu_stock($pdo, $items);
 } catch (Throwable $e) { http_response_code(503); $error = 'Menu management is unavailable. Please try again.'; }
 $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'category' => $category];
 ?>
@@ -50,11 +54,11 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=1">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.9">
+  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.12">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.4" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.5" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -98,6 +102,7 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
         ?>
           <article class="snc-menu-product" aria-labelledby="menu-item-<?= (int)$product['id'] ?>">
             <div class="snc-menu-product__media">
+              <span class="snc-menu-product__status" data-status="<?= $archive?'archived':($product['is_available']?'available':'unavailable') ?>"><?= $archive?'Archived':($product['is_available']?'Available':'Unavailable') ?></span>
               <?php if ($product['has_image']): require __DIR__.'/../includes/product-photo.php'; else: ?>
                 <span class="snc-stock-photo snc-menu-product__placeholder">
                   <span><img class="snc-menu-product__emblem" src="../assets/images/snc-dreamcatcher-emblem.svg" alt=""><span>SNC 2018</span><small>No photo</small></span>
@@ -227,21 +232,21 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
     <div class="snc-menu-dialog__head"><div><h2 id="snc-category-title">Manage Categories</h2><p class="snc-menu-hint">Select Edit beside a category, enter its new name, then Save.</p></div><button class="snc-menu-button" type="button" data-close-dialog>Close</button></div>
     <form data-menu-save class="snc-category-row snc-category-row--new"><input type="hidden" name="action" value="add_category"><label>New category<input name="name" maxlength="60" required placeholder="Category name"></label><button class="snc-menu-button snc-menu-button--primary" type="submit">Add Category</button><span class="snc-menu-error" role="status" data-form-message></span></form>
     <p class="snc-category-feedback" id="snc-category-feedback" role="status"></p>
-    <div class="snc-menu-results"><h3>Existing Categories</h3><span id="snc-category-total"><?= count($categories) ?> total</span></div>
+    <div class="snc-menu-results"><h3>Existing Categories</h3><span id="snc-category-total"><?= count($allCategories) ?> total</span></div>
     <div class="snc-category-list" role="region" aria-label="Existing categories" tabindex="0">
       <div class="snc-category-columns" aria-hidden="true"><span>Category name</span><span>Items</span><span>Action</span></div>
-      <?php foreach ($categories as $cat): ?>
-      <form data-menu-save class="snc-category-row snc-category-row--existing">
+      <?php foreach ($allCategories as $cat): ?>
+      <form data-menu-save class="snc-category-row snc-category-row--existing" data-archived-at="<?= snc_menu_escape($cat['archived_at']??'') ?>" data-total-count="<?= (int)$cat['total_count'] ?>">
         <input type="hidden" name="action" value="rename_category"><input type="hidden" name="id" value="<?= (int) $cat['id'] ?>">
         <div class="snc-category-name"><span data-category-name><?= snc_menu_escape($cat['name']) ?></span><input name="name" maxlength="60" required value="<?= snc_menu_escape($cat['name']) ?>" aria-label="New name for <?= snc_menu_escape($cat['name']) ?>" hidden></div>
-        <span class="snc-menu-count" aria-label="<?= (int) $cat['item_count'] ?> items in <?= snc_menu_escape($cat['name']) ?>"><?= (int) $cat['item_count'] ?></span>
+        <span class="snc-menu-count" aria-label="<?= (int) $cat['total_count'] ?> items including archived items in <?= snc_menu_escape($cat['name']) ?>"><?= (int) $cat['total_count'] ?></span>
         <div class="snc-category-actions"><button class="snc-menu-button" type="button" data-category-edit aria-label="Edit <?= snc_menu_escape($cat['name']) ?>">Edit</button><button class="snc-menu-button snc-menu-button--primary" type="submit" hidden>Save</button><button class="snc-menu-button" type="button" data-category-cancel hidden>Cancel</button></div>
         <span class="snc-menu-error" role="status" data-form-message></span>
       </form>
       <?php endforeach; ?>
-      <?php if (!$categories): ?><p class="snc-menu-hint">No categories yet. Add your first category above.</p><?php endif; ?>
+      <?php if (!$allCategories): ?><p class="snc-menu-hint">No categories yet. Add your first category above.</p><?php endif; ?>
     </div>
-    <p class="snc-menu-hint snc-menu-note">Category renames apply to menu items. Past orders stay unchanged.</p>
+    <p class="snc-menu-hint snc-menu-note">Item counts include archived items. Move all items before archiving or deleting a category. Past orders stay unchanged.</p>
   </dialog>
 </body>
 </html>

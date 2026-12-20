@@ -94,14 +94,49 @@
     const error = node('span', undefined, 'snc-menu-error');
     error.dataset.formMessage = ''; error.setAttribute('role', 'status');
     form.append(nameCell, count, actions, error);
+    updateCategoryActions(form, category);
     return form;
   }
+  function updateCategoryActions(row, category) {
+    row.dataset.archivedAt = category.archived_at || '';
+    row.dataset.totalCount = String(category.total_count ?? category.item_count ?? 0);
+    const archived = Boolean(row.dataset.archivedAt);
+    let badge = row.querySelector('.snc-category-archived');
+    if (!badge) {
+      badge = node('small', 'Archived', 'snc-category-archived');
+      row.querySelector('.snc-category-name').appendChild(badge);
+    }
+    badge.hidden = !archived;
+    row.querySelector('[data-category-edit]').hidden = archived || row.dataset.editing === 'true';
+    row.querySelector('.snc-category-more')?.remove();
+    const menu = node('details', undefined, 'snc-category-more');
+    menu.hidden = row.dataset.editing === 'true';
+    const summary = node('summary', '⋯', 'snc-menu-button');
+    summary.setAttribute('aria-label', `More actions for ${category.name}`);
+    const options = node('div', undefined, 'snc-category-more-options');
+    [[archived ? 'restore_category' : 'archive_category', archived ? 'Restore' : 'Archive'], ['delete_category', 'Delete']].forEach(([action, label]) => {
+      const button = node('button', label, 'snc-menu-button' + (action === 'delete_category' ? ' snc-delete' : ''));
+      button.type = 'button'; button.dataset.categoryAction = action;
+      button.disabled = action !== 'restore_category' && Number(row.dataset.totalCount) > 0;
+      if (button.disabled) button.title = 'Move all items, including archived items, to another category first.';
+      options.appendChild(button);
+    });
+    if (Number(row.dataset.totalCount) > 0) options.appendChild(node('small', 'Move all items first.'));
+    menu.append(summary, options);
+    row.querySelector('.snc-category-actions').appendChild(menu);
+  }
+  categoryDialog.querySelectorAll('.snc-category-row--existing').forEach(row => updateCategoryActions(row, {
+    name: row.elements.name.value, archived_at: row.dataset.archivedAt, total_count: row.dataset.totalCount,
+  }));
   function refreshCategoryControls() {
     categoryDialog.querySelectorAll('.snc-category-row--existing').forEach(row=>{
       row.elements.name.disabled=categorySaving;
       row.querySelector('[data-category-edit]').disabled=categorySaving;
       row.querySelector('[data-category-cancel]').disabled=categorySaving;
       row.querySelector('[type="submit"]').disabled=categorySaving || row.dataset.editing!=='true' || row.elements.name.value.trim()===row.elements.name.defaultValue.trim();
+      row.querySelectorAll('[data-category-action]').forEach(button => {
+        button.disabled = categorySaving || (button.dataset.categoryAction !== 'restore_category' && Number(row.dataset.totalCount) > 0);
+      });
     });
     categoryDialog.querySelector('.snc-category-row--new [type="submit"]').disabled=categorySaving;
   }
@@ -109,7 +144,8 @@
     row.dataset.editing=String(editing);
     row.elements.name.hidden=!editing;
     row.querySelector('[data-category-name]').hidden=editing;
-    row.querySelector('[data-category-edit]').hidden=editing;
+    row.querySelector('[data-category-edit]').hidden=editing || Boolean(row.dataset.archivedAt);
+    row.querySelector('.snc-category-more').hidden=editing;
     row.querySelector('[type="submit"]').hidden=!editing;
     row.querySelector('[data-category-cancel]').hidden=!editing;
     if(!editing){row.elements.name.value=row.elements.name.defaultValue;row.querySelector('[data-form-message]').textContent='';}
@@ -129,6 +165,27 @@
       document.getElementById('snc-category-feedback').textContent='';setCategoryEditing(row,Boolean(edit));
     }
   });
+  categoryDialog.addEventListener('click', async event => {
+    const button = event.target.closest('[data-category-action]');
+    if (!button || button.disabled || categorySaving) return;
+    const row = button.closest('form');
+    const action = button.dataset.categoryAction;
+    const name = row.elements.name.defaultValue;
+    if (action === 'delete_category' && !window.confirm(`Permanently delete the empty category “${name}”? This cannot be undone.`)) return;
+    const error = row.querySelector('[data-form-message]');
+    error.textContent = '';
+    categorySaving = true; refreshCategoryControls();
+    try {
+      const response = await fetch('../api/menu.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf.value, Accept: 'application/json' },
+        body: JSON.stringify({ action, id: row.elements.id.value, name, archived_at: row.dataset.archivedAt }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to update this category.');
+      syncCategories(result);
+      document.getElementById('snc-category-feedback').textContent = result.message;
+      categoryDialog.querySelector('.snc-category-row--new input[name="name"]').focus();
+    } catch (issue) { error.textContent = issue.message || 'Unable to update this category. Try again.'; }
+    finally { categorySaving = false; refreshCategoryControls(); }
+  });
   categoryDialog.addEventListener('close',()=>{if(!categorySaving)closeUnchangedCategories();});
   categoryDialog.addEventListener('input',event=>{if(event.target.name==='name')refreshCategoryControls();});
   categoryDialog.addEventListener('keydown',event=>{
@@ -139,12 +196,15 @@
   refreshCategoryControls();
   function syncCategories(result) {
     const categories = result.categories;
+    const allCategories = result.all_categories || categories;
     const changed = categories.find((entry) => String(entry.id) === String(result.category_id));
     const list = categoryDialog.querySelector('.snc-category-list');
     const rows = new Map(Array.from(list.querySelectorAll('form')).map((form) => [form.elements.id.value, form]));
+    const ids = new Set(allCategories.map(category => String(category.id)));
+    rows.forEach((row, id) => { if (!ids.has(id)) row.remove(); });
     const addForm = categoryDialog.querySelector('.snc-category-row--new');
     list.querySelector('.snc-menu-hint')?.remove();
-    categories.forEach((category, index) => {
+    allCategories.forEach((category, index) => {
       let row = rows.get(String(category.id));
       const isNew = !row;
       if (isNew) row = categoryRow(category);
@@ -154,17 +214,19 @@
         row.querySelector('[data-category-name]').textContent=category.name;
         setCategoryEditing(row,false,false);
       }
+      updateCategoryActions(row, category);
       row.elements.name.setAttribute('aria-label', `New name for ${category.name}`);
       row.querySelector('[data-category-edit]').setAttribute('aria-label',`Edit ${category.name}`);
       row.querySelector('[data-category-cancel]').setAttribute('aria-label',`Cancel editing ${category.name}`);
       const count = row.querySelector('.snc-menu-count');
-      count.textContent = category.item_count;
-      count.setAttribute('aria-label', `${category.item_count} items in ${category.name}`);
+      count.textContent = category.total_count ?? category.item_count;
+      count.setAttribute('aria-label', `${category.total_count ?? category.item_count} items including archived items in ${category.name}`);
       row.querySelector('[type="submit"]').setAttribute('aria-label', `Save new name for ${category.name}`);
       // The first child is the shared column header.
       if (list.children[index + 1] !== row) list.insertBefore(row, list.children[index + 1] || null);
     });
-    document.getElementById('snc-category-total').textContent = `${categories.length} total`;
+    document.getElementById('snc-category-total').textContent = `${allCategories.length} total`;
+    if (!allCategories.length) list.appendChild(node('p', 'No categories yet. Add your first category above.', 'snc-menu-hint'));
     const filter = document.querySelector('.snc-stock-search select[name="category"]');
     const selectedFilter = changed && filter.value === result.old_name ? changed.name : filter.value;
     const selectedItem = itemForm.elements.category_id.value;
@@ -195,7 +257,7 @@
       }
     }
     if (categories.length) itemForm.querySelector('.snc-menu-hint')?.remove();
-    if (result.old_name === null) {
+    if (result.category_action === 'add_category') {
       addForm.elements.name.value = '';
       if (categoryDialog.open) addForm.elements.name.focus();
     }

@@ -685,6 +685,10 @@ Changes are audited and revision checks reject conflicting stale saves; repeatin
 
 Existing installations: apply `database/kitchen-availability.sql`, applied locally and included in the fresh schema. Run `D:/xampp/php/php.exe tests/kitchen-availability.php` and `D:/xampp/php/php.exe tests/audit-trail.php`. Code-only UI checks covered the dialog, saving, search, filtering, and empty states. No browser checks were performed.
 
+### Category archive and deletion
+
+Manage Categories includes a three-dot menu for Archive, Restore, and Delete. Categories must contain no menu items (including archived items) before archiving or deletion. Archived categories remain visible in category management with an Archived label and are excluded from item creation and category filters. Deletes require confirmation. Category changes are audited; item saves lock and validate the active category. Apply `database/category-archive.sql` for existing installations (applied locally); fresh schemas include the column. Run `D:/xampp/php/php.exe tests/menu-categories.php` for rolled-back archive, restore, deletion, stale-state, and item-count checks.
+
 ### Re-editable menu photos
 
 Menu photo edits preserve the original upload and store zoom and position separately. Reopening Edit restores the saved crop; Reset returns to the preserved original. Existing installations need `database/menu-image-sources.sql` (applied locally); new installations include it in `database/schema.sql`. Photos cropped before this change have only their saved pixels available until the original is uploaded again. `node tests/menu-photo-editor.js` checks reloading, repeated cropping, reset, and replacement uploads without browser automation.

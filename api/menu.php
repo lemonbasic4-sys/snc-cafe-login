@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/audit.php';
+require_once __DIR__ . '/../includes/menu-categories.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 function snc_menu_json(int $status, array $data): void {
@@ -22,9 +23,10 @@ $isMultipart = str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-d
 $data = $isMultipart ? $_POST : json_decode(file_get_contents('php://input') ?: '', true);
 if (!is_array($data)) snc_menu_json(400, ['ok' => false, 'message' => 'Invalid request.']);
 $action = $data['action'] ?? '';
-if (!in_array($action, ['restore_item', 'delete_item', 'save_item', 'availability', 'add_category', 'rename_category'], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
+$categoryActions=['add_category','rename_category','archive_category','restore_category','delete_category'];
+if (!in_array($action, ['restore_item', 'delete_item', 'save_item', 'availability', ...$categoryActions], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
 $id = filter_var($data['id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-if ($id === false || (in_array($action, ['availability','delete_item','restore_item'], true) && $id === 0) || ($action === 'rename_category' && $id === 0)) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a valid item or category.']);
+if ($id === false || ($id===0 && $action!=='add_category' && $action!=='save_item')) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a valid item or category.']);
 $name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
 if (!in_array($action, ['availability','restore_item'], true)) {
     $maxLength = in_array($action, ['save_item','delete_item'], true) ? 120 : 60;
@@ -99,8 +101,12 @@ try {
         $id = (int) $pdo->lastInsertId();
         $message = 'Category added.';
         $auditType='category';$auditTarget=$id;$auditAction='category_created';$auditAfter=['name'=>$name];
+    } elseif (in_array($action,['archive_category','restore_category','delete_category'],true)) {
+        if (!is_string($data['archived_at']??null)) throw new RuntimeException('Refresh the category list and try again.');
+        $change=snc_menu_category_change($pdo,$id,$name,$action,$data['archived_at']);
+        $auditType='category';$auditAction=$change['action'];$auditBefore=$change['before'];$auditAfter=$change['after'];$message=$change['message'];
     } elseif ($action === 'rename_category') {
-        $stmt = $pdo->prepare('SELECT name FROM menu_categories WHERE id = ? FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT name FROM menu_categories WHERE id = ? AND archived_at IS NULL FOR UPDATE');
         $stmt->execute([$id]);
         $oldName = $stmt->fetchColumn();
         if ($oldName === false) throw new RuntimeException('Category no longer exists. Refresh and try again.');
@@ -158,7 +164,7 @@ try {
         $message = (int) $data['is_available'] === 1 ? 'Item made available.' : 'Item made unavailable.';
         $auditAction='availability_changed';$auditName=$oldItem['name'];$auditAfter=array_replace($oldItem,['availability_status'=>(int)$data['is_available']?'available':'sold_out','is_available'=>(int)$data['is_available']]);
     } else {
-        $stmt = $pdo->prepare('SELECT name FROM menu_categories WHERE id = ? FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT name FROM menu_categories WHERE id = ? AND archived_at IS NULL FOR UPDATE');
         $stmt->execute([$categoryId]);
         $category = $stmt->fetchColumn();
         if ($category === false) throw new RuntimeException('Category no longer exists. Refresh and try again.');
@@ -218,10 +224,11 @@ try {
     }
     if($action==='rename_category'&&$oldName===$name)$auditAfter=$auditBefore;
     snc_audit_write($pdo,$user,'menu',$auditAction,$auditType,$auditTarget,$auditName,$auditBefore,$auditAfter);
-    if (in_array($action, ['add_category', 'rename_category'], true)) {
-        $categories = $pdo->query('SELECT c.id, c.name, COUNT(m.id) AS item_count FROM menu_categories c LEFT JOIN menu_items m ON m.category = c.name AND m.archived_at IS NULL GROUP BY c.id, c.name ORDER BY c.name')->fetchAll();
+    if (in_array($action, $categoryActions, true)) {
+        $allCategories=snc_menu_categories($pdo);
+        $categories=array_values(array_filter($allCategories,fn($c)=>$c['archived_at']===null));
         $pdo->commit();
-        snc_menu_json(200, ['ok' => true, 'message' => $message, 'categories' => $categories, 'category_id' => $id, 'old_name' => $oldName ?? null]);
+        snc_menu_json(200, ['ok' => true, 'message' => $message, 'categories' => $categories, 'all_categories'=>$allCategories, 'category_action'=>$action, 'category_id' => $id, 'old_name' => $oldName ?? null]);
     }
     $pdo->commit();
     snc_set_flash('success', $message, 'Menu Updated');

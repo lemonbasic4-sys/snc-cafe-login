@@ -113,9 +113,9 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
   <dialog class="snc-menu-dialog" id="snc-movement-dialog" aria-labelledby="snc-movement-title">
     <div class="snc-menu-dialog__head"><div><h2 id="snc-movement-title">Adjust Stock</h2><p class="snc-menu-hint" id="snc-movement-ingredient"></p></div><button class="snc-menu-button" type="button" data-inventory-close>Close</button></div>
     <form data-inventory-save id="snc-movement-form"><input type="hidden" name="action" value="movement"><input type="hidden" name="id"><input type="hidden" name="request_key">
-      <div class="snc-item-fields"><label class="snc-item-fields__wide">Movement type<select name="movement_type"><?php foreach(SNC_MANUAL_MOVEMENTS as $key): ?><option value="<?= $key ?>"><?= SNC_INVENTORY_TYPES[$key] ?></option><?php endforeach; ?></select></label>
+      <div class="snc-item-fields"><label class="snc-item-fields__wide">Movement type<select name="movement_type"><?php foreach(['correction_in','correction_out'] as $key): ?><option value="<?= $key ?>"><?= SNC_INVENTORY_TYPES[$key] ?></option><?php endforeach; ?></select></label>
       <label>Quantity<input name="quantity" type="number" min="0.001" max="9999999.999" step="0.001" required></label><label>Entry unit<select name="entry_unit"></select></label>
-      <label class="snc-item-fields__wide">Reason (optional)<input name="reason" maxlength="240" placeholder="e.g. Delivery reference or correction reason"></label></div>
+      <label class="snc-item-fields__wide">Reason (optional)<input name="reason" maxlength="240" placeholder="e.g. Stock count correction"></label></div>
       <p class="snc-menu-hint" id="snc-movement-hint"></p><div class="snc-stock-preview" aria-live="polite" aria-atomic="true"><span>Resulting balance</span><strong id="snc-stock-preview">Enter a quantity to preview the balance.</strong><small>Based on the displayed stock. The latest balance is checked when saving.</small></div><p class="snc-menu-error" role="status" data-form-message></p>
       <div class="snc-menu-actions"><button class="snc-menu-button" type="button" data-inventory-close>Cancel</button><button class="snc-menu-button snc-menu-button--primary" type="submit">Save Adjustment</button></div>
     </form>
