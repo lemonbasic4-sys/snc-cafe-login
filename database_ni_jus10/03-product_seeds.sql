@@ -95,8 +95,7 @@ INSERT INTO `menu_items` (`name`, `category`, `price`, `is_available`, `availabi
   ('Blueberry', 'Soda', 59.00, 1, 'available'),
   ('Green Apple', 'Soda', 59.00, 1, 'available'),
   ('Lychee', 'Soda', 59.00, 1, 'available'),
-  ('Strawberry Soda', 'Soda', 59.00, 1, 'available');
-
+  ('Strawberry Soda', 'Soda', 59.00, 1, 'available')
 ON DUPLICATE KEY UPDATE `name` = `menu_items`.`name`;
 
 -- Finished products use the existing movement ledger, separate from recipe ingredients.
