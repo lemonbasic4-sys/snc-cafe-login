@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-function snc_get_db(): PDO
+function snc_get_db(bool $reconnect = false): PDO
 {
     static $pdo = null;
-    if ($pdo instanceof PDO) {
+    if (!$reconnect && $pdo instanceof PDO) {
         return $pdo;
     }
     $host = getenv('SNC_DB_HOST') ?: '127.0.0.1';

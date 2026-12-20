@@ -142,7 +142,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $status = null;
 $backups = [];
 try {
-    $status = snc_backup_status(snc_get_db());
+    try {
+        $status = snc_backup_status(snc_get_db());
+    } catch (Throwable $e) {
+        $status = snc_backup_status(snc_get_db(true));
+    }
     $backups = snc_backup_list_files();
 } catch (Throwable $e) {
     $error = $error !== '' ? $error : 'Could not inspect system backup status.';

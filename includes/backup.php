@@ -384,18 +384,28 @@ function snc_backup_split_sql(string $sql): array
     $inSingle = false;
     $inDouble = false;
     $inBacktick = false;
+    $i = 0;
 
-    for ($i = 0; $i < $len; $i++) {
-        $ch = $sql[$i];
-        $next = $i + 1 < $len ? $sql[$i + 1] : '';
-
+    while ($i < $len) {
         if (!$inSingle && !$inDouble && !$inBacktick) {
+            $span = strcspn($sql, "-/'\"`;", $i);
+            if ($span > 0) {
+                $buffer .= substr($sql, $i, $span);
+                $i += $span;
+                if ($i >= $len) {
+                    break;
+                }
+            }
+
+            $ch = $sql[$i];
+            $next = $i + 1 < $len ? $sql[$i + 1] : '';
+
             if ($ch === '-' && $next === '-') {
                 $nl = strpos($sql, "\n", $i);
                 if ($nl === false) {
                     break;
                 }
-                $i = $nl;
+                $i = $nl + 1;
                 continue;
             }
             if ($ch === '/' && $next === '*') {
@@ -403,49 +413,91 @@ function snc_backup_split_sql(string $sql): array
                 if ($end === false) {
                     break;
                 }
-                $i = $end + 1;
+                $i = $end + 2;
                 continue;
             }
-        }
-
-        if ($ch === "'" && !$inDouble && !$inBacktick) {
-            $escaped = ($i > 0 && $sql[$i - 1] === '\\');
-            if ($escaped) {
-                $slashes = 0;
-                for ($j = $i - 1; $j >= 0 && $sql[$j] === '\\'; $j--) {
-                    $slashes++;
+            if ($ch === "'") {
+                $inSingle = true;
+                $buffer .= $ch;
+                $i++;
+                continue;
+            }
+            if ($ch === '"') {
+                $inDouble = true;
+                $buffer .= $ch;
+                $i++;
+                continue;
+            }
+            if ($ch === '`') {
+                $inBacktick = true;
+                $buffer .= $ch;
+                $i++;
+                continue;
+            }
+            if ($ch === ';') {
+                $trimmed = trim($buffer);
+                if ($trimmed !== '') {
+                    $statements[] = $trimmed;
                 }
-                $escaped = ($slashes % 2) === 1;
+                $buffer = '';
+                $i++;
+                continue;
             }
-            if (!$escaped) {
-                $inSingle = !$inSingle;
-            }
-        } elseif ($ch === '"' && !$inSingle && !$inBacktick) {
-            $escaped = ($i > 0 && $sql[$i - 1] === '\\');
-            if ($escaped) {
-                $slashes = 0;
-                for ($j = $i - 1; $j >= 0 && $sql[$j] === '\\'; $j--) {
-                    $slashes++;
-                }
-                $escaped = ($slashes % 2) === 1;
-            }
-            if (!$escaped) {
-                $inDouble = !$inDouble;
-            }
-        } elseif ($ch === '`' && !$inSingle && !$inDouble) {
-            $inBacktick = !$inBacktick;
-        }
 
-        if ($ch === ';' && !$inSingle && !$inDouble && !$inBacktick) {
-            $trimmed = trim($buffer);
-            if ($trimmed !== '') {
-                $statements[] = $trimmed;
-            }
-            $buffer = '';
+            $buffer .= $ch;
+            $i++;
             continue;
         }
 
-        $buffer .= $ch;
+        if ($inSingle) {
+            $span = strcspn($sql, "\\'", $i);
+            if ($span > 0) {
+                $buffer .= substr($sql, $i, $span);
+                $i += $span;
+                if ($i >= $len) {
+                    break;
+                }
+            }
+            if ($sql[$i] === '\\') {
+                $buffer .= substr($sql, $i, $i + 1 < $len ? 2 : 1);
+                $i += $i + 1 < $len ? 2 : 1;
+                continue;
+            }
+            $buffer .= "'";
+            $inSingle = false;
+            $i++;
+            continue;
+        }
+
+        if ($inDouble) {
+            $span = strcspn($sql, '\\"', $i);
+            if ($span > 0) {
+                $buffer .= substr($sql, $i, $span);
+                $i += $span;
+                if ($i >= $len) {
+                    break;
+                }
+            }
+            if ($sql[$i] === '\\') {
+                $buffer .= substr($sql, $i, $i + 1 < $len ? 2 : 1);
+                $i += $i + 1 < $len ? 2 : 1;
+                continue;
+            }
+            $buffer .= '"';
+            $inDouble = false;
+            $i++;
+            continue;
+        }
+
+        // Inside backtick identifier
+        $close = strpos($sql, '`', $i);
+        if ($close === false) {
+            $buffer .= substr($sql, $i);
+            break;
+        }
+        $buffer .= substr($sql, $i, $close - $i + 1);
+        $inBacktick = false;
+        $i = $close + 1;
     }
 
     $trimmed = trim($buffer);
@@ -454,6 +506,21 @@ function snc_backup_split_sql(string $sql): array
     }
 
     return $statements;
+}
+
+function snc_backup_extract_covered_image_insert_id(string $sql): ?int
+{
+    if (!preg_match('/^INSERT\s+INTO\s+`?menu_item_images`?\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)$/is', $sql, $m)) {
+        return null;
+    }
+    $cols = array_map(static fn(string $c): string => trim($c, " \t\r\n`"), explode(',', $m[1]));
+    if (($cols[0] ?? '') !== 'menu_item_id') {
+        return null;
+    }
+    if (preg_match('/^\s*\'?(\d+)\'?\s*,\s*\'image\/(?:jpeg|png|webp)\'\s*,\s*(?:0x[0-9a-f]*|\'\')\s*$/i', $m[2], $idMatch)) {
+        return (int) $idMatch[1];
+    }
+    return null;
 }
 
 function snc_backup_restore(PDO $pdo, string $zipPath): array
@@ -492,25 +559,18 @@ function snc_backup_restore(PDO $pdo, string $zipPath): array
             throw new InvalidArgumentException('Backup database.sql contains no executable statements.');
         }
 
-        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-        try {
-            foreach ($statements as $sql) {
-                $pdo->exec($sql);
-            }
-        } finally {
-            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-        }
+        $packetRow = $pdo->query("SHOW VARIABLES LIKE 'max_allowed_packet'")->fetch(PDO::FETCH_NUM);
+        $maxPacket = isset($packetRow[1]) && (int) $packetRow[1] > 0 ? (int) $packetRow[1] : 1048576;
+        // Leave headroom for MySQL protocol framing and CONCAT() evaluation.
+        $maxSafePacketBytes = max(65536, $maxPacket - 4096);
+        $chunkSize = max(65536, min(524288, (int) floor($maxPacket * 0.5)));
 
-        // Explicitly verify and re-sync every retained menu image from images/menu_items/
-        $restoredImages = 0;
+        // Pre-validate retained menu images before dropping/replacing any database tables.
         $indexRaw = $zip->getFromName('images/menu_items/index.json');
         $imageItems = is_string($indexRaw) ? json_decode($indexRaw, true) : ($manifest['images']['items'] ?? []);
+        $validatedImages = [];
+        $coveredImageIds = [];
         if (is_array($imageItems) && $imageItems) {
-            $imgStmt = $pdo->prepare(
-                'INSERT INTO menu_item_images (menu_item_id, mime_type, image_data)
-                 VALUES (?, ?, ?)
-                 ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), image_data = VALUES(image_data)'
-            );
             foreach ($imageItems as $item) {
                 if (!is_array($item)) {
                     continue;
@@ -529,7 +589,97 @@ function snc_backup_restore(PDO $pdo, string $zipPath): array
                 if ($expectedHash !== '' && !hash_equals($expectedHash, hash('sha256', $bin))) {
                     throw new RuntimeException('Image checksum mismatch for ' . $archivePath);
                 }
-                $imgStmt->execute([$menuItemId, $mimeType, $bin]);
+                $binLen = strlen($bin);
+                if ($binLen > $maxSafePacketBytes) {
+                    throw new RuntimeException(sprintf(
+                        'Retained image %s (%s KB) exceeds MySQL max_allowed_packet (%s KB). Increase max_allowed_packet (e.g. 64M) under [mysqld] in my.ini, restart MySQL, and try restoring again.',
+                        basename($archivePath),
+                        number_format($binLen / 1024, 1),
+                        number_format($maxPacket / 1024, 1)
+                    ));
+                }
+                unset($bin);
+                $validatedImages[] = [
+                    'menu_item_id' => $menuItemId,
+                    'mime_type' => $mimeType,
+                    'archive_path' => $archivePath,
+                    'expected_bytes' => $binLen,
+                ];
+                $coveredImageIds[$menuItemId] = true;
+            }
+        }
+
+        // Check that no executable SQL statement exceeds max_allowed_packet.
+        $filteredStatements = [];
+        foreach ($statements as $sql) {
+            if ($coveredImageIds) {
+                $coveredId = snc_backup_extract_covered_image_insert_id($sql);
+                if ($coveredId !== null && isset($coveredImageIds[$coveredId])) {
+                    // Restored below from raw binary file in images/menu_items/ to avoid doubled hex SQL packets.
+                    continue;
+                }
+            }
+            if (strlen($sql) > $maxSafePacketBytes) {
+                throw new RuntimeException(sprintf(
+                    'A SQL statement in database.sql (%s KB) exceeds MySQL max_allowed_packet (%s KB). Increase max_allowed_packet (e.g. 64M) under [mysqld] in my.ini, restart MySQL, and try restoring again.',
+                    number_format(strlen($sql) / 1024, 1),
+                    number_format($maxPacket / 1024, 1)
+                ));
+            }
+            $filteredStatements[] = $sql;
+        }
+
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            foreach ($filteredStatements as $sql) {
+                $pdo->exec($sql);
+            }
+        } finally {
+            try {
+                $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+            } catch (Throwable $ignore) {
+                // Keep the original restore exception visible if the connection was dropped.
+            }
+        }
+
+        // Explicitly restore and verify every retained menu image from images/menu_items/
+        // using chunked binary appends so restores stay safely under low max_allowed_packet limits.
+        $restoredImages = 0;
+        if ($validatedImages) {
+            $imgStmt = $pdo->prepare(
+                'INSERT INTO menu_item_images (menu_item_id, mime_type, image_data)
+                 VALUES (?, ?, ?)
+                 ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), image_data = VALUES(image_data)'
+            );
+            $appendStmt = $pdo->prepare(
+                'UPDATE menu_item_images SET image_data = CONCAT(image_data, ?) WHERE menu_item_id = ?'
+            );
+            $lenStmt = $pdo->prepare('SELECT LENGTH(image_data) FROM menu_item_images WHERE menu_item_id = ?');
+
+            foreach ($validatedImages as $item) {
+                $bin = $zip->getFromName($item['archive_path']);
+                if (!is_string($bin)) {
+                    throw new RuntimeException('Backup is missing retained image file: ' . $item['archive_path']);
+                }
+                $binLen = strlen($bin);
+                if ($binLen <= $chunkSize) {
+                    $imgStmt->execute([$item['menu_item_id'], $item['mime_type'], $bin]);
+                } else {
+                    $imgStmt->execute([$item['menu_item_id'], $item['mime_type'], substr($bin, 0, $chunkSize)]);
+                    for ($offset = $chunkSize; $offset < $binLen; $offset += $chunkSize) {
+                        $appendStmt->execute([substr($bin, $offset, $chunkSize), $item['menu_item_id']]);
+                    }
+                    $lenStmt->execute([$item['menu_item_id']]);
+                    $storedLen = (int) $lenStmt->fetchColumn();
+                    if ($storedLen !== $binLen) {
+                        throw new RuntimeException(sprintf(
+                            'Image restore size mismatch for %s (expected %d bytes, got %d bytes). Check MySQL max_allowed_packet.',
+                            $item['archive_path'],
+                            $binLen,
+                            $storedLen
+                        ));
+                    }
+                }
                 $restoredImages++;
             }
         }
