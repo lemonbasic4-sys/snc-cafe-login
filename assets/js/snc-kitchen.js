@@ -185,6 +185,12 @@
     preparing: { next: 'ready', label: 'Mark Ready' },
     ready: { next: 'completed', label: 'Complete Order' }
   };
+  function statusIcon(status) {
+    const icon = document.createElement('span');
+    icon.className = 'snc-ticket__status-icon snc-ticket__status-icon--' + status;
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
+  }
 
   function renderTickets() {
     ticketGrid.innerHTML = '';
@@ -259,7 +265,10 @@
 
       const badge = document.createElement('span');
       badge.className = 'snc-ticket__badge';
-      badge.textContent = order.kitchen_status;
+      badge.appendChild(statusIcon(order.kitchen_status));
+      const statusLabel = document.createElement('span');
+      statusLabel.textContent = order.kitchen_status;
+      badge.appendChild(statusLabel);
 
       head.appendChild(left);
       const headRight = document.createElement('div');
@@ -370,8 +379,16 @@
       const progressLabel=document.createElement('span');progressLabel.textContent=`Prepared: ${preparedUnits} / ${totalUnits}`;
       const progress=document.createElement('progress');progress.max=Math.max(1,totalUnits);progress.value=preparedUnits;progress.setAttribute('aria-label','Prepared item quantities');
       progressBox.appendChild(progressLabel);progressBox.appendChild(progress);
-      if(order.kitchen_status==='pending' || (order.kitchen_status==='preparing' && preparedUnits!==totalUnits)){
+      if(order.kitchen_status==='pending' || (order.kitchen_status==='preparing' && (!totalUnits || preparedUnits!==totalUnits))){
         const hint=document.createElement('small');hint.className='snc-ticket__progress-hint';hint.textContent=order.kitchen_status==='pending'?'Start preparing to check items.':'Prepare all items to enable Mark Ready.';progressBox.appendChild(hint);
+      }
+      if ((order.kitchen_status==='preparing' && totalUnits>0 && preparedUnits===totalUnits) || order.kitchen_status==='ready') {
+        const note=document.createElement('div');
+        note.className='snc-ticket__completion-note';
+        note.appendChild(statusIcon(order.kitchen_status));
+        const text=document.createElement('span');
+        text.textContent=order.kitchen_status==='ready'?'Ready for serving':'All items prepared — mark ready';
+        note.appendChild(text);progressBox.appendChild(note);
       }
       card.appendChild(progressBox);
       card.appendChild(itemsList);
@@ -382,6 +399,7 @@
         btn.type = 'button';
         btn.className = 'snc-ticket__btn';
         btn.textContent = action.label;
+        btn.appendChild(statusIcon(order.kitchen_status==='pending'?'start':'ready'));
         btn.disabled = preparationBusy || (order.kitchen_status==='preparing' && (!totalUnits || preparedUnits!==totalUnits));
         if(order.kitchen_status==='preparing' && preparedUnits!==totalUnits)btn.title='Prepare every item to mark this order ready';
         btn.addEventListener('click', () => updateStatus(order.id, action.next, btn));

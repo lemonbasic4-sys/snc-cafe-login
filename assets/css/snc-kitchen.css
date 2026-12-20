@@ -157,7 +157,7 @@ button:focus-visible {
 
 .snc-ticket-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
 }
@@ -325,7 +325,12 @@ button:focus-visible {
   font-size: 13.5px;
 }
 
+@media (max-width: 1100px) {
+  .snc-ticket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 650px) {
+  .snc-ticket-grid { grid-template-columns: minmax(0, 1fr); }
   .snc-kitchen-main {
     padding: 14px;
   }
@@ -432,3 +437,53 @@ button:focus-visible {
 .snc-availability-pending { display: block; margin-top: 4px; color: #7c4c0c; font-size: 10px; font-weight: 650; }
 
 .snc-history-link { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Strong stage cues: labels and icons supplement the header and progress colors. */
+.snc-ticket { border-top-width: 8px; }
+.snc-ticket--pending { border-top-color: #9c9389; }
+.snc-ticket--preparing { border-top-color: #d68a09; }
+.snc-ticket--ready { border-top-color: #35724e; }
+.snc-ticket__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 32px minmax(20px, auto) 16px; align-items: center; gap: 4px 10px; min-height: 112px; padding-block: 14px; }
+.snc-ticket__head > div:first-child, .snc-ticket__head-right { display: contents; }
+.snc-ticket__head .snc-ticket__num { grid-column: 1; grid-row: 1; }
+.snc-ticket__head .snc-ticket__badge { grid-column: 2; grid-row: 1; justify-self: end; }
+.snc-ticket__head .snc-ticket__meta { grid-column: 1 / -1; grid-row: 2; margin: 0; line-height: 1.3; }
+.snc-ticket__head .snc-ticket__reference { grid-column: 1; grid-row: 3; margin: 0; line-height: 1.3; }
+.snc-ticket__head .snc-ticket__received { grid-column: 2; grid-row: 3; justify-self: end; }
+.snc-ticket--preparing .snc-ticket__head { background: #ffe7bf; color: #493015; }
+.snc-ticket--ready .snc-ticket__head { background: #e2efdf; color: #244d35; }
+.snc-ticket--preparing :is(.snc-ticket__meta, .snc-ticket__received) { color: #493015; }
+.snc-ticket--preparing .snc-ticket__reference { color: #75532a; }
+.snc-ticket--ready :is(.snc-ticket__meta, .snc-ticket__received) { color: #244d35; }
+.snc-ticket--ready .snc-ticket__reference { color: #4e6d53; }
+.snc-ticket__badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; font-size: 13px; line-height: 1.2; }
+.snc-ticket--pending .snc-ticket__badge { background: #eeeae4; color: #4d433a; }
+.snc-ticket--preparing .snc-ticket__badge { background: #fff5df; color: #825007; }
+.snc-ticket--ready .snc-ticket__badge { background: #cce4cc; color: #245634; }
+.snc-ticket__status-icon { display: inline-block; flex: none; width: 19px; height: 19px; background: currentColor; mask: var(--snc-stage-icon) center / contain no-repeat; -webkit-mask: var(--snc-stage-icon) center / contain no-repeat; }
+.snc-ticket__status-icon--pending { --snc-stage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E"); }
+.snc-ticket__status-icon--preparing { --snc-stage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 11h18M2 14h3m14 0h3M8 3c-2 2 2 3 0 5m4-6c-2 2 2 3 0 5m4-4c-2 2 2 3 0 5'/%3E%3C/svg%3E"); }
+.snc-ticket__status-icon--ready { --snc-stage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m7 12 3 3 7-7'/%3E%3C/svg%3E"); }
+.snc-ticket__status-icon--start { --snc-stage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4v16l13-8z'/%3E%3C/svg%3E"); }
+.snc-ticket__preparation { border-left: 1px solid #e4d6c6; padding-left: 14px; }
+.snc-ticket__progress > span { font-weight: 650; }
+.snc-ticket__progress progress { appearance: none; display: block; border: 0; height: 9px; overflow: hidden; border-radius: 999px; background: #dfdcD7; }
+.snc-ticket__progress progress::-webkit-progress-bar { background: #dfdcd7; border-radius: 999px; }
+.snc-ticket__progress progress::-webkit-progress-value { background: #938a80; border-radius: 999px; }
+.snc-ticket__progress progress::-moz-progress-bar { background: #938a80; border-radius: 999px; }
+.snc-ticket--preparing .snc-ticket__progress progress { accent-color: #c88308; }
+.snc-ticket--preparing .snc-ticket__progress progress::-webkit-progress-value { background: #c88308; }
+.snc-ticket--preparing .snc-ticket__progress progress::-moz-progress-bar { background: #c88308; }
+.snc-ticket--ready .snc-ticket__progress progress::-webkit-progress-value { background: #35724e; }
+.snc-ticket--ready .snc-ticket__progress progress::-moz-progress-bar { background: #35724e; }
+.snc-ticket--preparing .snc-ticket__check { accent-color: #a96a05; }
+.snc-ticket--preparing .snc-ticket__item.is-prepared :is(.snc-ticket__name, .snc-ticket__prepared-count) { color: #855109; }
+.snc-ticket__completion-note { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; line-height: 1.4; font-weight: 650; }
+.snc-ticket--preparing .snc-ticket__completion-note { background: #ffebc6; color: #825007; }
+.snc-ticket--ready .snc-ticket__completion-note { background: #e8f2e5; color: #285d3d; }
+.snc-ticket__btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; height: auto; padding: 9px 12px; }
+.snc-ticket__btn .snc-ticket__status-icon { order: -1; width: 17px; height: 17px; }
+.snc-ticket--preparing .snc-ticket__btn { background: #9b6006; color: #fffaf0; }
+.snc-ticket--preparing .snc-ticket__btn:hover:not(:disabled) { background: #7c4b03; }
+.snc-ticket--ready .snc-ticket__btn { background: #2f6a48; color: #f6fff6; }
+.snc-ticket--ready .snc-ticket__btn:hover:not(:disabled) { background: #245336; }

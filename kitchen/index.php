@@ -15,11 +15,11 @@ $flash = snc_pop_flash();
   <title>Kitchen Orders | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.7">
+  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.10">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-kitchen-availability.js?v=1.2" defer></script>
-  <script src="../assets/js/snc-kitchen.js?v=2.6" defer></script>
+  <script src="../assets/js/snc-kitchen.js?v=2.7" defer></script>
   <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1.1">
 </head>
 <body class="snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>

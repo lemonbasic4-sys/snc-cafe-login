@@ -12,6 +12,7 @@ class Element {
     };
   }
   appendChild(el) { el.parent = this; this.children.push(el); return el; }
+  append(...els) { els.forEach(el => this.appendChild(el)); }
   replaceChildren(...els) { this.children = []; els.forEach(el => this.appendChild(el)); }
   set innerHTML(value) { this.children = []; }
   addEventListener(type, fn) { this.events[type] = fn; }
@@ -64,6 +65,9 @@ class Element {
   failFullscreen=true;await get('snc-kitchen-fullscreen').events.click();assert.match(get('snc-kitchen-alert-status').textContent,/Full screen unavailable/);assert(!get('snc-kitchen-fullscreen').disabled);failFullscreen=false;
   await get('snc-kitchen-fullscreen').events.click();context.document.fullscreenElement=null;context.document.events.fullscreenchange();assert.equal(get('snc-kitchen-fullscreen').attributes['aria-pressed'],'false');
   assert(!card(0).classList.contains('snc-ticket--overdue'));
+  assert(card(0).querySelector('.snc-ticket__status-icon--pending'));
+  assert(card(1).querySelector('.snc-ticket__status-icon--ready'));
+  assert.equal(card(1).querySelector('.snc-ticket__completion-note').children[1].textContent,'Ready for serving');
   now = 1000; context.qa.updateTicketAges();
   assert(card(0).classList.contains('snc-ticket--overdue'));
   assert.equal(card(0).querySelector('.snc-ticket__age').textContent, '15:00');
@@ -133,10 +137,13 @@ class Element {
   assert(card(0).querySelector('.snc-ticket__btn').disabled);
   check=card(0).querySelectorAll('.snc-ticket__check')[1];check.checked=true;await check.events.change();
   assert(!card(0).querySelector('.snc-ticket__btn').disabled);
+  assert.equal(card(0).querySelector('.snc-ticket__completion-note').children[1].textContent,'All items prepared — mark ready');
+  assert(card(0).querySelector('.snc-ticket__badge').querySelector('.snc-ticket__status-icon--preparing'));
   assert.equal(successes.length,0);
   await card(0).querySelector('.snc-ticket__btn').events.click();
   assert.equal(successes.length,1);
   assert.equal(orders[0].kitchen_status,'ready');
+  assert.equal(card(0).querySelector('.snc-ticket__completion-note').children[1].textContent,'Ready for serving');
   now+=10000;context.qa.updateTicketAges();assert.equal(card(0).querySelector('.snc-ticket__prep-time').textContent,'02:00');
   assert.equal(card(0).querySelector('.snc-ticket__check'),undefined);
   assert.equal(card(0).querySelectorAll('.snc-ticket__prepared-icon').length,2);
