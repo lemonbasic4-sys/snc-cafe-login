@@ -29,7 +29,8 @@ $stockQuantity = static function (array $balance): void {
 ?>
 <div class="snc-stock-table-scroll" role="region" aria-label="Product stock" tabindex="0">
   <table class="snc-stock-list">
-    <thead><tr><th scope="col">Product</th><th scope="col">Stock</th><th scope="col">Tracking</th><th scope="col">Availability</th><th scope="col">Actions</th></tr></thead>
+    <colgroup><col class="snc-stock-col-product"><col class="snc-stock-col-stock"><col class="snc-stock-col-tracking"><col class="snc-stock-col-availability"><col class="snc-stock-col-actions"></colgroup>
+    <thead><tr><th scope="col">Product</th><th scope="col">Stock</th><th scope="col">Tracking</th><th scope="col" title="Manual selling setting. Stock must also be available to sell.">Selling status</th><th scope="col">Actions</th></tr></thead>
     <?php foreach ($items as $product):
       $productName=snc_inventory_escape($product['name']);
       $sized=isset($product['medium_price'],$product['large_price']);
@@ -50,8 +51,12 @@ $stockQuantity = static function (array $balance): void {
         <?php elseif ($balance): $stockQuantity($balance); else: ?><span class="snc-stock-derived">Not configured</span><?php endif; ?></td>
         <td><span class="snc-stock-tracking"><?= $tracking ?></span></td>
         <td><div class="snc-stock-availability">
-          <span class="snc-stock-state" data-available="<?= (int)$product['is_available'] ?>"><?= $product['is_available']?'Available':'Unavailable' ?></span>
-          <button type="button" class="snc-menu-button snc-stock-status-change" data-product-status="<?= (int)$product['id'] ?>" data-next="<?= (int)!$product['is_available'] ?>" aria-label="<?= $product['is_available']?'Make unavailable: ':'Make available: ' ?><?= $productName ?>"><?= $product['is_available']?'Make unavailable':'Make available' ?></button>
+          <span class="snc-stock-state" data-available="<?= (int)$product['is_available'] ?>"><?= $product['is_available']?'Enabled':'Disabled' ?></span>
+          <span class="snc-stock-change-wrap"><select class="snc-stock-status-change" data-product-status="<?= (int)$product['id'] ?>" aria-label="Change selling status for <?= $productName ?>">
+            <option value="" selected disabled>Change</option>
+            <option value="1"<?= $product['is_available']?' disabled':'' ?>>Enabled</option>
+            <option value="0"<?= !$product['is_available']?' disabled':'' ?>>Disabled</option>
+          </select></span>
           <small role="alert" class="snc-menu-error"></small>
         </div></td>
         <td><?php if ($sized): ?><span class="snc-stock-derived">Choose a size to manage</span><?php elseif ($balance): $stockActions($product,$balance); else: ?><a class="snc-menu-button" href="recipe.php?item_id=<?= (int)$product['id'] ?>">Manage recipe</a><?php endif; ?></td>
@@ -67,7 +72,7 @@ $stockQuantity = static function (array $balance): void {
         <th scope="row"><span class="snc-stock-child-name"><?= snc_inventory_escape($size) ?><small><?= $productName ?></small></span></th>
         <td><?php $stockQuantity($balance); ?></td>
         <td><span class="snc-stock-tracking"><?= $balance['tracking']==='recipe'?'Recipe':'Direct stock' ?></span></td>
-        <td><span class="snc-stock-derived"><?= !$product['is_available']?'Product unavailable':($manual==='available'?'Available':($manual==='sold_out'?'Sold out':'Unavailable')) ?></span></td>
+        <td><span class="snc-stock-derived"><?= !$product['is_available']?'Product disabled':($manual==='available'?'Enabled':($manual==='sold_out'?'Sold out':'Disabled')) ?></span></td>
         <td><?php $stockActions($product,$balance); ?></td>
       </tr>
       <?php endforeach; ?>
@@ -79,9 +84,13 @@ $stockQuantity = static function (array $balance): void {
   </table>
 </div>
 <?php
-$stockHint=$total
-    ? 'Showing '.(($page-1)*10+1).'–'.min($page*10,$total).' of '.$total.' products. Recipe tracking uses ingredients.'
-    : 'Recipe tracking deducts ingredients instead of product units.';
 $pageFilters=['search'=>$search,'category'=>$category];
-require __DIR__.'/product-footer.php';
 ?>
+<footer class="snc-stock-footer">
+  <span><?= $total?'Showing '.(($page-1)*$productPageSize+1).'–'.min($page*$productPageSize,$total).' of '.$total.' products':'No products found' ?></span>
+  <nav aria-label="Product pages">
+    <a class="snc-stock-page-prev" <?= $page>1?'href="?'.snc_inventory_escape(http_build_query($pageFilters+['page'=>$page-1])).'"':'aria-disabled="true"' ?>>&#8249; Previous</a>
+    <span>Page <?= $page ?> of <?= $pages ?></span>
+    <a class="snc-stock-page-next" <?= $page<$pages?'href="?'.snc_inventory_escape(http_build_query($pageFilters+['page'=>$page+1])).'"':'aria-disabled="true"' ?>>Next &#8250;</a>
+  </nav>
+</footer>

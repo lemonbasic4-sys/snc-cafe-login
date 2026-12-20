@@ -8,16 +8,17 @@
   const ingredientForm = document.getElementById('snc-ingredient-form');
   const movementForm = document.getElementById('snc-movement-form');
   document.querySelectorAll('[data-product-status]').forEach(button => {
-    button.addEventListener('click',async () => {
+    button.addEventListener(button.tagName==='SELECT'?'change':'click',async () => {
       button.disabled=true;
-      const error=button.parentElement.querySelector('[role="alert"]');
+      const error=button.closest('.snc-stock-availability, .snc-stock-toggle').querySelector('[role="alert"]');
+      error.textContent='';
       try {
         const response=await fetch('../api/menu.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf.value},
-          body:JSON.stringify({action:'availability',id:button.dataset.productStatus,is_available:button.dataset.next})});
+          body:JSON.stringify({action:'availability',id:button.dataset.productStatus,is_available:button.tagName==='SELECT'?button.value:button.dataset.next})});
         const result=await response.json();
         if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to change status.');
         window.location.reload();
-      } catch (e) { error.textContent=e.message;button.disabled=false; }
+      } catch (e) { error.textContent=e.message;button.disabled=false;if(button.tagName==='SELECT')button.value=''; }
     });
   });
   const filters = document.querySelector('.snc-stock-workspace .snc-stock-search');

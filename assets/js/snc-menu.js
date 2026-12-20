@@ -11,38 +11,60 @@
   if (filters) {
     const search = filters.elements.search;
     const category = filters.elements.category;
-    const focusKey = 'snc-menu-search-focus';
+    const results = document.getElementById('snc-menu-results-region');
+    const status = document.getElementById('snc-menu-search-status');
     let searchTimer;
     let composing = false;
+    let controller;
+    let revision = 0;
     filters.querySelector('[type="submit"]').remove();
-    try {
-      if (sessionStorage.getItem(focusKey) === window.location.search) {
-        sessionStorage.removeItem(focusKey);
-        search.focus({ preventScroll: true });
-        const value = search.value;
-        search.value = '';
-        search.value = value;
-      }
-    } catch { /* Filtering also works when browser storage is unavailable. */ }
-    const applyFilters = (restoreFocus = false) => {
+    const cancelSearch = () => {
       clearTimeout(searchTimer);
-      if (restoreFocus) {
-        try {
-          const query = new URLSearchParams(new FormData(filters));
-          sessionStorage.setItem(focusKey, '?' + query.toString());
-        } catch { /* Focus restoration is optional. */ }
+      controller?.abort();
+      revision++;
+      results.removeAttribute('aria-busy');
+    };
+    const applyFilters = async (pageUrl = null) => {
+      cancelSearch();
+      const current = revision;
+      const url = pageUrl ? new URL(pageUrl, window.location.href) : new URL(filters.action);
+      if (!pageUrl) url.search = new URLSearchParams(new FormData(filters)).toString();
+      controller = new AbortController();
+      results.setAttribute('aria-busy', 'true');
+      status.textContent = '';
+      try {
+        const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        if (!response.ok) throw new Error('Unable to update the menu. Try searching again.');
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        if (current !== revision) return;
+        const updated = page.getElementById('snc-menu-results-region');
+        if (!updated) throw new Error('Your session may have expired. Refresh to sign in again.');
+        results.replaceChildren(...updated.childNodes);
+        window.history.replaceState(null, '', url);
+      } catch (error) {
+        if (current === revision && error.name !== 'AbortError') status.textContent = error.message || 'Unable to update the menu. Try again.';
+      } finally {
+        if (current === revision) results.removeAttribute('aria-busy');
       }
-      filters.requestSubmit();
     };
     const scheduleSearch = () => {
-      clearTimeout(searchTimer);
-      if (!composing) searchTimer = setTimeout(() => applyFilters(true), 600);
+      cancelSearch();
+      if (!composing) searchTimer = setTimeout(() => applyFilters(), 300);
     };
     category.addEventListener('change', () => applyFilters());
     search.addEventListener('input', scheduleSearch);
-    search.addEventListener('compositionstart', () => { composing = true; clearTimeout(searchTimer); });
+    search.addEventListener('compositionstart', () => { composing = true; cancelSearch(); });
     search.addEventListener('compositionend', () => { composing = false; scheduleSearch(); });
-    filters.addEventListener('submit', () => clearTimeout(searchTimer));
+    filters.addEventListener('submit', event => { event.preventDefault(); applyFilters(); });
+    filters.querySelector('a').addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      event.preventDefault(); search.value = ''; category.value = ''; applyFilters();
+    });
+    results.addEventListener('click', event => {
+      const link = event.target.closest('.snc-stock-footer a[href]');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      event.preventDefault(); applyFilters(link.href);
+    });
   }
   let categorySaving = false;
   function node(tag, text, className) {
@@ -353,7 +375,9 @@
     itemDialog.showModal();
   });
   document.getElementById('snc-manage-categories')?.addEventListener('click', () => categoryDialog.showModal());
-  document.querySelectorAll('[data-edit-item]').forEach((button) => button.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-edit-item]');
+    if (!button) return;
     const item = JSON.parse(button.dataset.editItem);
     itemForm.reset();
     ['id', 'name', 'price'].forEach((name) => { itemForm.elements[name].value = item[name]; });
@@ -368,10 +392,11 @@
     existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id + '&source=1' : null;
     loadPhoto();
     itemDialog.showModal();
-  }));
+  });
   const restoreDialog = document.getElementById('snc-restore-dialog');
-  document.querySelectorAll('[data-restore-item]').forEach(button => {
-    button.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+      const button = event.target.closest('[data-restore-item]');
+      if (!button) return;
       const form = restoreDialog.querySelector('form');
       if (form.dataset.saving === 'true') return;
       form.elements.id.value = button.dataset.restoreItem;
@@ -379,23 +404,23 @@
       form.querySelector('[data-form-message]').textContent = '';
       document.getElementById('snc-restore-title').textContent = 'Restore ' + button.dataset.name + '?';
       restoreDialog.showModal();
-    });
   });
-  const moreActions = document.querySelectorAll('.snc-menu-product__more');
+  const moreActions = () => document.querySelectorAll('.snc-menu-product__more');
   document.addEventListener('click', event => {
-    moreActions.forEach(menu => { if (!menu.contains(event.target)) menu.open = false; });
+    moreActions().forEach(menu => { if (!menu.contains(event.target)) menu.open = false; });
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    moreActions.forEach(menu => {
+    moreActions().forEach(menu => {
       if (!menu.open) return;
       menu.open = false;
       menu.querySelector('summary').focus();
     });
   });
   const deleteDialog = document.getElementById('snc-delete-dialog');
-  document.querySelectorAll('[data-delete-item]').forEach(button => {
-    button.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+      const button = event.target.closest('[data-delete-item]');
+      if (!button) return;
       const form = deleteDialog.querySelector('form');
       if (form.dataset.saving === 'true') return;
       const {deleteItem, name, history} = button.dataset;
@@ -411,7 +436,6 @@
       form.querySelector('[type="submit"]').textContent = archive ? 'Archive Item' : 'Delete Permanently';
       button.closest('details')?.removeAttribute('open');
       deleteDialog.showModal();
-    });
   });
   document.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
   document.addEventListener('submit', async (event) => {

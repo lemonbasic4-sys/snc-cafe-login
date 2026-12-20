@@ -104,7 +104,9 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
             $amount = snc_inventory_parse($data['quantity'] ?? null) * $allowed[$entryUnit];
             if ($amount <= 0 || $amount > 9999999999) throw new InvalidArgumentException('Enter a positive quantity within the stock limit.');
             if ($unit === 'pcs' && $amount % 1000) throw new InvalidArgumentException('Pieces must use whole numbers.');
-            $reason = snc_inventory_text($data['reason'] ?? null, 240, 'a movement reason');
+            $note = $data['reason'] ?? '';
+            if (!is_string($note)) throw new InvalidArgumentException('Enter a valid movement reason.');
+            $reason = trim($note) !== '' ? snc_inventory_text($note, 240, 'a movement reason') : '';
             $before = snc_inventory_parse($ingredient['current_stock']);
             if ($type === 'correction_out') $amount = -$amount;
             $after = $before + $amount;

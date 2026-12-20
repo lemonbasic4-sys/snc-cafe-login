@@ -50,11 +50,11 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=1">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.9">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.3" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.4" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -88,6 +88,8 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
             <a class="snc-menu-button<?= $archive?' snc-menu-button--primary':'' ?>" href="menu.php?view=archive" <?= $archive?'aria-current="page"':'' ?>>Archived Items (<?= $archiveCount ?>)</a>
           </nav>
         </div>
+        <p class="snc-menu-error snc-menu-search-status" id="snc-menu-search-status" role="status"></p>
+        <div class="snc-menu-results-region" id="snc-menu-results-region">
         <div class="snc-menu-grid">
         <?php foreach ($items as $product):
           $prices=isset($product['medium_price'],$product['large_price'])
@@ -96,7 +98,11 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
         ?>
           <article class="snc-menu-product" aria-labelledby="menu-item-<?= (int)$product['id'] ?>">
             <div class="snc-menu-product__media">
-              <?php require __DIR__.'/../includes/product-photo.php'; ?>
+              <?php if ($product['has_image']): require __DIR__.'/../includes/product-photo.php'; else: ?>
+                <span class="snc-stock-photo snc-menu-product__placeholder">
+                  <span><img class="snc-menu-product__emblem" src="../assets/images/snc-dreamcatcher-emblem.svg" alt=""><span>SNC 2018</span><small>No photo</small></span>
+                </span>
+              <?php endif; ?>
               <?php if (!$archive): ?>
                 <details class="snc-menu-product__more">
                   <summary aria-label="More actions for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
@@ -132,6 +138,7 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
           $pageFilters=$filters;
           require __DIR__.'/../includes/product-footer.php';
         ?>
+        </div>
         <?php endif; ?>
       </section>
     </main>

@@ -8,22 +8,34 @@
 .snc-menu-workspace .snc-stock-search { max-width: 680px; gap: 10px; }
 .snc-menu-workspace .snc-stock-search :is(input, select) { height: 40px; }
 .snc-menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.snc-menu-results-region { display: grid; gap: 20px; min-width: 0; }
+.snc-menu-search-status { margin: 0; }
+.snc-menu-search-status:empty { display: none; }
 .snc-menu-product {
   min-width: 0; display: flex; flex-direction: column; border: 1px solid #dec9b4;
   border-radius: 15px; background: var(--snc-color-surface, #fffcf9);
   padding: 8px; box-shadow: 0 2px 3px #482b1810;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.snc-menu-product:focus-within { border-color: #b48d64; box-shadow: 0 4px 12px #482b181a; }
+@media (hover: hover) {
+  .snc-menu-product:hover { border-color: #b48d64; box-shadow: 0 4px 12px #482b181a; }
 }
 .snc-menu-product__media { position: relative; }
 .snc-menu-product .snc-stock-photo { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #efe2d1; }
 .snc-menu-product .snc-stock-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .snc-menu-product .snc-stock-photo > svg { width: 48px; height: 54px; color: #a88662; }
+.snc-menu-product__placeholder > span { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #785e45; }
+.snc-menu-product .snc-stock-photo .snc-menu-product__emblem { position: static; width: 58px; height: 70px; object-fit: contain; filter: brightness(.75); }
+.snc-menu-product__placeholder > span > span { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+.snc-menu-product__placeholder small { font-size: 11px; color: var(--snc-text-secondary); }
 .snc-menu-product__body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 14px 6px 6px; }
 .snc-menu-product__category {
   display: inline-block; max-width: 100%; box-sizing: border-box; border-radius: 6px;
   background: #f1e3d0; color: #755139; padding: 3px 8px; font-size: 11px; font-weight: 750;
   line-height: 1.35; letter-spacing: .7px; text-transform: uppercase; overflow-wrap: anywhere;
 }
-.snc-menu-product h2 { margin: 7px 0 16px; font: 700 clamp(21px, 1.8vw, 27px)/1.2 Georgia, serif; overflow-wrap: anywhere; }
+.snc-menu-product h2 { margin: 7px 0 16px; font: 700 clamp(20px, 1.5vw, 23px)/1.25 Georgia, serif; overflow-wrap: anywhere; }
 .snc-menu-product__prices {
   display: flex; align-items: center; min-height: 64px; margin: auto 0 12px; padding: 9px 0;
   box-sizing: border-box; border-radius: 9px; background: #f6ebdd; font-variant-numeric: tabular-nums;
@@ -65,10 +77,13 @@
 }
 @container (max-width: 540px) {
   .snc-menu-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .snc-menu-product h2 { font-size: 25px; }
+  .snc-menu-product h2 { font-size: 22px; }
   .snc-menu-workspace .snc-stock-search { flex-wrap: wrap; }
   .snc-menu-workspace .snc-stock-search label { flex-basis: 100%; }
   .snc-menu-workspace .snc-stock-search select { flex: 1; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snc-menu-product { transition: none; }
 }
 @media (max-width: 700px) {
   .snc-menu-workspace.snc-dashboard { padding: 20px 14px; }

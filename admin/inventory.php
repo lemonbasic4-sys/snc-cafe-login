@@ -9,7 +9,7 @@ $products=($_GET['view']??'products')!=='ingredients';
 $search=is_string($_GET['search']??null)?mb_substr(trim($_GET['search']),0,120):'';
 $status=in_array($_GET['status']??'', ['active','all','healthy','low','out','inactive'],true)?$_GET['status']:'active';
 $page=filter_input(INPUT_GET,'page',FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-$items=[];$stats=null;$error='';$total=0;$pages=1;
+$items=[];$stats=null;$error='';$total=0;$pages=1;$productPageSize=6;
 try {
     $pdo=snc_get_db();
     if ($products) {
@@ -24,10 +24,10 @@ try {
         $stmt=$pdo->prepare('SELECT COUNT(*)'.$where);
         $stmt->execute($params);
         $total=(int)$stmt->fetchColumn();
-        $pages=max(1,(int)ceil($total/10));$page=min($page,$pages);$offset=($page-1)*10;
+        $pages=max(1,(int)ceil($total/$productPageSize));$page=min($page,$pages);$offset=($page-1)*$productPageSize;
         $stmt=$pdo->prepare("SELECT m.id,m.name,m.category,EXISTS(SELECT 1 FROM menu_item_images img WHERE img.menu_item_id=m.id) AS has_image,m.is_available,m.medium_price,m.large_price,
             m.small_status,m.medium_status,m.large_status,m.availability_revision
-            {$where} ORDER BY m.category,m.name,m.id LIMIT 10 OFFSET {$offset}");
+            {$where} ORDER BY m.category,m.name,m.id LIMIT {$productPageSize} OFFSET {$offset}");
         $stmt->execute($params);$items=$stmt->fetchAll();
         $balances=$pdo->prepare("SELECT i.id,i.name,i.base_unit,i.current_stock,i.product_size,
             COALESCE(r.stock_tracking,d.stock_tracking,'manual') AS tracking
@@ -76,7 +76,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
             <?php endforeach; ?>
           </select>
           <button class="snc-menu-button" type="submit">Search</button>
-          <a class="snc-menu-button" href="inventory.php">Reset</a>
+          <?php if ($search!=='' || $category!==''): ?><a class="snc-menu-button" href="inventory.php">Reset</a><?php endif; ?>
         </form>
       <?php endif; ?>
     </div>
@@ -115,7 +115,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
     <form data-inventory-save id="snc-movement-form"><input type="hidden" name="action" value="movement"><input type="hidden" name="id"><input type="hidden" name="request_key">
       <div class="snc-item-fields"><label class="snc-item-fields__wide">Movement type<select name="movement_type"><?php foreach(SNC_MANUAL_MOVEMENTS as $key): ?><option value="<?= $key ?>"><?= SNC_INVENTORY_TYPES[$key] ?></option><?php endforeach; ?></select></label>
       <label>Quantity<input name="quantity" type="number" min="0.001" max="9999999.999" step="0.001" required></label><label>Entry unit<select name="entry_unit"></select></label>
-      <label class="snc-item-fields__wide">Reason<input name="reason" maxlength="240" required placeholder="e.g. Delivery reference or correction reason"></label></div>
+      <label class="snc-item-fields__wide">Reason (optional)<input name="reason" maxlength="240" placeholder="e.g. Delivery reference or correction reason"></label></div>
       <p class="snc-menu-hint" id="snc-movement-hint"></p><div class="snc-stock-preview" aria-live="polite" aria-atomic="true"><span>Resulting balance</span><strong id="snc-stock-preview">Enter a quantity to preview the balance.</strong><small>Based on the displayed stock. The latest balance is checked when saving.</small></div><p class="snc-menu-error" role="status" data-form-message></p>
       <div class="snc-menu-actions"><button class="snc-menu-button" type="button" data-inventory-close>Cancel</button><button class="snc-menu-button snc-menu-button--primary" type="submit">Save Adjustment</button></div>
     </form>
