@@ -59,12 +59,12 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.18">
-  <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.7">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.21">
+  <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.9">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-pos-workspace.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.24" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.28" defer></script>
   <script src="../assets/js/snc-active-orders.js?v=1.2" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.2" defer></script>
@@ -210,8 +210,9 @@ try {
       <ul class="snc-cart-list" id="snc-cart-list"></ul>
 
       <div class="snc-discount-applied" id="snc-discount-applied" role="group" aria-label="Applied discount" hidden>
-        <div class="snc-discount-applied__info"><strong id="snc-discount-name"></strong><span class="snc-discount-applied__badge">Applied</span></div>
-        <strong class="snc-discount-applied__amount" id="snc-discount-amount"></strong>
+        <div class="snc-discount-applied__info">
+          <strong id="snc-discount-name"></strong><span class="snc-discount-applied__separator" aria-hidden="true">·</span><span class="snc-discount-applied__amount" id="snc-discount-amount"></span>
+        </div>
         <div class="snc-discount-applied__actions"><button type="button" class="snc-cat-btn" id="snc-discount-hold-applied" hidden>Hold &amp; Next Customer</button><button type="button" class="snc-cat-btn" id="snc-discount-change">Change</button><button type="button" class="snc-cat-btn" id="snc-discount-remove-applied">Remove</button></div>
       </div>
       <section class="snc-discount-pending" id="snc-discount-pending" aria-label="Discount request" hidden>
@@ -274,6 +275,26 @@ try {
       </div>
     </aside>
   </main>
+  <dialog class="snc-checkout-confirm" id="snc-checkout-confirm" aria-labelledby="snc-confirm-title" aria-describedby="snc-confirm-description">
+    <header><h2 id="snc-confirm-title">Confirm payment &amp; send</h2><p id="snc-confirm-description">Review this order before sending it to the kitchen.</p></header>
+    <div class="snc-checkout-confirm__body">
+      <div class="snc-checkout-confirm__context"><span id="snc-confirm-context"></span><span id="snc-confirm-count"></span></div>
+      <div class="snc-checkout-confirm__columns" aria-hidden="true"><span>Product</span><span>Qty</span><span>Total</span></div>
+      <ul id="snc-confirm-items" aria-label="Order items"></ul>
+      <dl class="snc-checkout-confirm__amounts">
+        <div id="snc-confirm-subtotal-row"><dt>Subtotal</dt><dd id="snc-confirm-subtotal"></dd></div>
+        <div id="snc-confirm-discount-row"><dt id="snc-confirm-discount-label">Discount</dt><dd id="snc-confirm-discount"></dd></div>
+        <div class="snc-checkout-confirm__total"><dt>Amount due</dt><dd id="snc-confirm-total"></dd></div>
+      </dl>
+      <dl class="snc-checkout-confirm__amounts snc-checkout-confirm__payment">
+        <div><dt>Payment method</dt><dd id="snc-confirm-method"></dd></div>
+        <div><dt>Amount received</dt><dd id="snc-confirm-received"></dd></div>
+        <div id="snc-confirm-change-row"><dt>Change</dt><dd id="snc-confirm-change"></dd></div>
+      </dl>
+      <p class="snc-checkout-confirm__hint">Confirm only after receiving payment.</p>
+    </div>
+    <footer><button type="button" class="snc-cat-btn" id="snc-confirm-back" autofocus>Back to order</button><button type="button" class="snc-pos-submit" id="snc-confirm-send">Confirm &amp; Send to Kitchen</button></footer>
+  </dialog>
   <?php require __DIR__ . '/../includes/cashier-order-dialog.php'; ?>
   <dialog id="snc-size-picker" aria-labelledby="snc-size-name">
     <form method="dialog">

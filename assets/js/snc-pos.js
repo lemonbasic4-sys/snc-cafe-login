@@ -139,7 +139,7 @@
     [discountEls.change,discountEls['remove-applied'],discountEls.keep,discountEls['hold-applied'],discountEls['pending-check'],discountEls['pending-remove'],discountEls['pending-hold']].forEach(button=>button.disabled=!!locked);
     if(applied){
       const name=discountState.name || discountPresets.get(String(discountState.config.preset_id))?.name || 'Custom Discount';
-      discountEls.name.textContent=name;discountEls.name.title=name;discountEls.amount.textContent='−'+formatPeso(discountAmount());
+      discountEls.name.textContent=name;discountEls.name.title=name;discountEls.amount.textContent=formatPeso(discountAmount())+' off';
       if(!discountEditing)discountEls.panel.open=false;
     }
     if(waiting){
@@ -968,6 +968,44 @@
     });
   }
 
+  function confirmCheckout(total, method, tendered) {
+    const dialog=document.getElementById('snc-checkout-confirm');
+    if(!dialog || typeof dialog.showModal!=='function') {
+      window.SncToast?.error('Reload this page to review and confirm checkout.', 'Checkout unavailable');
+      return Promise.resolve(false);
+    }
+    const set=(id,text)=>{document.getElementById('snc-confirm-'+id).textContent=text;};
+    const items=document.getElementById('snc-confirm-items');items.replaceChildren();
+    let units=0;
+    for(const item of cart.values()) {
+      units+=item.qty;
+      const row=document.createElement('li'),description=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small'),quantity=document.createElement('span'),amount=document.createElement('strong');
+      name.textContent=item.name;
+      detail.textContent=formatPeso(item.price)+' each'+(item.notes?' · '+item.notes:'');
+      quantity.className='snc-checkout-confirm__quantity';quantity.textContent=String(item.qty);
+      description.append(name,detail);amount.textContent=formatPeso(item.price*item.qty);row.append(description,quantity,amount);items.append(row);
+    }
+    set('context',(orderTypeEl.value==='takeout'?'Takeout':'Dine-in')+' · '+(noteEl.value.trim() || (orderTypeEl.value==='takeout'?'Customer not set':'Table not set')));
+    set('count',units+' '+(units===1?'item':'items'));
+    set('subtotal',formatPeso(getSubtotal()));set('total',formatPeso(total));
+    const discount=discountAmount();
+    document.getElementById('snc-confirm-subtotal-row').hidden=discount<=0;
+    document.getElementById('snc-confirm-discount-row').hidden=discount<=0;
+    set('discount-label','Discount'+(discountState?.name?' · '+discountState.name:''));set('discount','−'+formatPeso(discount));
+    set('method',payMethodEl.selectedOptions[0]?.textContent || method);
+    set('received',formatPeso(tendered));set('change',formatPeso(Math.max(0,tendered-total)));
+    document.getElementById('snc-confirm-change-row').hidden=method!=='cash';
+    return new Promise(resolve=>{
+      const back=document.getElementById('snc-confirm-back'),send=document.getElementById('snc-confirm-send');
+      let accepted=false;
+      const close=()=>{back.removeEventListener('click',cancel);send.removeEventListener('click',confirm);dialog.removeEventListener('close',close);resolve(accepted);};
+      const cancel=()=>dialog.close();
+      const confirm=()=>{accepted=true;dialog.close();};
+      back.addEventListener('click',cancel);send.addEventListener('click',confirm);dialog.addEventListener('close',close);
+      try{dialog.showModal();}catch{close();}
+    });
+  }
+
   submitBtn.addEventListener('click', async () => {
     if (isSubmitting || discountBusy || discountRetry || holdRetry || cart.size === 0 || (discountState&&(!['direct','approved'].includes(discountState.status)||discountState.resumeBlocked))) return;
 
@@ -983,6 +1021,10 @@
     playClickSound();
 
     isSubmitting = true;
+    updatePaymentDisplay();
+    if (!pendingCheckout && !await confirmCheckout(total,method,tendered)) {
+      isSubmitting=false;updatePaymentDisplay();submitBtn.focus();return;
+    }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending...';
     if (!pendingCheckout) {

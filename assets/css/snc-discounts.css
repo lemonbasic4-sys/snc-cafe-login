@@ -22,14 +22,17 @@
 .snc-discount-controls input,.snc-discount-controls select {height:36px;min-height:36px;padding:0 10px;font-size:13px;border-color:#cdb9a3;border-radius:var(--snc-radius-md);}
 .snc-discount-controls #snc-discount-reason-hint {font-weight:400;}
 .snc-discount-controls .snc-discount-message {font-size:12px;}
-.snc-discount-applied {display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;border-top:1px solid #e6d3c2;padding:14px 0;margin-top:12px;font-size:13px;}
+.snc-discount-applied {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;border:1px solid #e8dbcc;border-radius:8px;background:#f8f3eb;padding:7px 12px;margin-top:12px;font-size:13px;}
 .snc-discount-applied[hidden] {display:none;}
-.snc-discount-applied__info {display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;flex:1 1 150px;min-width:0;}
+.snc-discount-applied__info {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;flex:1 1 180px;min-width:0;line-height:1.45;}
+.snc-discount-applied__separator {color:#947b64;}
 .snc-discount-applied__info strong {overflow-wrap:anywhere;}
-.snc-discount-applied__badge {background:#e5f0e8;color:#276344;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap;}
-.snc-discount-applied__amount {font-variant-numeric:tabular-nums;white-space:nowrap;}
-.snc-discount-applied__actions {display:flex;gap:6px;}
-.snc-discount-applied__actions .snc-cat-btn {font-size:12px;padding:7px 10px;}
+.snc-discount-applied__amount {color:#715947;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.snc-discount-applied__actions {display:flex;align-items:center;flex-wrap:wrap;gap:4px;}
+.snc-discount-applied__actions .snc-cat-btn {font-size:12px;padding:8px 6px;min-height:36px;border:0;border-radius:5px;background:transparent;box-shadow:none;color:#715947;}
+.snc-discount-applied__actions .snc-cat-btn:enabled:hover {background:#eee3d5;color:#402b1e;transform:none;box-shadow:none;text-decoration:underline;text-underline-offset:3px;}
+.snc-discount-applied__actions .snc-cat-btn:focus-visible {outline:2px solid #79583e;outline-offset:2px;}
+.snc-discount-applied__actions .snc-cat-btn:disabled {opacity:.5;cursor:not-allowed;}
 
 /* Owner discount screens share the admin table and form scale. */
 .snc-discount-workspace,.snc-discount-workspace .snc-card {min-width:0;}
