@@ -31,7 +31,7 @@ require __DIR__ . '/../includes/order-record.php';
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
-  <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
+  <script src="../assets/js/snc-void-request.js?v=1.2" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>

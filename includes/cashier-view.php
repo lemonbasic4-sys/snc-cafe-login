@@ -25,7 +25,7 @@ function snc_cashier_page_start(string $title): void
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8">
   <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
+  <script src="../assets/js/snc-void-request.js?v=1.2" defer></script>
   <script src="../assets/js/snc-order-details.js?v=2.1" defer></script>
 <link rel="stylesheet" href="../assets/css/snc-table-pagination.css?v=1"><script src="../assets/js/snc-table-pagination.js?v=1" defer></script>  <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1">
 </head>

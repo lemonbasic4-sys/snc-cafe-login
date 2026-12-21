@@ -40,7 +40,7 @@
     finally{link.removeAttribute('aria-busy');}
   });
   document.addEventListener('submit',event=>{
-    const form=event.target;if(!form.matches('[data-approval-decision]')||!form.closest('.snc-approval-dialog'))return;
+    const form=event.target;if(!form.matches('[data-approval-decision]'))return;
     if(form.dataset.saving==='true'){event.preventDefault();return;}
     form.dataset.saving='true';
     form.setAttribute('aria-busy','true');

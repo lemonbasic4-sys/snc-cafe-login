@@ -54,7 +54,7 @@ $presets = [
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
+  <script src="../assets/js/snc-void-request.js?v=1.2" defer></script>
   <script src="../assets/js/snc-order-details.js?v=2.1" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_sales_escape(json_encode($flash)) . '"' : '' ?>>
