@@ -61,7 +61,7 @@
     });
     updateFullscreenControl();
   }
-  const limits = [0,10,15,20,30];
+  const limits = [10,15,20,30,45,60];
   let overdueMinutes = Number(readPreference('snc-kitchen-overdue-minutes') || '15');
   if (!limits.includes(overdueMinutes)) overdueMinutes = 15;
   if (overdueSelect) overdueSelect.value = String(overdueMinutes);
@@ -129,7 +129,7 @@
     const age = seconds < 10 ? 'just now' : seconds < 60 ? `${seconds}s ago` : `${Math.floor(seconds / 60)} min ago`;
     const text = updatesUnavailable
       ? `Updates unavailable · ${lastUpdatedAt ? `Last updated ${age} · ` : ''}Retrying every 10s`
-      : lastUpdatedAt ? `Updated ${age} · Auto-refresh every 10s` : 'Loading queue…';
+      : lastUpdatedAt ? `Updated ${age}` : 'Loading queue…';
     if (updateStatusEl.textContent !== text) updateStatusEl.textContent = text;
     updateStatusEl.dataset.unavailable = String(updatesUnavailable);
     updateStatusEl.title = lastUpdatedAt ? `Last successful update: ${new Date(lastUpdatedAt).toLocaleString()}` : 'No successful update yet';
@@ -160,7 +160,7 @@
       if (overdueLabel) overdueLabel.hidden = !overdue;
       time.title = `Received ${time.dateTime.replace('T',' ')}`;
       if (overdue) {
-        time.title = overdueMinutes === 0 ? 'Marked overdue immediately' : `Waiting at least ${overdueMinutes} minutes`;
+        time.title = `Waiting at least ${overdueMinutes} minutes`;
       }
     });
     ticketGrid.querySelectorAll('.snc-ticket__prep-time').forEach(time=>{
@@ -222,9 +222,7 @@
       const fullReference = String(order.order_number || '');
       const numberMatch = /^SNC-\d{8}-(\d+)$/.exec(fullReference);
       num.textContent = numberMatch ? '#' + numberMatch[1].padStart(4, '0') : fullReference;
-      const reference = document.createElement('p');
-      reference.className = 'snc-ticket__reference';
-      reference.textContent = fullReference;
+      num.title = fullReference;
 
       const meta = document.createElement('p');
       meta.className = 'snc-ticket__meta';
@@ -233,7 +231,6 @@
 
       left.appendChild(num);
       left.appendChild(meta);
-      if (numberMatch) left.appendChild(reference);
 
       const received = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/.exec(String(order.created_at || ''));
       const ageSeconds = Number(order.age_seconds);
@@ -254,7 +251,7 @@
         timing.className = 'snc-ticket__timing';
         const timingLabel = document.createElement('p');
         timingLabel.className = 'snc-ticket__timing-label';
-        timingLabel.textContent = 'Total waiting time';
+        timingLabel.textContent = 'Waiting time';
         overdueLabel = document.createElement('span');
         overdueLabel.className = 'snc-ticket__overdue';
         overdueLabel.textContent = 'OVERDUE';
@@ -369,7 +366,8 @@
       }else{
         prepTime.textContent=order.kitchen_status==='pending'?'Not started':'Not recorded';prepTime.classList.add('snc-ticket__prep-time--unknown');
       }
-      preparation.appendChild(prepLabel);preparation.appendChild(prepTime);timers.appendChild(preparation);
+      preparation.appendChild(prepLabel);preparation.appendChild(prepTime);
+      timers.appendChild(preparation);
       const timerAlerts=document.createElement('div');timerAlerts.className='snc-ticket__timer-alerts';
       if(overdueLabel)timerAlerts.appendChild(overdueLabel);
       timers.appendChild(timerAlerts);card.appendChild(timers);
@@ -377,17 +375,22 @@
       const preparedUnits=(order.items||[]).reduce((sum,item)=>sum+Math.min(Number(item.quantity),Number(item.prepared_quantity||0)),0);
       const progressBox=document.createElement('div');progressBox.className='snc-ticket__progress';
       const progressLabel=document.createElement('span');progressLabel.textContent=`Prepared: ${preparedUnits} / ${totalUnits}`;
-      const progress=document.createElement('progress');progress.max=Math.max(1,totalUnits);progress.value=preparedUnits;progress.setAttribute('aria-label','Prepared item quantities');
-      progressBox.appendChild(progressLabel);progressBox.appendChild(progress);
-      if(order.kitchen_status==='pending' || (order.kitchen_status==='preparing' && (!totalUnits || preparedUnits!==totalUnits))){
-        const hint=document.createElement('small');hint.className='snc-ticket__progress-hint';hint.textContent=order.kitchen_status==='pending'?'Start preparing to check items.':'Prepare all items to enable Mark Ready.';progressBox.appendChild(hint);
+      const progressHead=document.createElement('div');progressHead.className='snc-ticket__progress-head';progressHead.appendChild(progressLabel);
+      if(order.kitchen_status==='preparing' && totalUnits>0 && preparedUnits<totalUnits){
+        const all=document.createElement('button');all.type='button';all.className='snc-ticket__prepare-all';all.textContent='Mark all prepared';
+        all.disabled=preparationBusy || !(order.items||[]).every(item=>Boolean(item.id));
+        all.setAttribute('aria-label',`Mark all items prepared for order ${order.order_number}`);
+        all.addEventListener('click',()=>savePreparation({action:'all_items',order_id:order.id,expected_items:order.items.map(item=>({id:Number(item.id),prepared_quantity:Number(item.prepared_quantity||0)}))}));
+        progressHead.appendChild(all);
       }
+      const progress=document.createElement('progress');progress.max=Math.max(1,totalUnits);progress.value=preparedUnits;progress.setAttribute('aria-label','Prepared item quantities');
+      progressBox.appendChild(progressHead);progressBox.appendChild(progress);
       if ((order.kitchen_status==='preparing' && totalUnits>0 && preparedUnits===totalUnits) || order.kitchen_status==='ready') {
         const note=document.createElement('div');
         note.className='snc-ticket__completion-note';
         note.appendChild(statusIcon(order.kitchen_status));
         const text=document.createElement('span');
-        text.textContent=order.kitchen_status==='ready'?'Ready for serving':'All items prepared — mark ready';
+        text.textContent=order.kitchen_status==='ready'?'Ready for serving':'All items prepared';
         note.appendChild(text);progressBox.appendChild(note);
       }
       card.appendChild(progressBox);
@@ -469,7 +472,7 @@
       if (firstLoad) {
         const empty = document.createElement('div');
         empty.className = 'snc-kitchen-empty';
-        empty.textContent = 'Unable to load kitchen tickets. Retrying automatically, or select Refresh.';
+        empty.textContent = 'Unable to load kitchen tickets. Retrying automatically. You can also use Settings → Refresh now.';
         ticketGrid.replaceChildren(empty);
       }
     } finally {

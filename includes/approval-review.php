@@ -2,8 +2,8 @@
 $reviewUrl=approval_url(['request_id'=>(int)$selected['id']]);
 $reviewStep=$selected['status']==='pending'&&$error&&in_array($_POST['decision']??null,['approved','rejected'],true)?$_POST['decision']:'details';
 ?>
-<section id="snc-approval-review" class="snc-card snc-menu-panel snc-approval-review" data-review-step="<?= $reviewStep ?>" data-review-url="<?= snc_cashier_escape($reviewUrl) ?>">
-<div class="snc-approval-head"><h2 id="snc-approval-title">Review Void Request</h2><a class="snc-menu-button" data-approval-close href="<?= snc_cashier_escape(approval_url()) ?>">Close</a></div>
+<section id="snc-approval-review" class="snc-card snc-menu-panel snc-approval-review" data-request-status="<?= snc_cashier_escape($selected['status']) ?>" data-review-step="<?= $reviewStep ?>" data-review-url="<?= snc_cashier_escape($reviewUrl) ?>">
+<div class="snc-approval-head"><h2 id="snc-approval-title"><?= $selected['status']==='pending'?'Review Void Request':'Void Decision' ?></h2><a class="snc-menu-button" data-approval-close href="<?= snc_cashier_escape(approval_url()) ?>">Close</a></div>
 <?php if($error): ?><p class="snc-menu-error" role="alert"><?= snc_cashier_escape($error) ?></p><?php endif; ?>
 <div class="snc-approval-body">
 <div class="snc-approval-order"><h3><?= snc_cashier_escape($selected['order_number']) ?></h3><span class="snc-status-pill" data-status="<?= $selected['status'] ?>"><?= ucfirst($selected['status']) ?></span></div>

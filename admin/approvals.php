@@ -31,21 +31,21 @@ try{
 }catch(Throwable $e){http_response_code(503);$error='Approval records are unavailable. Please try again.';}
 function approval_url(array $changes=[]): string {global $status,$search,$page;return '?'.http_build_query(array_replace(['status'=>$status,'search'=>$search,'page'=>$page],$changes));}
 ?>
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Approvals | SNC 2018 Café &amp; Resto</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Void Requests | SNC 2018 Café &amp; Resto</title>
 <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
-<link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-approvals.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
+<link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8"><link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=1.4"><link rel="stylesheet" href="../assets/css/snc-approvals.css?v=1.6"><link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
 <script src="../assets/js/snc-navigation.js?v=1.0" defer></script><script src="../assets/js/snc-notifications.js?v=1.0" defer></script><script src="../assets/js/snc-void-request.js?v=1.1" defer></script><script src="../assets/js/snc-order-details.js?v=2.1" defer></script>
-<script src="../assets/js/snc-approvals.js?v=1.1" defer></script>
-</head><body<?= $flash?' data-snc-flash="'.snc_cashier_escape(json_encode($flash)).'"':'' ?>><div class="snc-shell" id="snc-shell"><?php $adminPage='approvals';require __DIR__.'/../includes/admin-shell.php'; ?><main class="snc-dashboard snc-owner-overview snc-menu-workspace">
+<script src="../assets/js/snc-approvals.js?v=1.2" defer></script>
+</head><body<?= $flash?' data-snc-flash="'.snc_cashier_escape(json_encode($flash)).'"':'' ?>><div class="snc-shell" id="snc-shell"><?php $adminPage='approvals';require __DIR__.'/../includes/admin-shell.php'; ?><main class="snc-dashboard snc-owner-overview snc-menu-workspace snc-void-workspace">
 <section class="snc-dashboard__header"><div class="snc-approval-hero-title">
 <span class="snc-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10m-7 8 4 4 9-10"/></svg></span>
-<div><h1 class="snc-dashboard__title">Approvals</h1><p class="snc-dashboard__subtitle">Review cashier void requests and record your decision.</p></div></div><a class="snc-menu-button" href="<?= snc_cashier_escape(approval_url(['request_id'=>$selectedId?:null])) ?>"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg></span>Refresh</a></section>
+<div><h1 class="snc-dashboard__title">Void Requests</h1><p class="snc-dashboard__subtitle">Review cashier void requests and record your decision.</p></div></div><a class="snc-menu-button" href="<?= snc_cashier_escape(approval_url(['request_id'=>$selectedId?:null])) ?>"><span class="snc-menu-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-2l2 3M4 15l2 3a8 8 0 0 0 13-2"/></svg></span>Refresh</a></section>
 <?php if ($counts !== null): ?>
 <nav class="snc-approval-status-grid" aria-label="Request status">
   <?php foreach ([
-      'pending' => ['Pending Requests', 'M7 3h10M7 21h10M8 3v3l4 6-4 6v3m8-18v3l-4 6 4 6v3'],
-      'approved' => ['Approved Requests', 'm5 12 4 4L19 6'],
-      'rejected' => ['Rejected Requests', 'm6 6 12 12M18 6 6 18'],
+      'pending' => ['Pending', 'M7 3h10M7 21h10M8 3v3l4 6-4 6v3m8-18v3l-4 6 4 6v3'],
+      'approved' => ['Approved', 'm5 12 4 4L19 6'],
+      'rejected' => ['Rejected', 'm6 6 12 12M18 6 6 18'],
       'all' => ['All Requests', 'm12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 5 9 5 9-5'],
   ] as $value => [$label, $path]): ?>
     <a class="snc-approval-status" data-request-status="<?= $value ?>" href="<?= snc_cashier_escape(approval_url(['status' => $value, 'page' => 1])) ?>"<?= $status === $value ? ' aria-current="page"' : '' ?>>
@@ -55,15 +55,12 @@ function approval_url(array $changes=[]): string {global $status,$search,$page;r
   <?php endforeach; ?>
 </nav>
 <?php endif; ?>
-<nav class="snc-approval-tabs" aria-label="Request type">
-  <a aria-current="page" href="approvals.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5"/></svg>Void Requests</a>
-  <a href="approvals.php?kind=discount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 12 20 3 11V3h8l9 9Z"/><circle cx="7.5" cy="7.5" r="1"/></svg>Discount Requests</a>
-</nav>
 <?php if($error): ?><p class="snc-menu-error" role="alert"><?= snc_cashier_escape($error) ?></p><?php endif; ?>
 <?php if($report): ?>
-<section class="snc-card snc-menu-panel">
-<form class="snc-menu-filters snc-approval-search" method="get"><input type="hidden" name="status" value="<?= $status ?>"><label>Order / Requested by<span class="snc-approval-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input name="search" maxlength="120" value="<?= snc_cashier_escape($search) ?>" placeholder="Enter order number or cashier name"></span></label><button class="snc-menu-button snc-menu-button--primary" type="submit">Search</button><a class="snc-menu-button" href="?status=<?= $status ?>">Reset</a></form></section>
-<section class="snc-card snc-menu-panel"><div class="snc-menu-results"><h2><span class="snc-overview-icon snc-overview-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10m-7 8 4 4 9-10"/></svg></span>Void Requests <span class="snc-menu-count"><?= $total ?></span></h2><span>Page <?= $page ?> of <?= $pages ?></span></div><p class="snc-menu-hint">Pending requests leave orders paid and active. Review stock returns before approval. Refunds are handled separately.</p><div class="snc-orders-scroll" role="region" aria-label="Void requests" tabindex="0"><table class="snc-orders-table"><thead><tr><th>Order / Requested at</th><th>Requested by</th><th>Reason</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
+<section class="snc-card snc-menu-panel snc-void-list">
+<div class="snc-void-list-toolbar">
+<form class="snc-menu-filters snc-approval-search" method="get"><input type="hidden" name="status" value="<?= $status ?>"><label>Order / Requested by<span class="snc-approval-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input name="search" maxlength="120" value="<?= snc_cashier_escape($search) ?>" placeholder="Enter order number or cashier name"></span></label><button class="snc-menu-button snc-menu-button--primary" type="submit">Search</button><a class="snc-menu-button" href="?status=<?= $status ?>">Reset</a></form></div>
+<div class="snc-menu-results"><h2><span class="snc-overview-icon snc-overview-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10m-7 8 4 4 9-10"/></svg></span>Void Requests <span class="snc-menu-count"><?= $total ?></span></h2><?php if($pages>1): ?><span>Page <?= $page ?> of <?= $pages ?></span><?php endif; ?></div><p class="snc-menu-hint">Review each request and choose whether to restore unused stock. Refunds are handled separately.</p><div class="snc-orders-scroll" role="region" aria-label="Void requests" tabindex="0"><table class="snc-orders-table"><thead><tr><th>Order / Requested at</th><th>Requested by</th><th>Reason</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
 <?php if(!$rows): ?><tr><td colspan="6" class="snc-approval-empty">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v5H9z M8 12h8 M8 16h8"/></svg>
   <strong>No <?= $status==='all'?'':snc_cashier_escape($status).' ' ?>void requests found.</strong>

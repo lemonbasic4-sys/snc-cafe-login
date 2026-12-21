@@ -22,7 +22,8 @@
       page=data.page;
       document.querySelectorAll('[data-active-count]').forEach(el=>{
         const key=el.dataset.activeCount;
-        el.textContent='('+(key==='all'?Object.values(data.counts).reduce((sum,value)=>sum+value,0):data.counts[key])+')';
+        const count=key==='all'?Object.values(data.counts).reduce((sum,value)=>sum+value,0):data.counts[key];
+        el.textContent=el.dataset.countBadge!==undefined?String(count):'('+count+')';
       });
       if(!rows.size)body.replaceChildren();
       const ids=new Set();
@@ -31,13 +32,19 @@
         if(!rows.has(id)){
           const row=node('tr');
           const first=node('td');const link=node('a',undefined,'snc-order-link');link.href='order.php?order_id='+encodeURIComponent(id);link.dataset.orderDetails=id;
-          const time=node('time',undefined,'snc-order-secondary');first.append(link,time);
+          const reference=node('span',undefined,'snc-order-secondary snc-active-reference');
+          const time=node('time',undefined,'snc-order-secondary');first.append(link,reference,time);
           const customer=node('td');const type=node('span');const label=node('span',undefined,'snc-order-secondary');customer.append(type,label);
           const kitchen=node('td');const pill=node('span',undefined,'snc-status-pill');kitchen.append(pill);
           const actions=node('td');const details=node('a','View Details','snc-cat-btn snc-receipt-link');details.href=link.href;details.dataset.orderDetails=id;actions.append(details);
-          row.append(first,customer,kitchen,actions);rows.set(id,{row,link,time,type,label,pill});
+          row.append(first,customer,kitchen,actions);rows.set(id,{row,link,reference,time,type,label,pill});
         }
-        const r=rows.get(id);r.link.textContent=order.order_number;
+        const r=rows.get(id);
+        const number=String(order.order_number||'');
+        const shortNumber=number.match(/-(\d+)$/);
+        r.link.textContent=shortNumber?'#'+shortNumber[1]:number;
+        r.link.setAttribute('aria-label','View details for '+number);
+        r.reference.textContent=shortNumber?number:'';
         const timestamp=String(order.created_at||'');r.time.textContent=timestamp.slice(0,16).replace(' ',' · ');r.time.dateTime=timestamp.replace(' ','T');
         r.type.textContent=order.order_type==='takeout'?'Takeout':'Dine-In';r.label.textContent=order.table_or_note||'—';
         r.pill.textContent={pending:'Pending',preparing:'Preparing',ready:'Ready'}[order.kitchen_status];r.pill.dataset.status=order.kitchen_status;

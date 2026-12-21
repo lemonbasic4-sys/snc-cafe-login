@@ -103,6 +103,10 @@
 .snc-held-hint,.snc-held-message {font-size:12px;line-height:1.5;color:var(--snc-text-secondary);margin:0;overflow-wrap:anywhere;}
 .snc-held-message:empty {display:none;}
 .snc-held-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;}
+.snc-held-list__heading,.snc-held-list__empty {grid-column:1/-1;}
+.snc-held-list__heading {margin:8px 0 0;font-size:14px;}
+.snc-held-list__empty {padding:18px;border:1px dashed var(--snc-color-border);border-radius:var(--snc-radius-md);}
+.snc-held-list {align-items:start;}
 .snc-held-card,.snc-discount-pending {display:grid;gap:10px;padding:14px;border:1px solid var(--snc-color-border);border-radius:var(--snc-radius-md);background:var(--snc-color-ivory);min-width:0;font-size:13px;}
 .snc-held-card h3,.snc-discount-pending h3 {font-size:14px;margin:0;overflow-wrap:anywhere;}
 .snc-held-card p,.snc-discount-pending p {margin:0;line-height:1.5;overflow-wrap:anywhere;}
@@ -115,6 +119,11 @@
 .snc-discount-pending-total {display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;}
 .snc-discount-pending-total strong {white-space:nowrap;font-variant-numeric:tabular-nums;}
 .snc-held-card .snc-cat-btn,.snc-discount-pending .snc-cat-btn {font-size:12px;padding:7px 10px;}
+.snc-held-card .snc-cat-btn {height:auto;min-height:36px;border-radius:8px;box-shadow:none;}
+.snc-held-card :is([data-general-resume],[data-held-resume]) {background:var(--snc-color-bistre);border-color:var(--snc-color-bistre);color:var(--snc-text-on-dark);}
+.snc-held-card :is([data-general-remove],[data-held-remove]) {background:transparent;border-color:#d8b5aa;color:#963f34;}
+.snc-held-card :is([data-general-resume],[data-held-resume]):enabled:hover {background:#5a3d2b;color:var(--snc-text-on-dark);}
+.snc-held-card :is([data-general-remove],[data-held-remove]):enabled:hover {background:#f8e6e2;color:#963f34;}
 .snc-held-card button:disabled {opacity:.6;cursor:not-allowed;}
 .snc-held-pagination {display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:12px;}
 .snc-held-pagination:has(span:empty):not(:has(button:not([hidden]))) {display:none;}

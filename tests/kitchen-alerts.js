@@ -65,6 +65,7 @@ class Element {
   failFullscreen=true;await get('snc-kitchen-fullscreen').events.click();assert.match(get('snc-kitchen-alert-status').textContent,/Full screen unavailable/);assert(!get('snc-kitchen-fullscreen').disabled);failFullscreen=false;
   await get('snc-kitchen-fullscreen').events.click();context.document.fullscreenElement=null;context.document.events.fullscreenchange();assert.equal(get('snc-kitchen-fullscreen').attributes['aria-pressed'],'false');
   assert(!card(0).classList.contains('snc-ticket--overdue'));
+  assert.equal(card(0).querySelector('.snc-ticket__prep-time').textContent,'Not started');
   assert(card(0).querySelector('.snc-ticket__status-icon--pending'));
   assert(card(1).querySelector('.snc-ticket__status-icon--ready'));
   assert.equal(card(1).querySelector('.snc-ticket__completion-note').children[1].textContent,'Ready for serving');
@@ -96,11 +97,14 @@ class Element {
   failAudio = false; await get('snc-kitchen-sound').events.click(); assert.equal(get('snc-kitchen-sound').textContent, 'Mute sound');
   tabs[0].events.click();
   const overdueSelect = get('snc-kitchen-overdue');
-  overdueSelect.value = '0'; overdueSelect.events.change();
+  overdueSelect.value = '10'; overdueSelect.events.change();
   assert(card(0).classList.contains('snc-ticket--overdue'));
   assert(!card(1).classList.contains('snc-ticket--overdue'));
-  assert(card(grid.children.length - 1).classList.contains('snc-ticket--overdue'));
-  assert.equal(preferences.get('snc-kitchen-overdue-minutes'), '0');
+  assert(!card(grid.children.length - 1).classList.contains('snc-ticket--overdue'));
+  assert.equal(preferences.get('snc-kitchen-overdue-minutes'), '10');
+  overdueSelect.value='45';overdueSelect.events.change();assert.equal(preferences.get('snc-kitchen-overdue-minutes'),'45');
+  overdueSelect.value='60';overdueSelect.events.change();assert.equal(preferences.get('snc-kitchen-overdue-minutes'),'60');
+  overdueSelect.value='0';overdueSelect.events.change();assert.equal(preferences.get('snc-kitchen-overdue-minutes'),'60');
   get('snc-kitchen-overdue').value = '20'; get('snc-kitchen-overdue').events.change(); assert(!card(0).classList.contains('snc-ticket--overdue'));
   get('snc-kitchen-overdue').value = '10'; get('snc-kitchen-overdue').events.change(); assert(card(0).classList.contains('snc-ticket--overdue'));
   assert.equal(preferences.get('snc-kitchen-overdue-minutes'), '10');
@@ -110,13 +114,14 @@ class Element {
   assert.equal(card(0).querySelector('.snc-ticket__meta').textContent,'Table 04 · Dine-In');
   assert.equal(card(0).querySelector('.snc-ticket__prep-time').textContent,'02:00');
   assert(card(0).querySelector('.snc-ticket__btn').disabled);
-  assert.equal(card(0).querySelector('.snc-ticket__progress').children[0].textContent,'Prepared: 1 / 3');
+  assert.equal(card(0).querySelector('.snc-ticket__progress-head').children[0].textContent,'Prepared: 1 / 3');
   now+=1000;context.qa.updateTicketAges();assert.equal(card(0).querySelector('.snc-ticket__prep-time').textContent,'02:01');
   const originalFetch=context.fetch;const mutations=[];
   context.fetch=async(url,options={})=>{
     if(options.method==='POST'){
       const payload=JSON.parse(options.body);mutations.push(payload);
-      if(payload.action==='item')orders[0].items.find(item=>item.id===payload.item_id).prepared_quantity=payload.prepared_quantity;
+      if(payload.action==='all_items')orders[0].items.forEach(item=>{item.prepared_quantity=item.quantity;});
+      else if(payload.action==='item')orders[0].items.find(item=>item.id===payload.item_id).prepared_quantity=payload.prepared_quantity;
       else orders[0].kitchen_status=payload.next_status;
       return {ok:true,json:async()=>({ok:true,message:'Saved'})};
     }
@@ -126,7 +131,7 @@ class Element {
   assert.equal(mutations[0].prepared_quantity,2);assert.equal(mutations[0].expected_quantity,1);
   assert.equal(card(0).querySelector('.snc-ticket__prepared-count').textContent,'All 2 prepared');
   assert(card(0).querySelectorAll('.snc-ticket__prepared-step')[1].disabled);
-  assert.equal(card(0).querySelector('.snc-ticket__progress-hint').textContent,'Prepare all items to enable Mark Ready.');
+  assert.equal(card(0).querySelector('.snc-ticket__progress-hint'),undefined);
   await card(0).querySelectorAll('.snc-ticket__prepared-step')[0].events.click();
   assert.equal(card(0).querySelector('.snc-ticket__prepared-count').textContent,'1 / 2 prepared');
   await card(0).querySelectorAll('.snc-ticket__prepared-step')[0].events.click();
@@ -137,7 +142,7 @@ class Element {
   assert(card(0).querySelector('.snc-ticket__btn').disabled);
   check=card(0).querySelectorAll('.snc-ticket__check')[1];check.checked=true;await check.events.change();
   assert(!card(0).querySelector('.snc-ticket__btn').disabled);
-  assert.equal(card(0).querySelector('.snc-ticket__completion-note').children[1].textContent,'All items prepared — mark ready');
+  assert.equal(card(0).querySelector('.snc-ticket__completion-note').children[1].textContent,'All items prepared');
   assert(card(0).querySelector('.snc-ticket__badge').querySelector('.snc-ticket__status-icon--preparing'));
   assert.equal(successes.length,0);
   await card(0).querySelector('.snc-ticket__btn').events.click();
@@ -148,6 +153,21 @@ class Element {
   assert.equal(card(0).querySelector('.snc-ticket__check'),undefined);
   assert.equal(card(0).querySelectorAll('.snc-ticket__prepared-icon').length,2);
   assert.match(card(0).querySelector('.snc-ticket__prepared-icon').attributes['aria-label'],/prepared/);
+  assert.equal(card(0).querySelector('.snc-ticket__prepare-all'),undefined);
+  orders=[{...order(16,'preparing',100),items:[{id:61,name:'Latte',quantity:3,prepared_quantity:1},{id:62,name:'Tea',quantity:2,prepared_quantity:2}]}];
+  await context.qa.fetchOrders();
+  assert(card(0).querySelector('.snc-ticket__btn').disabled);
+  await card(0).querySelector('.snc-ticket__prepare-all').events.click();
+  const bulk=mutations.at(-1);
+  assert.equal(bulk.action,'all_items');assert.equal(bulk.order_id,16);
+  assert.deepEqual(JSON.parse(JSON.stringify(bulk.expected_items)),[{id:61,prepared_quantity:1},{id:62,prepared_quantity:2}]);
+  assert.equal(orders[0].kitchen_status,'preparing');
+  assert.equal(card(0).querySelector('.snc-ticket__prepare-all'),undefined);
+  assert(!card(0).querySelector('.snc-ticket__btn').disabled);
+  assert.equal(card(0).querySelector('.snc-ticket__progress-head').children[0].textContent,'Prepared: 5 / 5');
+  orders=[order(17,'pending',10)];await context.qa.fetchOrders();
+  assert.equal(card(0).querySelector('.snc-ticket__prepare-all'),undefined);
+  console.log('PASS: per-order Mark all prepared handles multiple units and completed items, enables Mark Ready separately, and is absent on Pending/Ready orders.');
   console.log('PASS: checklist progress, multi-unit preparation, Ready gating, prominent table labels, ticking preparation and frozen Ready timers.');
   console.log('PASS: quiet initial load, new arrivals, refresh/status deduplication, filter-independent sounds, mute, playback recovery, failed refresh retention, overdue boundary, Ready exclusion, saved preferences, timer formatting, volume levels, fullscreen entry/exit, Escape synchronization, and fullscreen failure recovery.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -6,6 +6,7 @@ require_once __DIR__.'/../includes/inventory.php';
 require_once __DIR__.'/../includes/inventory-view.php';
 $user=snc_require_auth(['admin']); $csrfToken=snc_csrf_token(); $flash=snc_pop_flash();
 $products=($_GET['view']??'products')!=='ingredients';
+$focusedItem=filter_input(INPUT_GET,'item_id',FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
 $search=is_string($_GET['search']??null)?mb_substr(trim($_GET['search']),0,120):'';
 $status=in_array($_GET['status']??'', ['active','all','healthy','low','out','inactive'],true)?$_GET['status']:'active';
 $page=filter_input(INPUT_GET,'page',FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
@@ -17,6 +18,7 @@ try {
         $categories=$pdo->query("SELECT DISTINCT category FROM menu_items WHERE archived_at IS NULL AND category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
         $where=" FROM menu_items m WHERE m.archived_at IS NULL AND LOCATE(?,m.name)>0";
         $params=[$search];
+        if (isset($_GET['item_id'])) { $where.=' AND m.id=?'; $params[]=$focusedItem; }
         if ($category!=='') {
             $where.=' AND m.category=?';
             $params[]=$category;
@@ -65,6 +67,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
   </nav>
       <?php if ($products): ?>
         <form class="snc-stock-search" method="get" action="inventory.php">
+          <?php if (isset($_GET['item_id'])): ?><input type="hidden" name="item_id" value="<?= $focusedItem ?>"><?php endif; ?>
           <label>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
             <input type="search" aria-label="Search products" name="search" value="<?= snc_inventory_escape($search) ?>" placeholder="Search products..." maxlength="120">
@@ -76,7 +79,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
             <?php endforeach; ?>
           </select>
           <button class="snc-menu-button" type="submit">Search</button>
-          <?php if ($search!=='' || $category!==''): ?><a class="snc-menu-button" href="inventory.php">Reset</a><?php endif; ?>
+          <?php if ($search!=='' || $category!=='' || isset($_GET['item_id'])): ?><a class="snc-menu-button" href="inventory.php">Reset</a><?php endif; ?>
         </form>
       <?php endif; ?>
     </div>

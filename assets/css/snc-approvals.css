@@ -107,6 +107,15 @@
 }
 
 .snc-approval-tabs a:hover { background: var(--snc-color-ivory); }
+.snc-approval-history-link { font-size: 13px; text-align: right; }
+.snc-approval-history-link a { color: var(--snc-text-secondary); text-underline-offset: 3px; }
+.snc-void-list-toolbar { display: flex; flex-direction: column; gap: 12px; }
+.snc-void-workspace .snc-approval-search { margin: 0; justify-content: flex-start; }
+.snc-void-workspace .snc-approval-search label { max-width: none; }
+.snc-void-list .snc-menu-results { margin-top: 22px; }
+.snc-void-list > .snc-menu-hint { margin: 0 0 18px; }
+.snc-approval-status:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px; }
+.snc-approval-dialog [aria-busy="true"] button:disabled { cursor: wait; }
 .snc-approval-tabs a[aria-current="page"] { background: var(--snc-color-bistre); color: var(--snc-text-on-dark); }
 .snc-approval-search-field { position: relative; display: block; }
 .snc-approval-search-field svg { position: absolute; top: 50%; left: 11px; transform: translateY(-50%); }

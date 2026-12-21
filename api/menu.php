@@ -88,7 +88,8 @@ if ($sourceData !== null) {
             snc_menu_json(422, ['ok'=>false,'message'=>'Invalid image crop.']);
         }
     }
-    $cropState = json_encode(['zoom'=>(float)$crop['zoom'],'panX'=>(float)$crop['panX'],'panY'=>(float)$crop['panY']]);
+    if (isset($crop['frame']) && $crop['frame']!=='16:9') snc_menu_json(422, ['ok'=>false,'message'=>'Invalid image frame.']);
+    $cropState = json_encode(['zoom'=>(float)$crop['zoom'],'panX'=>(float)$crop['panX'],'panY'=>(float)$crop['panY']] + (isset($crop['frame'])?['frame'=>'16:9']:[]));
 }
 $pdo = null;
 try {
@@ -159,10 +160,10 @@ try {
         $stmt->execute([$id]);
         $oldItem=$stmt->fetch();if (!$oldItem) throw new RuntimeException('Item no longer exists. Refresh and try again.');
         $oldItem['is_available']=(int)$oldItem['is_available'];$auditBefore=$oldItem;
-        $stmt = $pdo->prepare("UPDATE menu_items SET availability_status=IF(?=1,'available','sold_out'),is_available=?,availability_revision=availability_revision+1 WHERE id=?");
+        $stmt = $pdo->prepare("UPDATE menu_items SET availability_status=IF(?=1,'available','temporarily_unavailable'),is_available=?,availability_revision=availability_revision+1 WHERE id=?");
         $stmt->execute([(int)$data['is_available'],(int)$data['is_available'],$id]);
         $message = (int) $data['is_available'] === 1 ? 'Item made available.' : 'Item made unavailable.';
-        $auditAction='availability_changed';$auditName=$oldItem['name'];$auditAfter=array_replace($oldItem,['availability_status'=>(int)$data['is_available']?'available':'sold_out','is_available'=>(int)$data['is_available']]);
+        $auditAction='availability_changed';$auditName=$oldItem['name'];$auditAfter=array_replace($oldItem,['availability_status'=>(int)$data['is_available']?'available':'temporarily_unavailable','is_available'=>(int)$data['is_available']]);
     } else {
         $stmt = $pdo->prepare('SELECT name FROM menu_categories WHERE id = ? AND archived_at IS NULL FOR UPDATE');
         $stmt->execute([$categoryId]);

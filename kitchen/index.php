@@ -15,11 +15,11 @@ $flash = snc_pop_flash();
   <title>Kitchen Orders | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.10">
+  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.13">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-kitchen-availability.js?v=1.2" defer></script>
-  <script src="../assets/js/snc-kitchen.js?v=2.7" defer></script>
+  <script src="../assets/js/snc-kitchen.js?v=2.14" defer></script>
   <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1.1">
 </head>
 <body class="snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
@@ -51,31 +51,37 @@ $flash = snc_pop_flash();
         <button class="snc-kitchen-tab" type="button" data-status="ready" aria-pressed="false">Ready <span class="snc-kitchen-count">(—)</span></button>
       </div>
       <div class="snc-kitchen-updates">
-        <span class="snc-kitchen-update-status" id="snc-kitchen-update-status" role="status">Loading queue…</span>
+        <span class="snc-kitchen-update-status" id="snc-kitchen-update-status" role="status" title="Auto-refresh every 10 seconds">Loading queue…</span>
         <a class="snc-history-link" href="history.php" target="_blank" rel="noopener">Serving history &#8599;</a>
         <button class="snc-kitchen-refresh" id="snc-availability-open" type="button" aria-haspopup="dialog" aria-controls="snc-availability-dialog">Item availability</button>
         <button class="snc-kitchen-refresh" id="snc-kitchen-fullscreen" type="button" aria-pressed="false" hidden>Full screen</button>
-        <button class="snc-kitchen-refresh" id="snc-kitchen-refresh" type="button">Refresh</button>
+        <button class="snc-kitchen-refresh" type="button" popovertarget="snc-kitchen-settings" aria-controls="snc-kitchen-settings">⚙ Settings</button>
       </div>
     </div>
 
-    <div class="snc-kitchen-alerts" aria-label="Kitchen alert controls">
-      <button type="button" class="snc-kitchen-refresh" id="snc-kitchen-sound" aria-pressed="false">Enable sound</button>
+    <div class="snc-kitchen-settings" id="snc-kitchen-settings" popover="auto" aria-labelledby="snc-kitchen-settings-title">
+      <div class="snc-kitchen-settings__head"><h2 id="snc-kitchen-settings-title">Kitchen Settings</h2><button type="button" class="snc-kitchen-refresh" popovertarget="snc-kitchen-settings" popovertargetaction="hide">Close</button></div>
+      <div class="snc-kitchen-alerts" aria-label="Kitchen alert controls">
+      <div class="snc-kitchen-settings__sound"><span>Sound alerts</span><button type="button" class="snc-kitchen-refresh" id="snc-kitchen-sound" aria-pressed="false">Enable sound</button></div>
       <label class="snc-kitchen-volume" for="snc-kitchen-volume">Volume
         <input id="snc-kitchen-volume" type="range" min="0" max="100" step="5" value="70" aria-valuetext="70%">
         <output id="snc-kitchen-volume-value" for="snc-kitchen-volume">70%</output>
       </label>
-      <label for="snc-kitchen-overdue">Overdue after
-        <select id="snc-kitchen-overdue">
-          <option value="0">Instant</option>
+      <label for="snc-kitchen-overdue">Mark overdue after:
+        <select id="snc-kitchen-overdue" aria-describedby="snc-kitchen-overdue-hint">
           <option value="10">10 minutes</option>
           <option value="15" selected>15 minutes</option>
           <option value="20">20 minutes</option>
           <option value="30">30 minutes</option>
+          <option value="45">45 minutes</option>
+          <option value="60">60 minutes</option>
         </select>
       </label>
-      <span class="snc-kitchen-alert-hint">Pending and Preparing orders only.</span>
-      <span class="snc-kitchen-alert-status" id="snc-kitchen-alert-status" role="status">Enable sound to hear new orders.</span>
+      <span class="snc-kitchen-alert-hint" id="snc-kitchen-overdue-hint">Based on total waiting time. Applies to Pending and Preparing orders.</span>
+      <span class="snc-kitchen-alert-status" id="snc-kitchen-alert-status" role="status"></span>
+    </div>
+
+      <div class="snc-kitchen-settings__footer"><span class="snc-kitchen-alert-hint">Auto-refresh every 10s</span><button class="snc-kitchen-refresh" id="snc-kitchen-refresh" type="button">Refresh now</button></div>
     </div>
 
     <section class="snc-ticket-grid" id="snc-ticket-grid" aria-label="Active kitchen tickets">

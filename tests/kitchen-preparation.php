@@ -29,7 +29,16 @@ try{
     prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,array_replace($payload,['prepared_quantity'=>1.5])),422,'fractional prepared quantity rejected');
     prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,['order_id'=>$id,'next_status'=>'ready']),409,'partially prepared quantities do not enable ready');
     snc_kitchen_prepare($p,$kitchen,array_replace($payload,['prepared_quantity'=>0,'expected_quantity'=>1]));
-    snc_kitchen_prepare($p,$kitchen,array_replace($payload,['prepared_quantity'=>2]));
+    $p->prepare('INSERT INTO order_items(order_id,item_name,quantity,prepared_quantity,unit_price,line_total) VALUES(?,?,2,1,10,20)')->execute([$id,'QA Tea']);$second=(int)$p->lastInsertId();
+    $bulk=['order_id'=>$id,'action'=>'all_items','expected_items'=>[['id'=>$item,'prepared_quantity'=>0],['id'=>$second,'prepared_quantity'=>1]]];
+    $stale=$bulk;$stale['expected_items'][1]['prepared_quantity']=0;
+    prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,$stale),409,'stale bulk preparation rejects conflicting progress');
+    $check=$p->prepare('SELECT prepared_quantity FROM order_items WHERE id=?');$check->execute([$item]);prep_expect((int)$check->fetchColumn()===0,'conflicting bulk preparation makes no partial changes');
+    $missing=$bulk;array_pop($missing['expected_items']);prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,$missing),409,'bulk preparation requires the complete order item list');
+    snc_kitchen_prepare($p,$kitchen,$bulk);
+    $count->execute([$id]);$auditCount=(int)$count->fetchColumn();snc_kitchen_prepare($p,$kitchen,$bulk);$count->execute([$id]);prep_expect((int)$count->fetchColumn()===$auditCount,'bulk preparation retries do not duplicate audits');
+    $q->execute([$id]);prep_expect($q->fetch()['kitchen_status']==='preparing','marking all prepared leaves the final Ready step separate');
+    $check->execute([$item]);prep_expect((int)$check->fetchColumn()===2,'bulk preparation completes all units');
     $p->prepare('UPDATE orders SET preparation_started_at=DATE_SUB(NOW(),INTERVAL 10 MINUTE) WHERE id=?')->execute([$id]);
     snc_kitchen_prepare($p,$kitchen,['order_id'=>$id,'next_status'=>'ready']);
     $q->execute([$id]);$r=$q->fetch();prep_expect($r['kitchen_status']==='ready'&&$r['preparation_ready_at']!==null,'complete item quantities allow ready and freeze preparation end');
@@ -45,6 +54,7 @@ try{
     $p->beginTransaction();$p->prepare("INSERT INTO orders(order_number,cashier_id,payment_status,kitchen_status) VALUES(?,?,'paid','ready')")->execute([$tag.' rollback',$cashier['id']]);$rollbackId=(int)$p->lastInsertId();snc_notify_order_ready($p,$rollbackId);$p->rollBack();$notification->execute([$rollbackId]);prep_expect(!$notification->fetch(),'rolled-back ready changes leave no notification');
     $duration=$p->prepare('SELECT TIMESTAMPDIFF(SECOND,preparation_started_at,preparation_ready_at) FROM orders WHERE id=?');$duration->execute([$id]);prep_expect((int)$duration->fetchColumn()===600,'preparation duration uses start-to-ready time separately from order age');
     prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,array_replace($payload,['prepared_quantity'=>0,'expected_quantity'=>2])),409,'ready item progress cannot be changed');
+    prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,$bulk),409,'ready orders reject bulk preparation');
     snc_kitchen_prepare($p,$kitchen,['order_id'=>$id,'next_status'=>'completed']);$q->execute([$id]);prep_expect($q->fetch()['completed_at']!==null,'completion retains existing completion timestamp behavior');
     $p->prepare("INSERT INTO orders(order_number,payment_status,kitchen_status) VALUES(?,'voided','preparing')")->execute([$tag.' void']);$void=(int)$p->lastInsertId();$orderIds[]=$void;
     prep_reject(fn()=>snc_kitchen_prepare($p,$kitchen,array_replace($payload,['order_id'=>$void])),409,'voided order cannot be prepared');

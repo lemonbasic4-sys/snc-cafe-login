@@ -59,12 +59,13 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.9">
-  <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.6">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.17">
+  <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.7">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.16" defer></script>
-  <script src="../assets/js/snc-active-orders.js?v=1.0" defer></script>
+  <script src="../assets/js/snc-pos-workspace.js?v=1.0" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.23" defer></script>
+  <script src="../assets/js/snc-active-orders.js?v=1.2" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>
   <script src="../assets/js/snc-order-details.js?v=2.1" defer></script>
@@ -92,11 +93,19 @@ try {
 
   <main class="snc-pos-layout">
     <div class="snc-pos-main" role="region" aria-label="Menu and orders" tabindex="0">
+      <div class="snc-pos-card snc-workspace-nav">
+        <div class="snc-workspace-tabs" role="tablist" aria-label="Cashier workspace">
+          <button type="button" class="snc-cat-btn is-active" id="snc-menu-tab" role="tab" aria-selected="true" aria-controls="snc-menu-panel" data-pos-view="menu">Menu</button>
+          <button type="button" class="snc-cat-btn" id="snc-active-tab" role="tab" aria-selected="false" aria-controls="snc-active-panel" tabindex="-1" data-pos-view="active">Active Orders <span class="snc-held-count" data-active-count="all" data-count-badge>…</span></button>
+          <button type="button" class="snc-cat-btn" id="snc-held-open" role="tab" aria-selected="false" aria-controls="snc-held-panel" tabindex="-1" data-pos-view="held">Held Orders <span class="snc-held-count" id="snc-held-count" hidden>0</span></button>
+        </div>
+        <a class="snc-workspace-history" href="history.php" target="_blank" rel="noopener">View history ↗</a>
+      </div>
       <section class="snc-pos-card snc-payment-saved" id="snc-payment-saved" aria-label="Payment saved" aria-live="polite" hidden>
         <div><h2>Payment saved</h2><p id="snc-payment-saved-detail"></p></div>
         <a class="snc-cat-btn snc-receipt-link" id="snc-last-receipt" target="_blank" rel="noopener">Print Receipt</a>
       </section>
-      <section class="snc-pos-card" aria-label="Menu items">
+      <section class="snc-pos-card" id="snc-menu-panel" role="tabpanel" aria-labelledby="snc-menu-tab" data-pos-panel="menu">
         <div class="snc-pos-head snc-menu-heading">
           <h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4"/></svg></span>Menu</h2>
           <input class="snc-input snc-menu-search" id="snc-menu-search" type="search" aria-label="Search menu by name or category" placeholder="Search menu…" autocomplete="off">
@@ -140,12 +149,12 @@ try {
                   <span class="snc-menu-item__cat"><?= htmlspecialchars((string) $item['category'], ENT_QUOTES, 'UTF-8') ?></span>
                   <span class="snc-qty-badges">
                     <?php foreach ($item['stock_qty'] as $size=>$qty): ?>
-                      <span class="snc-stock-qty" data-stock-size="<?= $size ?>" data-empty="<?= (int)($qty===0) ?>" aria-label="<?= $size ?> available <?= $qty ?>"><?= $sizes?$size[0]:'Qty' ?> <b><?= number_format($qty) ?></b></span>
+                      <span class="snc-stock-qty" data-stock-size="<?= $size ?>" data-empty="<?= (int)($qty===0) ?>" aria-label="<?= $size ?> available <?= $qty ?>"><?php if ($sizes): ?><?= $size[0] ?> <b><?= number_format($qty) ?></b><?php else: ?><b><?= number_format($qty) ?></b> in stock<?php endif; ?></span>
                     <?php endforeach; ?>
                   </span>
                 </span>
                 <span class="snc-menu-item__name"><?= htmlspecialchars((string) $item['name'], ENT_QUOTES, 'UTF-8') ?></span>
-                <span class="snc-menu-item__availability" <?= (int) $item['is_available'] ? 'hidden' : '' ?>><?= $item['availability_status']==='temporarily_unavailable'?'Temporarily unavailable':'Sold out' ?></span>
+                <span class="snc-menu-item__availability" data-status="<?= htmlspecialchars($item['availability_status'], ENT_QUOTES, 'UTF-8') ?>" title="<?= $item['availability_status']==='temporarily_unavailable'?'Selling temporarily paused by staff.':'Marked sold out or insufficient stock.' ?>" <?= (int) $item['is_available'] ? 'hidden' : '' ?>><?= $item['availability_status']==='temporarily_unavailable'?'Unavailable':'Sold out' ?></span>
                 <span class="snc-menu-item__price"><?= $sizes ? 'From ' : '' ?>₱<?= number_format((float) ($item['starting_price'] ?? $item['price']), 2) ?></span>
               </button>
             <?php endforeach; ?>
@@ -153,7 +162,7 @@ try {
         </div>
       </section>
 
-      <section class="snc-pos-card" aria-label="Active orders">
+      <section class="snc-pos-card" id="snc-active-panel" role="tabpanel" aria-labelledby="snc-active-tab" data-pos-panel="active" hidden>
         <div class="snc-pos-head"><h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 8h8 M8 12h8"/></svg></span>Active Orders</h2><span class="snc-orders-refresh" id="snc-active-status" role="status">Loading updates…</span></div>
         <div class="snc-cat-tabs snc-active-tabs" role="group" aria-label="Filter active orders">
           <?php foreach (['all'=>'All Active','pending'=>'Pending','preparing'=>'Preparing','ready'=>'Ready'] as $value=>$label): ?>
@@ -161,42 +170,25 @@ try {
           <?php endforeach; ?>
         </div>
         <div class="snc-orders-scroll" role="region" aria-label="Active orders table" tabindex="0">
-          <table class="snc-orders-table"><thead><tr><th>Order / Time</th><th>Type / Customer</th><th>Kitchen</th><th>Action</th></tr></thead><tbody id="snc-active-body"><tr><td colspan="4">Loading active orders…</td></tr></tbody></table>
+          <table class="snc-orders-table"><thead><tr><th>Order / Time</th><th>Type / Customer</th><th>Status</th><th>Action</th></tr></thead><tbody id="snc-active-body"><tr><td colspan="4">Loading active orders…</td></tr></tbody></table>
         </div>
         <nav class="snc-held-pagination" aria-label="Active order pages"><button type="button" class="snc-cat-btn" id="snc-active-previous" hidden>Previous</button><span id="snc-active-page"></span><button type="button" class="snc-cat-btn" id="snc-active-next" hidden>Next</button></nav>
       </section>
-      <section class="snc-pos-card" aria-label="Recent orders">
-        <div class="snc-pos-head snc-orders-head">
-          <h2><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span>Recent Orders</h2>
-          <div class="snc-orders-head-actions">
-            <div class="snc-orders-head-buttons"><button type="button" class="snc-cat-btn snc-held-open" id="snc-held-open" aria-haspopup="dialog" aria-controls="snc-held-dialog">Held Orders <span class="snc-held-count" id="snc-held-count" hidden>0</span></button><a class="snc-cat-btn snc-receipt-link" href="history.php" target="_blank" rel="noopener">View History</a></div>
-            <span class="snc-orders-refresh" id="snc-recent-orders-status" role="status">Loading updates…</span>
-          </div>
-        </div>
-        <div class="snc-orders-scroll" role="region" aria-label="Recent orders table" tabindex="0">
-        <table data-table-pagination class="snc-orders-table">
-          <thead>
-            <tr>
-              <th>Order / Time</th>
-              <th>Type / Customer</th>
-              <th>Total</th>
-              <th>Payment</th>
-              <th>Kitchen</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="snc-recent-orders-body">
-            <tr><td colspan="6">Loading recent orders...</td></tr>
-          </tbody>
-        </table>
-        </div>
+      <section class="snc-pos-card" id="snc-held-panel" role="tabpanel" aria-labelledby="snc-held-open" data-pos-panel="held" hidden>
+        <div class="snc-pos-head"><h2>Held Orders</h2></div>
+    <div class="snc-held-orders">
+      <div class="snc-held-dialog__toolbar"><p class="snc-held-hint" id="snc-held-description">Saved carts and discount requests for later payment. Holds do not record payment or send orders to the kitchen.</p><button type="button" class="snc-cat-btn" id="snc-held-refresh">Refresh</button></div>
+      <p class="snc-held-message" id="snc-held-status" role="status">Loading held orders…</p>
+      <div class="snc-held-list" id="snc-held-list"></div>
+      <nav class="snc-held-pagination" aria-label="Held order pages"><button type="button" class="snc-cat-btn" id="snc-held-previous" hidden>Previous</button><span id="snc-held-page"></span><button type="button" class="snc-cat-btn" id="snc-held-next" hidden>Next</button></nav>
+    </div>
       </section>
     </div>
 
     <aside class="snc-pos-card snc-cart" aria-label="Current order">
       <input type="hidden" id="snc-pos-csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
       <div class="snc-pos-head snc-cart-head">
-        <h2 id="snc-current-order-title" tabindex="-1"><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l3 11h11l2-8H6m3 13h.01m9 0h.01"/></svg></span>Current Order</h2>
+        <h2 id="snc-current-order-title" tabindex="-1"><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l3 11h11l2-8H6m3 13h.01m9 0h.01"/></svg></span>Current Order <span class="snc-cart-count" id="snc-cart-count">0 items</span></h2>
         <button class="snc-cat-btn" id="snc-pos-clear" type="button" aria-label="Clear current order">Clear</button>
       </div>
       <div class="snc-cart-scroll" role="region" aria-label="Current order details and payment" tabindex="0">
@@ -270,6 +262,7 @@ try {
       </div>
       <div class="snc-cart-footer">
         <p class="snc-checkout-status" id="snc-checkout-status" role="status" aria-live="polite"></p>
+        <p class="snc-payment-shortfall" id="snc-payment-shortfall" role="status" hidden></p>
         <div class="snc-summary-line snc-summary-line--total">
           <span>Amount due</span>
           <span id="snc-pos-total">₱0.00</span>
@@ -281,15 +274,6 @@ try {
       </div>
     </aside>
   </main>
-  <dialog class="snc-held-dialog" id="snc-held-dialog" aria-labelledby="snc-held-title" aria-describedby="snc-held-description">
-    <div class="snc-held-dialog__head"><h2 id="snc-held-title">Held Orders</h2><button type="button" class="snc-cat-btn" id="snc-held-close">Close</button></div>
-    <div class="snc-held-orders snc-held-dialog__body">
-      <div class="snc-held-dialog__toolbar"><p class="snc-held-hint" id="snc-held-description">Saved carts and discount requests for later payment. Holds do not record payment or send orders to the kitchen.</p><button type="button" class="snc-cat-btn" id="snc-held-refresh">Refresh</button></div>
-      <p class="snc-held-message" id="snc-held-status" role="status">Loading held orders…</p>
-      <div class="snc-held-list" id="snc-held-list"></div>
-      <nav class="snc-held-pagination" aria-label="Held order pages"><button type="button" class="snc-cat-btn" id="snc-held-previous" hidden>Previous</button><span id="snc-held-page"></span><button type="button" class="snc-cat-btn" id="snc-held-next" hidden>Next</button></nav>
-    </div>
-  </dialog>
   <?php require __DIR__ . '/../includes/cashier-order-dialog.php'; ?>
   <dialog id="snc-size-picker" aria-labelledby="snc-size-name">
     <form method="dialog">

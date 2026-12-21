@@ -15,6 +15,33 @@ function snc_kitchen_prepare(PDO $p,array $user,array $data): array {
         if(!$q->fetch())throw new RuntimeException('Your kitchen account is unavailable. Sign in again.',403);
         $q=$p->prepare("SELECT order_number,kitchen_status FROM orders WHERE id=? AND payment_status='paid' FOR UPDATE");$q->execute([$orderId]);$order=$q->fetch();
         if(!$order)throw new RuntimeException('This order is unavailable or was voided. Refresh the queue.',409);
+        if(($data['action']??'status')==='all_items'){
+            if($order['kitchen_status']!=='preparing')throw new RuntimeException('Only preparing orders can have all items marked prepared.',409);
+            $expected=$data['expected_items']??null;
+            if(!is_array($expected)||!$expected||count($expected)>100)throw new InvalidArgumentException('Provide the current item preparation quantities.');
+            $quantities=[];
+            foreach($expected as $entry){
+                if(!is_array($entry))throw new InvalidArgumentException('Invalid item preparation quantities.');
+                $itemId=filter_var($entry['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+                $quantity=filter_var($entry['prepared_quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+                if(!$itemId||$quantity===false||isset($quantities[$itemId]))throw new InvalidArgumentException('Invalid item preparation quantities.');
+                $quantities[$itemId]=$quantity;
+            }
+            $q=$p->prepare('SELECT id,item_name,quantity,prepared_quantity FROM order_items WHERE order_id=? ORDER BY id FOR UPDATE');$q->execute([$orderId]);$items=$q->fetchAll();
+            if(!$items||count($items)!==count($quantities))throw new RuntimeException('Order items changed. Refresh and try again.',409);
+            foreach($items as $item){
+                $itemId=(int)$item['id'];$before=(int)$item['prepared_quantity'];$quantity=(int)$item['quantity'];
+                if(!isset($quantities[$itemId])||$quantities[$itemId]>$quantity)throw new InvalidArgumentException('Provide valid quantities for every item in this order.');
+                if($before!==$quantity && $before!==$quantities[$itemId])throw new RuntimeException('Item progress changed on another screen. Refresh and try again.',409);
+            }
+            foreach($items as $item){
+                $before=(int)$item['prepared_quantity'];$quantity=(int)$item['quantity'];
+                if($before===$quantity)continue;
+                $p->prepare('UPDATE order_items SET prepared_quantity=? WHERE id=? AND order_id=?')->execute([$quantity,$item['id'],$orderId]);
+                snc_audit_write($p,$user,'kitchen','item_prepared','order',$orderId,$order['order_number'],['prepared_quantity'=>$before],['prepared_quantity'=>$quantity,'item_name'=>$item['item_name']]);
+            }
+            $p->commit();return ['ok'=>true,'message'=>'All items prepared. Review the order, then select Mark Ready.','order_id'=>$orderId];
+        }
         if(($data['action']??'status')==='item'){
             $itemId=filter_var($data['item_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             $quantity=filter_var($data['prepared_quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);

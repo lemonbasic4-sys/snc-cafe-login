@@ -52,7 +52,7 @@
               <li>
                 <a class="snc-nav-link<?= $adminPage === 'approvals' ? ' is-active' : '' ?>" href="approvals.php"<?= $adminPage === 'approvals' ? ' aria-current="page"' : '' ?>>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                  <span>Approvals</span>
+                  <span>Void Requests</span>
                 </a>
               </li>
             </ul>
@@ -138,7 +138,7 @@
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
           </button>
-          <span class="snc-topbar__crumb">Owner Workspace · <?= ['menu' => 'Menu Management', 'discounts' => 'Discounts', 'sales' => 'Sales &amp; Transactions', 'inventory' => 'Inventory', 'staff' => 'Staff Management', 'audit' => 'Audit Trail', 'approvals' => 'Approvals', 'notifications' => 'Notifications', 'analytics' => 'Analytics &amp; Reports', 'settings' => 'System Settings'][$adminPage] ?? 'Overview' ?></span>
+          <span class="snc-topbar__crumb">Owner Workspace · <?= isset($adminBreadcrumb) ? htmlspecialchars($adminBreadcrumb, ENT_QUOTES, 'UTF-8') : ['menu' => 'Menu Management', 'discounts' => 'Discounts', 'sales' => 'Sales &amp; Transactions', 'inventory' => 'Inventory', 'staff' => 'Staff Management', 'audit' => 'Audit Trail', 'approvals' => 'Void Requests', 'notifications' => 'Notifications', 'analytics' => 'Analytics &amp; Reports', 'settings' => 'System Settings'][$adminPage] ?? 'Overview' ?></span>
         </div>
         <?php snc_notification_link('admin'); ?>
       </header>

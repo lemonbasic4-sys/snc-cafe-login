@@ -11,13 +11,36 @@
 .snc-menu-results-region { display: grid; gap: 20px; min-width: 0; }
 .snc-menu-search-status { margin: 0; }
 .snc-menu-search-status:empty { display: none; }
+.snc-item-inventory-link { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; margin-top: 14px; border: 1px solid #cdb8a3; border-radius: 8px; color: #785337; text-decoration: none; font-size: 13px; font-weight: 650; }
+.snc-item-inventory-link:hover { background: #f5ebde; }
+.snc-item-inventory-link:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px; }
+.snc-item-inventory-link[hidden] { display: none; }
+.snc-photo-panel { padding: 16px; border: 1px solid #dfd1c1; border-radius: 12px; background: #fbf6ef; min-width: 0; }
+.snc-photo-panel__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.snc-photo-panel__head strong { font-size: 14px; color: var(--snc-text-secondary); }
+.snc-photo-panel__head small { font-size: 12px; font-weight: 400; }
+.snc-photo-panel__head p { margin: 5px 0 0; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-photo-panel .snc-photo-upload-button { position: relative; display: inline-flex; flex-direction: row; justify-content: center; padding: 8px 12px; border: 1px solid #cdb9a3; border-radius: 8px; background: #fffdfa; font-size: 13px; cursor: pointer; }
+.snc-photo-upload-button:hover { background: #f1e6d7; }
+.snc-photo-upload-button:focus-within { outline: 3px solid var(--snc-color-gold); outline-offset: 2px; }
+.snc-photo-panel input.snc-photo-file { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; }
+.snc-photo-filename { margin: 10px 0 0; overflow-wrap: anywhere; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-photo-filename:empty { display: none; }
+.snc-photo-panel .snc-photo-editor:not([hidden]) { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e6dacb; }
+.snc-photo-panel .snc-photo-editor button { padding: 6px 10px; border: 1px solid #dfd1c1; border-radius: 7px; background: #fffaf3; text-decoration: none; font: inherit; font-size: 12px; }
+.snc-photo-panel .snc-photo-editor button:hover { background: #f1e6d7; }
+.snc-pos-preview .snc-menu-item__photo > canvas { position: absolute; inset: 0; }
 .snc-category-archived { display: inline-block; padding: 2px 7px; border-radius: 5px; background: #f0e4d5; color: #785e45; font-size: 11px; }
+.snc-category-row .snc-menu-button:disabled { cursor: not-allowed; }
+.snc-category-row[data-saving="true"] .snc-menu-button[type="submit"]:disabled { cursor: wait; }
 .snc-category-more { flex: 0 0 34px; min-width: 0; }
-.snc-category-more summary { list-style: none; padding: 4px 8px; min-height: 36px; box-shadow: none; font-size: 20px; }
-.snc-category-more summary::-webkit-details-marker { display: none; }
-.snc-category-more[open] { flex-basis: 100%; }
-.snc-category-more[open] summary { width: 34px; margin-left: auto; }
-.snc-category-more-options { display: grid; gap: 6px; padding: 8px 0 0; }
+.snc-category-more .snc-category-menu-trigger { width: 34px; padding: 4px 8px; min-height: 36px; box-shadow: none; font-size: 20px; }
+.snc-category-more-options { position: fixed; inset: auto; width: 220px; margin: 0; padding: 8px; border: 1px solid #dec9b4; border-radius: 10px; background: #fffdfa; color: var(--snc-text-primary); box-shadow: 0 6px 20px #38241926; }
+.snc-category-more-options:popover-open { display: grid; gap: 6px; }
+.snc-category-more-options .snc-menu-button { width: 100%; border-radius: 7px; box-shadow: none; }
+.snc-category-menu-title { padding: 4px 3px 7px; font-size: 12px; overflow-wrap: anywhere; }
+.snc-category-more-options .snc-menu-button:disabled { opacity: 1; color: #81766b; background: #f4f0eb; border-color: #e1d7cb; cursor: not-allowed; }
+.snc-category-more-options .snc-menu-button:disabled[data-saving="true"] { cursor: wait; }
 .snc-category-more-options small { font-size: 11px; line-height: 1.4; color: var(--snc-text-secondary); }
 .snc-menu-product {
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -35,6 +58,10 @@
 .snc-menu-product__status::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: #817e78; }
 .snc-menu-product__status[data-status="available"] { background: #e4f1dc; color: #35602b; }
 .snc-menu-product__status[data-status="available"]::before { background: #4c7d31; }
+.snc-menu-product__status[data-status="sold_out"] { background: #f1dfd7; color: #873b29; }
+.snc-menu-product__status[data-status="sold_out"]::before { background: #a24d39; }
+.snc-menu-product__status[data-status="unavailable"] { background: #f4e6c9; color: #79500e; }
+.snc-menu-product__status[data-status="unavailable"]::before { background: #a57420; }
 .snc-menu-product__status[data-status="archived"] { background: #f2e3cd; color: #775434; }
 .snc-menu-product__status[data-status="archived"]::before { background: #aa8054; }
 .snc-menu-product .snc-stock-photo { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: #efe2d1; }
@@ -64,6 +91,10 @@
 .snc-menu-product__prices--single { min-height: 0; margin: 0 0 12px; padding: 0; border-radius: 0; background: transparent; }
 .snc-menu-product__prices--single > div { padding: 0; text-align: left; }
 .snc-menu-product__prices--single dd { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.snc-menu-product__prices--single > div { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.snc-menu-product__prices dd.snc-menu-product__stock { display: inline-block; max-width: 100%; box-sizing: border-box; margin-top: 5px; padding: 3px 8px; border-radius: 999px; background: #e7efe5; font: 600 12px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: #3e6137; }
+.snc-menu-product__prices dd.snc-menu-product__stock[data-empty="1"] { background: #f3e3dd; color: #963f2d; }
+.snc-menu-product__prices--single dd.snc-menu-product__stock { margin-top: 0; }
 .snc-menu-product .snc-menu-product__edit {
   width: 100%; gap: 8px; min-height: 38px; margin-top: 0; border-radius: 8px; box-shadow: none;
   background: transparent; border-color: #977258; color: var(--snc-text-primary);
@@ -79,8 +110,12 @@
 .snc-menu-product__more summary::-webkit-details-marker { display: none; }
 .snc-menu-product__more summary:hover { background: #efdfc9; }
 .snc-menu-product__more summary:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px; }
-.snc-menu-product__popover { position: absolute; top: 43px; right: 0; padding: 6px; min-width: 132px; background: #fffcf9; border: 1px solid #dec9b4; border-radius: 10px; box-shadow: 0 6px 20px #38241926; }
-.snc-menu-product__popover .snc-menu-button { width: 100%; border-radius: 6px; box-shadow: none; background: #fff5f1; }
+.snc-menu-product__popover { position: absolute; top: 43px; right: 0; padding: 6px; width: 210px; max-width: calc(100vw - 48px); background: #fffcf9; border: 1px solid #dec9b4; border-radius: 10px; box-shadow: 0 6px 20px #38241926; }
+.snc-menu-inventory-action { display: flex; align-items: center; gap: 9px; padding: 10px 9px; margin-bottom: 6px; border: 1px solid #cdb8a3; border-radius: 6px; color: var(--snc-text-primary); text-decoration: none; font-size: 13px; font-weight: 650; }
+.snc-menu-inventory-action:hover { background: #f5ebde; }
+.snc-menu-inventory-action:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 1px; }
+.snc-menu-product__popover .snc-menu-button.snc-delete { width: 100%; justify-content: flex-start; gap: 9px; min-height: 38px; padding: 10px 9px; border: 1px solid #deb3aa; border-radius: 6px; box-shadow: none; background: transparent; color: #a32c21; font-size: 13px; text-align: left; }
+.snc-menu-product__popover .snc-menu-button.snc-delete:hover { background: #fff0eb; }
 .snc-menu-product__archived { display: block; margin: -5px 0 14px; color: var(--snc-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
 .snc-menu-product__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .snc-menu-empty { padding: 48px 20px; text-align: center; background: #fffcf9; border: 1px dashed #dec9b4; border-radius: 12px; }

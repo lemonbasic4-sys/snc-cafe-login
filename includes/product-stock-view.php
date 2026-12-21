@@ -53,7 +53,7 @@ $stockQuantity = static function (array $balance): void {
         <td><div class="snc-stock-availability">
           <button type="button" class="snc-stock-selling-switch" role="switch" aria-checked="<?= $product['is_available']?'true':'false' ?>" aria-label="Selling for <?= $productName ?>" data-product-status="<?= (int)$product['id'] ?>" data-next="<?= (int)!$product['is_available'] ?>">
             <span class="snc-stock-switch-track" aria-hidden="true"></span>
-            <span><?= $product['is_available']?'Enabled':'Disabled' ?></span>
+            <span><?= $product['is_available']?'Available':'Unavailable' ?></span>
           </button>
           <small role="alert" class="snc-menu-error"></small>
         </div></td>
@@ -70,7 +70,7 @@ $stockQuantity = static function (array $balance): void {
         <th scope="row"><span class="snc-stock-child-name"><?= snc_inventory_escape($size) ?><small><?= $productName ?></small></span></th>
         <td><?php $stockQuantity($balance); ?></td>
         <td><span class="snc-stock-tracking"><?= $balance['tracking']==='recipe'?'Recipe':'Direct stock' ?></span></td>
-        <td><span class="snc-stock-derived"><?= !$product['is_available']?'Product disabled':($manual==='available'?'Enabled':($manual==='sold_out'?'Sold out':'Disabled')) ?></span></td>
+        <td><span class="snc-stock-derived"><?= !$product['is_available']?'Unavailable':($manual==='available'?'Available':($manual==='sold_out'?'Sold out':'Unavailable')) ?></span></td>
         <td><?php $stockActions($product,$balance); ?></td>
       </tr>
       <?php endforeach; ?>
@@ -83,6 +83,7 @@ $stockQuantity = static function (array $balance): void {
 </div>
 <?php
 $pageFilters=['search'=>$search,'category'=>$category];
+if (isset($_GET['item_id'])) $pageFilters['item_id']=$focusedItem;
 ?>
 <footer class="snc-stock-footer">
   <span><?= $total?'Showing '.(($page-1)*$productPageSize+1).'–'.min($page*$productPageSize,$total).' of '.$total.' products':'No products found' ?></span>

@@ -109,11 +109,25 @@
     badge.hidden = !archived;
     row.querySelector('[data-category-edit]').hidden = archived || row.dataset.editing === 'true';
     row.querySelector('.snc-category-more')?.remove();
-    const menu = node('details', undefined, 'snc-category-more');
+    const menu = node('div', undefined, 'snc-category-more');
     menu.hidden = row.dataset.editing === 'true';
-    const summary = node('summary', '⋯', 'snc-menu-button');
+    const summary = node('button', '⋯', 'snc-menu-button snc-category-menu-trigger');
+    summary.type = 'button';
     summary.setAttribute('aria-label', `More actions for ${category.name}`);
     const options = node('div', undefined, 'snc-category-more-options');
+    options.id = 'category-actions-' + row.elements.id.value;
+    options.setAttribute('popover', 'auto');
+    summary.setAttribute('popovertarget', options.id);
+    const positionMenu = event => {
+      if (event.newState !== 'open') return;
+      const rect = summary.getBoundingClientRect();
+      const height=options.getBoundingClientRect().height || 220;
+      options.style.left = Math.max(8, Math.min(rect.right - 220, window.innerWidth - 228)) + 'px';
+      options.style.top = Math.max(8, rect.bottom + height + 6 < window.innerHeight ? rect.bottom + 6 : rect.top - height - 6) + 'px';
+    };
+    options.addEventListener('beforetoggle', positionMenu);
+    options.addEventListener('toggle', positionMenu);
+    options.appendChild(node('strong', category.name, 'snc-category-menu-title'));
     [[archived ? 'restore_category' : 'archive_category', archived ? 'Restore' : 'Archive'], ['delete_category', 'Delete']].forEach(([action, label]) => {
       const button = node('button', label, 'snc-menu-button' + (action === 'delete_category' ? ' snc-delete' : ''));
       button.type = 'button'; button.dataset.categoryAction = action;
@@ -121,24 +135,36 @@
       if (button.disabled) button.title = 'Move all items, including archived items, to another category first.';
       options.appendChild(button);
     });
-    if (Number(row.dataset.totalCount) > 0) options.appendChild(node('small', 'Move all items first.'));
+    if (Number(row.dataset.totalCount) > 0) options.appendChild(node('small', `${row.dataset.totalCount} items assigned. Move them to another category before archiving or deleting.`));
     menu.append(summary, options);
     row.querySelector('.snc-category-actions').appendChild(menu);
   }
   categoryDialog.querySelectorAll('.snc-category-row--existing').forEach(row => updateCategoryActions(row, {
     name: row.elements.name.value, archived_at: row.dataset.archivedAt, total_count: row.dataset.totalCount,
   }));
+  const closeCategoryMenus = () => categoryDialog.querySelectorAll('.snc-category-more-options:popover-open').forEach(menu => menu.hidePopover());
+  categoryDialog.querySelector('.snc-category-list').addEventListener('scroll', closeCategoryMenus);
+  categoryDialog.addEventListener('close', closeCategoryMenus);
+  window.addEventListener('resize', closeCategoryMenus);
   function refreshCategoryControls() {
     categoryDialog.querySelectorAll('.snc-category-row--existing').forEach(row=>{
       row.elements.name.disabled=categorySaving;
       row.querySelector('[data-category-edit]').disabled=categorySaving;
       row.querySelector('[data-category-cancel]').disabled=categorySaving;
-      row.querySelector('[type="submit"]').disabled=categorySaving || row.dataset.editing!=='true' || row.elements.name.value.trim()===row.elements.name.defaultValue.trim();
+      row.querySelector('.snc-category-menu-trigger').disabled=categorySaving;
+      const save=row.querySelector('[type="submit"]');
+      const unchanged=row.elements.name.value.trim()===row.elements.name.defaultValue.trim();
+      save.disabled=categorySaving || row.dataset.editing!=='true' || unchanged;
+      save.textContent=row.dataset.saving==='true'?'Saving…':'Save';
+      save.title=unchanged && !categorySaving?'Change the category name to enable Save.':'';
       row.querySelectorAll('[data-category-action]').forEach(button => {
         button.disabled = categorySaving || (button.dataset.categoryAction !== 'restore_category' && Number(row.dataset.totalCount) > 0);
+        button.dataset.saving=String(categorySaving);
       });
     });
-    categoryDialog.querySelector('.snc-category-row--new [type="submit"]').disabled=categorySaving;
+    const add=categoryDialog.querySelector('.snc-category-row--new [type="submit"]');
+    add.disabled=categorySaving;
+    add.textContent=add.closest('form').dataset.saving==='true'?'Adding…':'Add Category';
   }
   function setCategoryEditing(row,editing,focus=true) {
     row.dataset.editing=String(editing);
@@ -277,9 +303,14 @@
   const canvas = editor.querySelector('canvas');
   const zoom = editor.querySelector('input[type=range]');
   const upload = itemForm.elements.product_image;
+  const uploadLabel = itemForm.querySelector('[data-photo-upload-label]');
+  const uploadName = itemForm.querySelector('[data-photo-filename]');
   const saveItem = itemForm.querySelector('[type=submit]');
   const feedback = itemForm.querySelector('[data-form-message]');
-  let photo, originalBlob, savedCrop, existingPhoto, revision = 0;
+  const inventoryLink = document.getElementById('snc-item-inventory-link');
+  const itemSnapshot = () => JSON.stringify(['name','category_id','pricing','price','medium_price','large_price'].map(name => itemForm.elements[name].disabled ? null : itemForm.elements[name].value));
+  let itemBaseline = '';
+  let photo, originalBlob, savedCrop, existingPhoto, cropNeedsSave = false, revision = 0;
 
   let panX = 0, panY = 0, drag = null;
 
@@ -309,10 +340,9 @@
   itemForm.addEventListener('input', updateCard);
 
   function photoAdjusted() {
-    return photo && JSON.stringify(cropState()) !== savedCrop;
+    return photo && (cropNeedsSave || JSON.stringify(cropState()) !== savedCrop);
   }
-  function cropState() { return { zoom: Number(zoom.value), panX, panY }; }
-  function photoTransformed() { return zoom.value !== '100' || panX !== 0 || panY !== 0; }
+  function cropState() { return { zoom: Number(zoom.value), panX, panY, frame: '16:9' }; }
 
   function limitPan(offset, overflow) {
     const limit = Math.abs(overflow) / 2;
@@ -330,8 +360,8 @@
     panY = limitPan(panY, height - canvas.height);
     context.drawImage(photo, (canvas.width - width) / 2 + panX, (canvas.height - height) / 2 + panY, width, height);
 
-    // Unedited uploads retain their original aspect ratio on the POS.
-    const source = photoTransformed() ? canvas : photo;
+    // Preview the same framed pixels that are exported, without a second crop.
+    const source = canvas;
     if (preview.width !== source.width) preview.width = source.width;
     if (preview.height !== source.height) preview.height = source.height;
     const output = preview.getContext('2d');
@@ -370,12 +400,18 @@
     drawPhoto();
   }
 
+  function syncPhotoUpload() {
+    uploadLabel.textContent = upload.files.length || existingPhoto ? 'Replace photo' : 'Upload photo';
+    uploadName.textContent = upload.files[0]?.name || '';
+  }
   async function loadPhoto() {
+    syncPhotoUpload();
     const current = ++revision;
     photo?.close();
     photo = null;
     originalBlob = null;
     savedCrop = null;
+    cropNeedsSave = false;
     updateCard();
     preview.hidden = true;
     placeholder.hidden = false;
@@ -392,6 +428,7 @@
         const response = await fetch(existingPhoto);
         if (!response.ok) throw new Error();
         crop = JSON.parse(response.headers.get('X-SNC-Image-Crop') || JSON.stringify(crop));
+        cropNeedsSave = crop.frame !== '16:9';
         blob = await response.blob();
       }
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || blob.size > 2097152) throw new Error();
@@ -414,13 +451,20 @@
       if (current !== revision) return;
       feedback.textContent = file ? 'Choose a valid JPEG, PNG or WebP up to 2 MB and 4096 x 4096 pixels.' : 'Could not preview the saved photo.';
       if (file) upload.value = '';
+      syncPhotoUpload();
     } finally {
       if (current === revision) saveItem.disabled = false;
     }
   }
   upload.addEventListener('change', loadPhoto);
   zoom.addEventListener('input', drawPhoto);
-  editor.querySelector('button').addEventListener('click', resetPhoto);
+  editor.querySelector('[data-reset-photo]').addEventListener('click', resetPhoto);
+  inventoryLink.addEventListener('click', event => {
+    if (itemForm.dataset.saving==='true') { event.preventDefault(); return; }
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const photoChanged=photo && JSON.stringify(cropState())!==savedCrop;
+    if ((itemSnapshot()!==itemBaseline || upload.files.length>0 || photoChanged) && !window.confirm('Leave without saving your item changes and open Inventory?')) event.preventDefault();
+  });
   itemDialog.addEventListener('close', () => {
     revision++;
     photo?.close();
@@ -429,6 +473,7 @@
   document.getElementById('snc-add-item')?.addEventListener('click', () => {
     itemForm.reset();
     itemForm.elements.id.value = '0';
+    inventoryLink.hidden = true;
     title.textContent = 'Add Item';
     itemForm.querySelector('[data-form-message]').textContent = '';
 
@@ -453,6 +498,9 @@
 
     existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id + '&source=1' : null;
     loadPhoto();
+    itemBaseline = itemSnapshot();
+    inventoryLink.href = 'inventory.php?item_id=' + encodeURIComponent(item.id);
+    inventoryLink.hidden = false;
     itemDialog.showModal();
   });
   const restoreDialog = document.getElementById('snc-restore-dialog');
@@ -530,9 +578,7 @@
     try {
       if (hasUpload) {
         if (!originalBlob || !photo) throw new Error('Wait for the photo to finish loading.');
-        const image = photoTransformed()
-          ? await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
-          : originalBlob;
+        const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         if (!image) throw new Error('Unable to resize this image.');
         formData.set('product_image', image, 'menu.png');
         formData.set('original_image', originalBlob, 'original');

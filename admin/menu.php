@@ -38,7 +38,7 @@ try {
     $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
-    if (!$archive) $items = snc_menu_stock($pdo, $items);
+    if (!$archive) $items = snc_menu_stock($pdo, $items, true);
 } catch (Throwable $e) { http_response_code(503); $error = 'Menu management is unavailable. Please try again.'; }
 $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'category' => $category];
 ?>
@@ -51,14 +51,14 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
-  <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=1">
+  <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=2">
   <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.12">
+  <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=1.26">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.5" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.13" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -99,10 +99,12 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
           $prices=isset($product['medium_price'],$product['large_price'])
             ? ['Small'=>'price','Medium'=>'medium_price','Large'=>'large_price'] : ['Standard'=>'price'];
           $name=snc_menu_escape($product['name']);
+          $badgeStatus=$archive?'archived':($product['is_available']?'available':($product['availability_status']==='temporarily_unavailable'?'unavailable':'sold_out'));
+          $badgeLabel=['archived'=>'Archived','available'=>'Available','unavailable'=>'Unavailable','sold_out'=>'Sold out'][$badgeStatus];
         ?>
           <article class="snc-menu-product" aria-labelledby="menu-item-<?= (int)$product['id'] ?>">
             <div class="snc-menu-product__media">
-              <span class="snc-menu-product__status" data-status="<?= $archive?'archived':($product['is_available']?'available':'unavailable') ?>"><?= $archive?'Archived':($product['is_available']?'Available':'Unavailable') ?></span>
+              <span class="snc-menu-product__status" data-status="<?= $badgeStatus ?>"><?= $badgeLabel ?></span>
               <?php if ($product['has_image']): require __DIR__.'/../includes/product-photo.php'; else: ?>
                 <span class="snc-stock-photo snc-menu-product__placeholder">
                   <span><img class="snc-menu-product__emblem" src="../assets/images/snc-dreamcatcher-emblem.svg" alt=""><span>SNC 2018</span><small>No photo</small></span>
@@ -112,7 +114,8 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
                 <details class="snc-menu-product__more">
                   <summary aria-label="More actions for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
                   <div class="snc-menu-product__popover">
-                  <button class="snc-menu-button snc-delete" type="button" data-delete-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" data-history="<?= (int)$product['has_orders'] ?>" aria-label="Delete <?= snc_menu_escape($product['name']) ?>">Delete</button>
+                  <a class="snc-menu-inventory-action" href="inventory.php?item_id=<?= (int)$product['id'] ?>" aria-label="Manage inventory for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5"/></svg>Manage inventory</a>
+                  <button class="snc-menu-button snc-delete" type="button" data-delete-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" data-history="<?= (int)$product['has_orders'] ?>" aria-label="Delete <?= snc_menu_escape($product['name']) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>Delete</button>
                   </div>
                 </details>
               <?php endif; ?>
@@ -125,7 +128,12 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
               <?php if ($archive): ?><small class="snc-menu-product__archived">Archived <?= snc_menu_escape($product['archived_at']) ?></small><?php endif; ?>
               <dl class="snc-menu-product__prices<?= count($prices)===1?' snc-menu-product__prices--single':'' ?>" aria-label="<?= $name ?> prices">
                 <?php foreach ($prices as $size=>$field): ?>
-                  <div><dt<?= count($prices)===1?' class="snc-menu-product__sr-only"':'' ?>><?= count($prices)===1?'Price':$size ?></dt><dd>&#8369;<?= number_format((float)$product[$field],2) ?></dd></div>
+                  <div><dt<?= count($prices)===1?' class="snc-menu-product__sr-only"':'' ?>><?= count($prices)===1?'Price':$size ?></dt><dd>&#8369;<?= number_format((float)$product[$field],2) ?></dd>
+                    <?php if (!$archive && isset($product['stock_remaining'][$size])):
+                      $remaining=(int)$product['stock_remaining'][$size];
+                      $recipe=$product['stock_tracking'][$size]==='recipe';
+                    ?><dd class="snc-menu-product__stock" data-empty="<?= $remaining===0?'1':'0' ?>" title="<?= $recipe?'Servings possible from current ingredients; shared ingredients may also be used by other sizes or items.':'Current product stock. Adjust quantities in Inventory.' ?>"><?= number_format($remaining) ?><?= $recipe?' servings available':' in stock' ?></dd><?php endif; ?>
+                  </div>
                 <?php endforeach; ?>
               </dl>
               <?php if ($archive): ?>
@@ -195,34 +203,37 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
         <?php foreach (['medium'=>'Medium','large'=>'Large'] as $field=>$size): ?>
           <div data-size-price hidden><label><?= $size ?> (&#8369;)<input name="<?= $field ?>_price" type="number" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" disabled></label></div>
         <?php endforeach; ?>
-        <label class="snc-item-fields__wide snc-item-upload">
-          <span>Product image <small>(optional)</small></span>
-          <input type="file" name="product_image" accept="image/jpeg,image/png,image/webp">
-          <small>JPEG, PNG or WebP &middot; Up to 2 MB</small>
-        </label>
-        <div class="snc-item-fields__wide snc-photo-editor" hidden>
-          <canvas width="800" height="600" tabindex="0" aria-label="Menu image preview" aria-describedby="snc-pan-help"></canvas>
+        <section class="snc-item-fields__wide snc-photo-panel" aria-labelledby="snc-photo-title">
+          <div class="snc-photo-panel__head">
+            <div><strong id="snc-photo-title">Product image <small>(optional)</small></strong><p>JPEG, PNG or WebP &middot; Up to 2 MB</p></div>
+            <label class="snc-photo-upload-button"><span data-photo-upload-label>Upload photo</span><input class="snc-photo-file" type="file" name="product_image" accept="image/jpeg,image/png,image/webp"></label>
+          </div>
+          <p class="snc-photo-filename" data-photo-filename role="status"></p>
+        <div class="snc-photo-editor" hidden>
+          <canvas width="800" height="450" tabindex="0" aria-label="Menu image crop" aria-describedby="snc-pan-help"></canvas>
           <div>
-            <small id="snc-pan-help">Drag the photo or use arrow keys to reposition.</small>
+            <small id="snc-pan-help">Drag the photo or use arrow keys to reposition. This frame matches the POS photo.</small>
             <label><span>Zoom <output></output></span>
               <input type="range" min="25" max="200" value="100">
             </label>
-            <button type="button" data-reset-photo>Reset zoom &amp; position</button>
+            <button type="button" data-reset-photo>Reset crop</button>
           </div>
         </div>
+        </section>
       </div>
       <aside class="snc-pos-preview">
         <strong>Live POS preview</strong>
         <div class="snc-menu-item">
           <span class="snc-menu-item__photo">
             <img class="snc-menu-item__placeholder" src="../assets/images/snc-dreamcatcher-emblem.svg" alt="">
-            <canvas width="800" height="600" hidden></canvas>
+            <canvas width="800" height="450" hidden></canvas>
           </span>
           <span class="snc-menu-item__cat"></span>
           <span class="snc-menu-item__name"></span>
           <span class="snc-menu-item__availability" hidden></span>
           <span class="snc-menu-item__price"></span>
         </div>
+        <a class="snc-item-inventory-link" id="snc-item-inventory-link" href="inventory.php" hidden>Manage inventory <span aria-hidden="true">&#8594;</span></a>
       </aside>
       <p class="snc-menu-error" role="status" data-form-message></p>
       <div class="snc-menu-actions"><button class="snc-menu-button" type="button" data-close-dialog>Cancel</button><button class="snc-menu-button snc-menu-button--primary" type="submit">Save Item</button></div>

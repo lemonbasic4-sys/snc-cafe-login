@@ -10,7 +10,7 @@
     review.querySelectorAll('[data-approval-show]').forEach(el=>{el.hidden=value!=='details';});
     review.querySelectorAll('[data-approval-confirm]').forEach(el=>{el.hidden=el.dataset.approvalConfirm!==value;});
     const back=review.querySelector('[data-approval-back]');if(back)back.hidden=value==='details';
-    review.querySelector('#snc-approval-title').textContent=value==='approved'?'Approve Void':value==='rejected'?'Reject Request':'Review Void Request';
+    review.querySelector('#snc-approval-title').textContent=value==='approved'?'Approve Void':value==='rejected'?'Reject Request':review.dataset.requestStatus==='pending'?'Review Void Request':'Void Decision';
     const focus=value==='rejected'?review.querySelector('textarea'):value==='details'?review.querySelector('[data-approval-close]'):review.querySelector('[data-approval-back]');
     focus?.focus();review.querySelector('.snc-approval-body').scrollTop=0;
   }
@@ -41,6 +41,10 @@
   });
   document.addEventListener('submit',event=>{
     const form=event.target;if(!form.matches('[data-approval-decision]')||!form.closest('.snc-approval-dialog'))return;
+    if(form.dataset.saving==='true'){event.preventDefault();return;}
+    form.dataset.saving='true';
+    form.setAttribute('aria-busy','true');
+    if(event.submitter)event.submitter.textContent='Saving decision…';
     const review=form.closest('#snc-approval-review');review.querySelectorAll('button,[data-approval-close]').forEach(el=>{if(el.tagName==='BUTTON')el.disabled=true;else el.setAttribute('aria-disabled','true');});
   });
   const initial=document.getElementById('snc-approval-review');if(initial)open(initial,document.querySelector(`a[data-approval-review][href="${CSS.escape(initial.dataset.reviewUrl)}"]`));

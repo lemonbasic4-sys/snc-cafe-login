@@ -10,6 +10,8 @@
   const cartList = document.getElementById('snc-cart-list');
   const totalEl = document.getElementById('snc-pos-total');
   const changeEl = document.getElementById('snc-pos-change');
+  const cartCount = document.getElementById('snc-cart-count');
+  const paymentShortfall = document.getElementById('snc-payment-shortfall');
   const orderTypeEl = document.getElementById('snc-order-type');
   const noteEl = document.getElementById('snc-order-note');
   const payMethodEl = document.getElementById('snc-pay-method');
@@ -90,7 +92,7 @@
   const discountEls = Object.fromEntries(['choice','type','value','value-label','reason','apply','refresh','remove','load','status','custom','reason-hint','reason-field','panel','applied','name','amount','change','remove-applied','heading','keep','hold-applied','pending','pending-title','pending-badge','pending-reason','pending-total','pending-note','pending-check','pending-remove','pending-hold'].map(key => [key, document.getElementById('snc-discount-' + key)]));
   let discountState = null, discountBusy = false, discountRetry = null, requestedCart = null, discountEditing = false;
   const discountPresets = new Map();
-  const heldEls = Object.fromEntries(['count','refresh','status','list','previous','page','next','open','dialog','close'].map(key=>[key,document.getElementById('snc-held-'+key)]));
+  const heldEls = Object.fromEntries(['count','refresh','status','list','previous','page','next','open'].map(key=>[key,document.getElementById('snc-held-'+key)]));
   let heldPage = 1, heldLoading = false, heldReloadRequested = false;
   const heldRequests = new Map();
   const cartSignature = () => JSON.stringify([Array.from(cart.values()).sort((a,b)=>a.id-b.id).map(item=>[item.id,item.size,item.qty,Math.round(item.price*100),item.notes || '']),orderTypeEl.value,noteEl.value.trim()]);
@@ -99,11 +101,13 @@
   const activeHeldId = () => Number(discountState?.config.request_id || 0);
   const discountLocked = () => isSubmitting || pendingCheckout || discountBusy || discountRetry || holdRetry;
   function openHeldOrders(refresh=true) {
-    if(!heldEls.dialog.open)heldEls.dialog.showModal();
+    window.SncPosWorkspace.select('held');
     if(refresh)loadHeldOrders();
   }
+  function closeHeldOrders() {
+    window.SncPosWorkspace.select('menu');
+  }
   heldEls.open.addEventListener('click',()=>openHeldOrders());
-  heldEls.close.addEventListener('click',()=>heldEls.dialog.close());
   function clearDiscount(message = 'Discount removed.') {
     discountState = null; discountRetry = null; discountEditing = false;
     discountEls.refresh.hidden = true; discountEls.remove.hidden = true; discountEls.apply.hidden=false;
@@ -187,7 +191,8 @@
     finally{discountBusy=false;updatePaymentDisplay();}
   });
   async function resumeGeneralOrder(id){
-    if(discountLocked()||cart.size)return;
+    if(discountLocked())return;
+    if(cart.size){window.SncToast?.warning('Finish, clear, or hold the current order before resuming another customer.','Current Order In Progress');return;}
     discountBusy=true;updatePaymentDisplay();
     try{
       const {cart:r}=await discountFetch('../api/held_carts.php?id='+id);
@@ -202,15 +207,19 @@
         }else r.issues.push('Saved discount could not be restored. Apply a current discount.');
       }
       renderCart();checkoutStatus.textContent='Held cart #'+r.id+' resumed. '+r.issues.join(' ');
-      heldEls.dialog.close();document.getElementById('snc-current-order-title').focus();
-    }catch(error){heldEls.status.textContent=error.message;}
+      closeHeldOrders();document.getElementById('snc-current-order-title').focus();
+      const message='Held cart #'+r.id+' loaded into Current Order.';
+      if(r.issues.length)window.SncToast?.warning(message+' '+r.issues.join(' '),'Review Resumed Order');
+      else window.SncToast?.success(message,'Order Resumed');
+    }catch(error){heldEls.status.textContent=error.message;window.SncToast?.error(error.message,'Unable to Resume');}
     finally{discountBusy=false;updatePaymentDisplay();}
   }
   async function dismissGeneralOrder(r){
     if(discountLocked())return;
+    if(!window.confirm('Remove held cart #'+r.id+'? This removes the saved cart and cannot be undone.'))return;
     discountBusy=true;updatePaymentDisplay();
-    try{await heldCartPost({action:'dismiss',held_cart:{id:Number(r.id),revision:Number(r.revision)}});if(heldCartRef?.id===Number(r.id))heldCartRef=null;await loadHeldOrders();heldEls.status.textContent='Held cart #'+r.id+' removed.';}
-    catch(error){heldEls.status.textContent=error.message;}
+    try{await heldCartPost({action:'dismiss',held_cart:{id:Number(r.id),revision:Number(r.revision)}});if(heldCartRef?.id===Number(r.id))heldCartRef=null;await loadHeldOrders();heldEls.status.textContent='Held cart #'+r.id+' removed.';window.SncToast?.success(heldEls.status.textContent,'Hold Removed');}
+    catch(error){heldEls.status.textContent=error.message;window.SncToast?.error(error.message,'Hold Not Removed');}
     finally{discountBusy=false;updatePaymentDisplay();}
   }
   async function removeRequest(id) {
@@ -245,8 +254,11 @@
       discountEls.choice.value=r.preset_id?String(r.preset_id):'custom';discountEls.type.value=r.discount_type;discountEls.value.value=r.discount_value;discountEls.reason.value=r.reason;
       setRequestState(r);discountEls.load.hidden=true;discountEls.panel.open=false;renderCart();
       heldEls.status.textContent=`Order #${r.id} resumed. Prices, availability, and recipe stock checked.`;
-      if(heldEls.dialog.open)heldEls.dialog.close();
+      closeHeldOrders();
       document.getElementById('snc-current-order-title').focus();
+      const message='Order #'+r.id+' loaded into Current Order.';
+      if(r.stock_ok===false || r.approval_valid===false || r.issues?.length)window.SncToast?.warning(message+' '+(r.issues || []).join(' '),'Review Resumed Order');
+      else window.SncToast?.success(message,'Order Resumed');
     }catch(error){heldEls.status.textContent=error.message;window.SncToast?.error(error.message,'Unable to Resume');}
     finally{discountBusy=false;updatePaymentDisplay();}
   }
@@ -281,7 +293,7 @@
       const totalHeld=data.total+general.total;
       heldRequests.clear();heldEls.list.replaceChildren();heldEls.count.textContent=String(totalHeld);heldEls.count.hidden=totalHeld===0;
       heldEls.open.setAttribute('aria-label',totalHeld?`Held Orders (${totalHeld})`:'Held Orders');
-      heldEls.list.append(heldNode('h3','Saved carts'));
+      heldEls.list.append(heldNode('h3','Saved carts','snc-held-list__heading'));
       for(const r of (heldPage<=general.pages?general.carts:[])){
         const card=heldNode('article',undefined,'snc-held-card');
         card.append(heldNode('h3','Held cart #'+r.id),heldNode('p',(r.table_or_note || (r.order_type==='takeout'?'Takeout customer':'Dine-In customer'))+' · '+r.items.reduce((sum,item)=>sum+item.qty,0)+' items','snc-held-hint'));
@@ -292,8 +304,8 @@
         const remove=heldButton('Remove Hold',()=>dismissGeneralOrder(r));remove.dataset.generalRemove=r.id;
         actions.append(resume,remove);card.append(actions);heldEls.list.append(card);
       }
-      if(!general.total)heldEls.list.append(heldNode('p','No saved carts. Use Hold Order below Payment to save one.','snc-held-hint'));
-      heldEls.list.append(heldNode('h3','Discount requests'));
+      if(!general.total)heldEls.list.append(heldNode('p','No saved carts. Use Hold Order to save the current order for later.','snc-held-hint snc-held-list__empty'));
+      if(data.total)heldEls.list.append(heldNode('h3','Discount requests','snc-held-list__heading'));
       for(const r of (heldPage<=data.pages?data.requests:[])){
         heldRequests.set(Number(r.id),r);
         const card=heldNode('article',undefined,'snc-held-card');
@@ -305,9 +317,9 @@
         const total=heldNode('div',undefined,'snc-discount-pending-total');total.append(heldNode('span','Total if approved'),heldNode('strong',formatPeso(Number(r.subtotal)-Number(r.discount_amount))));card.append(total);
         const actions=heldNode('div',undefined,'snc-discount-actions');
         const resume=heldButton('Resume Order',()=>resumeHeldOrder(Number(r.id)));resume.dataset.heldResume=r.id;
-        actions.append(resume,heldButton('Check Status',()=>{if(activeHeldId()===Number(r.id))refreshDiscount();else loadHeldOrders();}),heldButton('Remove Request',()=>removeRequest(Number(r.id))));card.append(actions);heldEls.list.append(card);
+        const remove=heldButton('Remove Request',()=>{if(!discountLocked() && window.confirm('Remove discount request #'+r.id+'? This cannot be undone.'))removeRequest(Number(r.id));});remove.dataset.heldRemove=r.id;
+        actions.append(resume,heldButton('Check Status',()=>{if(activeHeldId()===Number(r.id))refreshDiscount();else loadHeldOrders();}),remove);card.append(actions);heldEls.list.append(card);
       }
-      if(!data.total)heldEls.list.append(heldNode('p','No discount requests.','snc-held-hint'));
       heldEls.previous.hidden=heldPage<=1;heldEls.next.hidden=heldPage>=pages;heldEls.page.textContent=pages>1?`Page ${heldPage} of ${pages}`:'';
       if(heldEls.status.dataset.unavailable){heldEls.status.textContent='Held orders updated.';delete heldEls.status.dataset.unavailable;}
       else if(heldEls.status.textContent==='Loading held orders…')heldEls.status.textContent='Auto-refresh every 10s. Finish or hold the current cart before resuming another.';
@@ -338,7 +350,11 @@
   });
   discountEls.keep.addEventListener('click',()=>{discountEditing=false;discountEls.panel.open=false;updatePaymentDisplay();discountEls.change.focus();});
   discountEls['remove-applied'].addEventListener('click',()=>{if(discountLocked())return;if(activeHeldId()){removeRequest(activeHeldId());return;}clearDiscount();discountEls.choice.value='';discountEls['reason-field'].hidden=true;discountEls.panel.open=false;updatePaymentDisplay();});
-  discountEls.panel.addEventListener('toggle',()=>{if(!discountEls.panel.open&&discountEditing){discountEditing=false;updatePaymentDisplay();}});
+  discountEls.panel.addEventListener('click',event=>{if(event.target.closest('summary') && discountEls.heading.getAttribute('aria-disabled')==='true')event.preventDefault();});
+  discountEls.panel.addEventListener('toggle',()=>{
+    if(discountEls.panel.open && !cart.size && !requestedCart){discountEls.panel.open=false;return;}
+    if(!discountEls.panel.open&&discountEditing){discountEditing=false;updatePaymentDisplay();}
+  });
   discountEls.choice.addEventListener('change',discountSelectionChanged);
   [discountEls.type,discountEls.value,discountEls.reason].forEach(el=>el.addEventListener('input',discountSelectionChanged));
   discountEls.remove.addEventListener('click',()=>{if(activeHeldId())removeRequest(activeHeldId());else if(!discountLocked()){clearDiscount();updatePaymentDisplay();}});
@@ -380,10 +396,17 @@
   }
 
   function updatePaymentDisplay() {
+    const units=Array.from(cart.values()).reduce((sum,item)=>sum+item.qty,0);
+    if(cartCount)cartCount.textContent=units+' '+(units===1?'item':'items');
+    const discountDisabled=cart.size===0 && !requestedCart;
+    discountEls.heading.setAttribute('aria-disabled',String(discountDisabled));
+    discountEls.heading.title=discountDisabled?'Add items before applying a discount.':'';
+    if(discountDisabled)discountEls.panel.open=false;
     if(discountState && discountState.signature!==cartSignature()){if(discountState.status==='direct'&&!activeHeldId())discountState.signature=cartSignature();else{clearDiscount('Cart changed. Apply the discount again; approvals require the exact cart.');discountEls.panel.open=cart.size>0;}}
     const discountBlocked=discountRetry || (discountState && (!['direct','approved'].includes(discountState.status)||discountState.resumeBlocked));
     const locked=isSubmitting||Boolean(pendingCheckout)||discountBusy||Boolean(discountRetry)||Boolean(holdRetry);
     [discountEls.choice,discountEls.type,discountEls.value,discountEls.reason,discountEls.remove,discountEls.load].forEach(el=>el.disabled=!!locked || !!activeHeldId());
+    discountEls.choice.disabled=discountEls.choice.disabled || cart.size===0;
     discountEls.apply.hidden=!!discountState||discountEls.choice.value!=='custom';
     discountEls.apply.disabled=isSubmitting||Boolean(pendingCheckout)||discountBusy||!cart.size;
     discountEls.refresh.disabled=locked;
@@ -391,7 +414,7 @@
     holdOrderBtn.disabled = isSubmitting || Boolean(pendingCheckout) || discountBusy || Boolean(discountRetry) || !cart.size;
     holdOrderBtn.textContent = holdRetry ? 'Retry Hold Order' : 'Hold Order';
     document.querySelectorAll('[data-general-resume]').forEach(button => button.disabled = !!locked || cart.size > 0);
-    document.querySelectorAll('[data-general-remove]').forEach(button => button.disabled = !!locked);
+    document.querySelectorAll('[data-general-remove],[data-held-remove]').forEach(button => button.disabled = !!locked);
 
     document.getElementById('snc-pos-subtotal').textContent=formatPeso(getSubtotal());
     document.getElementById('snc-pos-discount').textContent=(discountAmount()>0?'−':'')+formatPeso(discountAmount());
@@ -408,13 +431,19 @@
       const tendered = parseFloat(tenderedEl.value || '0') || 0;
       const change = isCash ? Math.max(0, tendered - total) : 0;
       changeEl.textContent = formatPeso(change);
+      if(paymentShortfall){
+        const shortfall=Math.max(0,Math.round(total*100)-Math.round(tendered*100))/100;
+        const show=isCash && cart.size>0 && tenderedEl.value.trim()!=='' && shortfall>0;
+        paymentShortfall.hidden=!show;
+        paymentShortfall.textContent=show?formatPeso(shortfall)+' more needed':'';
+      }
     }
 
     submitBtn.disabled = isSubmitting || discountBusy || Boolean(holdRetry) || !!discountBlocked || cart.size === 0 || !method;
     cashShortcuts.forEach((button) => {
       button.disabled = isSubmitting || Boolean(pendingCheckout) || discountBusy || Boolean(holdRetry) || Boolean(discountRetry) || cart.size === 0 || method !== 'cash';
     });
-    [orderTypeEl, noteEl, payMethodEl, clearBtn, ...menuButtons, ...document.querySelectorAll('.snc-qty-btn, .snc-item-note, .snc-note-action')].forEach(element => {
+    [orderTypeEl, noteEl, payMethodEl, clearBtn, ...menuButtons, ...document.querySelectorAll('.snc-qty-btn, .snc-item-note, .snc-note-action, .snc-cart-remove')].forEach(element => {
       if (element) element.disabled = !!locked || (!!activeHeldId() && element !== payMethodEl) || (element.matches('.snc-menu-item') && element.dataset.available === '0');
     });
   }
@@ -464,6 +493,12 @@
       unit.textContent = `${formatPeso(item.price)} each`;
       info.appendChild(name);
       info.appendChild(unit);
+      const removeItem=document.createElement('button');removeItem.type='button';removeItem.className='snc-cart-remove';removeItem.textContent='Remove item';
+      removeItem.setAttribute('aria-label','Remove '+item.name+' from current order');
+      removeItem.addEventListener('click',()=>{
+        if(discountLocked() || activeHeldId())return;
+        playClickSound();cart.delete(id);renderCart();
+      });
       const ctrl = document.createElement('div');
       ctrl.className = 'snc-qty-ctrl';
 
@@ -582,7 +617,7 @@
         }
       });
       editNote.setAttribute('aria-controls', editor.id);
-      const removeNote = noteAction('Remove', () => {
+      const removeNote = noteAction('Remove note', () => {
         item.notes = '';
         delete item.noteDraft;
         itemNote.value = '';
@@ -618,9 +653,12 @@
       });
       editorControls.appendChild(saveNote);
       editorControls.appendChild(cancelNote);
+      editorControls.appendChild(removeNote);
       preview.appendChild(noteText);
       preview.appendChild(editNote);
-      preview.appendChild(removeNote);
+      const actionDivider=document.createElement('span');actionDivider.className='snc-cart-action-divider';actionDivider.textContent='·';actionDivider.setAttribute('aria-hidden','true');
+      preview.appendChild(actionDivider);
+      preview.appendChild(removeItem);
       notes.appendChild(preview);
       notes.appendChild(editor);
       function syncNoteView() {
@@ -630,7 +668,7 @@
         editor.hidden = !editing;
         noteText.hidden = !hasNote;
         noteText.textContent = hasNote ? 'Note: ' + item.notes.trim() : '';
-        editNote.textContent = hasNote ? 'Edit' : '+ Add note';
+        editNote.textContent = hasNote ? 'Edit note' : '+ Add note';
         editNote.setAttribute('aria-label', (hasNote ? 'Edit note' : 'Add note') + ' for ' + item.name);
         editNote.setAttribute('aria-expanded', String(editing));
         removeNote.hidden = !hasNote;
@@ -689,7 +727,6 @@
 
   document.addEventListener('snc:stock-voided', () => loadRecentOrders());
   async function loadRecentOrders() {
-    if (!recentBody) return;
     if (recentLoading) {
       recentReloadRequested = true;
       return;
@@ -726,7 +763,10 @@
           const available = Number(item?.is_available) === 1;
           button.dataset.available = available ? '1' : '0';
           const badge=button.querySelector('.snc-menu-item__availability');
-          badge.hidden=available;badge.textContent=item?.availability_status==='temporarily_unavailable'?'Temporarily unavailable':'Sold out';
+          badge.hidden=available;
+          badge.dataset.status=item?.availability_status || 'sold_out';
+          badge.textContent=item?.availability_status==='temporarily_unavailable'?'Unavailable':'Sold out';
+          badge.title=item?.availability_status==='temporarily_unavailable'?'Selling temporarily paused by staff.':'Marked sold out or insufficient stock.';
         });
         updatePaymentDisplay();
       }
@@ -741,6 +781,7 @@
         }
       }
 
+      if (!recentBody) return;
       if (orderRows.size === 0) recentBody.replaceChildren();
       const currentIds = new Set();
       data.orders.forEach((order, index) => {
@@ -784,6 +825,7 @@
       }
       setText(recentStatus, 'Auto-refresh every 15s');
     } catch (e) {
+      if (!recentBody) return;
       setText(recentStatus, 'Updates unavailable · Retrying');
       if (orderRows.size === 0) {
         const td = document.createElement('td');
