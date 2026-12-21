@@ -111,6 +111,9 @@
 .snc-menu-product__more summary:hover { background: #efdfc9; }
 .snc-menu-product__more summary:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px; }
 .snc-menu-product__popover { position: absolute; top: 43px; right: 0; padding: 6px; width: 210px; max-width: calc(100vw - 48px); background: #fffcf9; border: 1px solid #dec9b4; border-radius: 10px; box-shadow: 0 6px 20px #38241926; }
+.snc-menu-product__retained { padding: 8px; color: #624c3b; font-size: 12px; line-height: 1.5; cursor: default; }
+.snc-menu-product__retained strong { font-size: 13px; color: #402b1e; }
+.snc-menu-product__retained p { margin: 5px 0 0; }
 .snc-menu-inventory-action { display: flex; align-items: center; gap: 9px; padding: 10px 9px; margin-bottom: 6px; border: 1px solid #cdb8a3; border-radius: 6px; color: var(--snc-text-primary); text-decoration: none; font-size: 13px; font-weight: 650; }
 .snc-menu-inventory-action:hover { background: #f5ebde; }
 .snc-menu-inventory-action:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 1px; }

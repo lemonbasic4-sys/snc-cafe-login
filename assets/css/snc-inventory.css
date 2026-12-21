@@ -20,6 +20,12 @@
 .snc-inventory-history [data-direction="in"] { color: var(--snc-status-success); }
 .snc-inventory-history th:nth-child(3) { text-align: left; }
 .snc-inventory-history td:first-child { font-weight: 400; }
+.snc-inventory-history td:first-child { white-space: nowrap; }
+.snc-inventory-history__time { display: block; margin-top: 3px; font-size: 12px; color: var(--snc-text-secondary); }
+.snc-inventory-history__order { display: inline-block; color: #704726; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.snc-inventory-history__order:hover { color: #402b1e; }
+.snc-inventory-history__order:focus-visible { outline: 2px solid var(--snc-color-gold); outline-offset: 3px; }
+.snc-inventory-reason p { margin: 0 0 5px; }
 .snc-inventory-history th:nth-child(5), .snc-inventory-history th:nth-child(6) { text-align: right; }
 .snc-stock-preview { display: grid; gap: 8px; margin: 18px 0; padding: 16px; border: 1px solid var(--snc-border-color, #e4d2bf); border-radius: 10px; background: var(--snc-color-ivory); }
 .snc-stock-preview > span { font-size: 13px; color: var(--snc-text-secondary); }

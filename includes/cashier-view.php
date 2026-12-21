@@ -11,6 +11,13 @@ function snc_cashier_money(mixed $value): string
     return '₱' . number_format((float) $value, 2);
 }
 
+function snc_cashier_datetime(?string $value): string
+{
+    if(!$value)return '—';
+    try{return (new DateTimeImmutable($value))->format('M j, Y · g:i A');}
+    catch(Exception $e){return $value;}
+}
+
 function snc_cashier_page_start(string $title): void
 {
     header('Cache-Control: no-store');
@@ -24,6 +31,7 @@ function snc_cashier_page_start(string $title): void
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.8">
+  <link rel="stylesheet" href="../assets/css/snc-order-record.css?v=1.0">
   <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.2" defer></script>
   <script src="../assets/js/snc-order-details.js?v=2.1" defer></script>

@@ -249,6 +249,8 @@
 .snc-dashboard__header :is(.snc-dashboard-action, .snc-menu-button):hover {
   background: var(--snc-color-bistre);
   border-color: var(--snc-color-gold);
+  color: var(--snc-text-on-dark);
+  box-shadow: none;
 }
 
 .snc-dashboard__header :is(.snc-dashboard-action--primary, .snc-menu-button--primary) {
@@ -258,8 +260,12 @@
 }
 
 .snc-dashboard__header :is(.snc-dashboard-action--primary, .snc-menu-button--primary):hover {
-  background: var(--snc-text-on-dark-muted);
+  background: #e5c99f;
+  color: var(--snc-color-bistre-deep);
+  box-shadow: none;
 }
+
+.snc-dashboard__header :is(.snc-dashboard-action, .snc-menu-button):active { box-shadow: none; }
 
 .snc-dashboard-revenue { min-width: 0; }
 .snc-dashboard-report-meta a:focus-visible, .snc-period-bar a:focus-visible, .snc-dashboard-chart-data summary:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 3px; }

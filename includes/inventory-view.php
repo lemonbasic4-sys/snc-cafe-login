@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 function snc_inventory_escape(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+function snc_inventory_display_name(string $name): string {
+    if(preg_match('/^\[POS \d+ (Small|Medium|Large)?\]\s*(.+)$/u',$name,$parts))return $parts[2].(!empty($parts[1])?' ('.$parts[1].')':'');
+    return $name;
+}
 function snc_inventory_page_start(array $user, string $csrfToken, string $title, ?array $flash = null): void {
     header('Cache-Control: no-store');
     ?>
@@ -10,9 +14,9 @@ function snc_inventory_page_start(array $user, string $csrfToken, string $title,
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
-  <link rel="stylesheet" href="../assets/css/snc-inventory.css?v=1.4">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.16">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.7">
+  <link rel="stylesheet" href="../assets/css/snc-inventory.css?v=1.5">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-stock-workspace.css?v=1.3">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">

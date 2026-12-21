@@ -35,7 +35,7 @@ try {
     $pages = max(1, (int) ceil($total / 12));
     $page = min($page, $pages);
     $offset = ($page - 1) * 12;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
+    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM inventory_ingredients i WHERE i.product_id=menu_items.id AND i.current_stock<>0) AS has_stock, EXISTS(SELECT 1 FROM inventory_ingredients i JOIN inventory_movements m ON m.ingredient_id=i.id WHERE i.product_id=menu_items.id) AS has_inventory_history, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
     if (!$archive) $items = snc_menu_stock($pdo, $items, true);
@@ -50,15 +50,15 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
-  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.13">
+  <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.16">
   <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=2">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.6">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.7">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=<?= filemtime(__DIR__ . '/../assets/css/snc-menu-grid.css') ?>">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.13" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.0" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -110,22 +110,28 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
                   <span><img class="snc-menu-product__emblem" src="../assets/images/snc-dreamcatcher-emblem.svg" alt=""><span>SNC 2018</span><small>No photo</small></span>
                 </span>
               <?php endif; ?>
-              <?php if (!$archive): ?>
                 <details class="snc-menu-product__more">
                   <summary aria-label="More actions for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
                   <div class="snc-menu-product__popover">
+                  <?php if ($archive): ?>
+                    <?php if ($product['has_orders']||$product['has_stock']||$product['has_inventory_history']): ?>
+                      <div class="snc-menu-product__retained"><strong>Deletion unavailable</strong><p><?= $product['has_orders']?'This item has past orders. Its records are preserved.':($product['has_inventory_history']?'This item has inventory history. Its records are preserved.':'This item still has stock. Restore it to manage quantities in Inventory.') ?></p></div>
+                    <?php else: ?>
+                      <button class="snc-menu-button snc-delete" type="button" data-delete-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>">Delete permanently</button>
+                    <?php endif; ?>
+                  <?php else: ?>
                   <a class="snc-menu-inventory-action" href="inventory.php?item_id=<?= (int)$product['id'] ?>" aria-label="Manage inventory for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5"/></svg>Manage inventory</a>
-                  <button class="snc-menu-button snc-delete" type="button" data-delete-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" data-history="<?= (int)$product['has_orders'] ?>" aria-label="Delete <?= snc_menu_escape($product['name']) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>Delete</button>
+                  <button class="snc-menu-button snc-delete" type="button" data-archive-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>" aria-label="Archive <?= snc_menu_escape($product['name']) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>Archive item</button>
+                  <?php endif; ?>
                   </div>
                 </details>
-              <?php endif; ?>
             </div>
             <div class="snc-menu-product__body">
               <header>
                 <span class="snc-menu-product__category" data-product-category><?= snc_menu_escape($product['category']) ?></span>
                 <h2 id="menu-item-<?= (int)$product['id'] ?>"><?= $name ?></h2>
               </header>
-              <?php if ($archive): ?><small class="snc-menu-product__archived">Archived <?= snc_menu_escape($product['archived_at']) ?></small><?php endif; ?>
+              <?php if ($archive): ?><small class="snc-menu-product__archived">Archived <?= snc_menu_escape((new DateTimeImmutable($product['archived_at']))->format('M j, Y · g:i A')) ?></small><?php endif; ?>
               <dl class="snc-menu-product__prices<?= count($prices)===1?' snc-menu-product__prices--single':'' ?>" aria-label="<?= $name ?> prices">
                 <?php foreach ($prices as $size=>$field): ?>
                   <div><dt<?= count($prices)===1?' class="snc-menu-product__sr-only"':'' ?>><?= count($prices)===1?'Price':$size ?></dt><dd>&#8369;<?= number_format((float)$product[$field],2) ?></dd>
@@ -147,7 +153,7 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
         </div>
         <?php if (!$items): ?><p class="snc-menu-empty"><?= $search!=='' || $category!==''?'No items match your filters.':($archive?'No archived items yet.':'No menu items yet. Add your first item to get started.') ?></p><?php endif; ?>
         <?php
-          $stockHint=$archive?'Restored items stay unavailable until you select Make Available in Inventory.':'New items start with zero stock. Set quantities and recipes in Inventory.';
+          $stockHint=$archive?'Restored items remain unavailable until enabled in Inventory.':'New items start with zero stock. Set quantities and recipes in Inventory.';
           $pageFilters=$filters;
           require __DIR__.'/../includes/product-footer.php';
         ?>
@@ -177,7 +183,7 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
       <input type="hidden" name="action" value="delete_item">
       <input type="hidden" name="id">
       <input type="hidden" name="name">
-      <input type="hidden" name="history">
+
       <div class="snc-menu-dialog__head"><h2 id="snc-delete-title"></h2></div>
       <p id="snc-delete-detail"></p>
       <p class="snc-menu-error" role="alert" data-form-message></p>

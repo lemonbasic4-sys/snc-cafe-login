@@ -38,11 +38,12 @@ function snc_audit_union(): string
 function snc_audit_filters(array $input): array
 {
     $filters=[];
-    foreach(['search','from','to','user','activity'] as $key){
+    foreach(['search','from','to','user','activity','category'] as $key){
         if(isset($input[$key])&&!is_string($input[$key]))throw new InvalidArgumentException('Choose valid audit filters.');
         $filters[$key]=trim($input[$key]??'');
     }
     $filters['search']=mb_substr($filters['search'],0,120);
+    if($filters['category']!==''&&$filters['category']!=='business'&&!isset(SNC_AUDIT_ACTIVITIES[$filters['category']]))throw new InvalidArgumentException('Choose a valid activity category.');
     foreach(['from','to'] as $key)if($filters[$key]!==''){
         $date=preg_match('/^\d{4}-\d{2}-\d{2}$/D',$filters[$key])?DateTimeImmutable::createFromFormat('!Y-m-d',$filters[$key]):false;
         if(!$date||$date->format('Y-m-d')!==$filters[$key])throw new InvalidArgumentException('Choose valid dates.');
@@ -58,7 +59,15 @@ function snc_audit_filters(array $input): array
 function snc_audit_report(PDO $pdo,array $filters,int $page=1): array
 {
     $filters=snc_audit_filters($filters);$conditions=[];$params=[];
-    if($filters['search']!==''){$conditions[]='(LOCATE(?,actor_name)>0 OR LOCATE(?,target_name)>0)';$params[]=$filters['search'];$params[]=$filters['search'];}
+    if($filters['search']!==''){
+        $labels="CASE CONCAT(module,':',action)";
+        foreach(SNC_AUDIT_ACTIVITIES as $module=>$group)foreach($group['actions'] as $action=>$label)$labels.=' WHEN '.$pdo->quote($module.':'.$action).' THEN '.$pdo->quote($group['label'].' '.$label);
+        $labels.=" ELSE '' END";
+        $conditions[]='(LOCATE(?,actor_name)>0 OR LOCATE(?,target_name)>0 OR LOCATE(?,'.$labels.')>0)';
+        array_push($params,$filters['search'],$filters['search'],$filters['search']);
+    }
+    if($filters['category']==='business')$conditions[]="module<>'auth'";
+    elseif($filters['category']!==''){$conditions[]='module=?';$params[]=$filters['category'];}
     if($filters['from']!==''){$conditions[]='occurred_at>=?';$params[]=$filters['from'];}
     if($filters['to']!==''){$conditions[]='occurred_at<DATE_ADD(?,INTERVAL 1 DAY)';$params[]=$filters['to'];}
     if($filters['user']==='unknown')$conditions[]='actor_id IS NULL';elseif($filters['user']!==''){$conditions[]='actor_id=?';$params[]=(int)$filters['user'];}

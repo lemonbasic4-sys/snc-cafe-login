@@ -4,6 +4,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/audit.php';
 require_once __DIR__ . '/../includes/menu-categories.php';
+require_once __DIR__ . '/../includes/menu-removal.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 function snc_menu_json(int $status, array $data): void {
@@ -24,12 +25,12 @@ $data = $isMultipart ? $_POST : json_decode(file_get_contents('php://input') ?: 
 if (!is_array($data)) snc_menu_json(400, ['ok' => false, 'message' => 'Invalid request.']);
 $action = $data['action'] ?? '';
 $categoryActions=['add_category','rename_category','archive_category','restore_category','delete_category'];
-if (!in_array($action, ['restore_item', 'delete_item', 'save_item', 'availability', ...$categoryActions], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
+if (!in_array($action, ['restore_item', 'archive_item', 'delete_item', 'save_item', 'availability', ...$categoryActions], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
 $id = filter_var($data['id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
 if ($id === false || ($id===0 && $action!=='add_category' && $action!=='save_item')) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a valid item or category.']);
 $name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
 if (!in_array($action, ['availability','restore_item'], true)) {
-    $maxLength = in_array($action, ['save_item','delete_item'], true) ? 120 : 60;
+    $maxLength = in_array($action, ['save_item','archive_item','delete_item'], true) ? 120 : 60;
     if ($name === '' || mb_strlen($name) > $maxLength || preg_match('/[\x00-\x1F\x7F]/u', $name)) snc_menu_json(422, ['ok' => false, 'message' => "Enter a name between 1 and {$maxLength} characters."]);
 }
 if ($action === 'availability' && !in_array($data['is_available'] ?? null, ['0', '1', 0, 1], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Choose an availability.']);
@@ -130,31 +131,10 @@ try {
         $auditAfter = array_replace($auditBefore, ['archived'=>false,'is_available'=>0,'availability_status'=>'temporarily_unavailable']);
         $pdo->prepare("UPDATE menu_items SET archived_at=NULL, is_available=0, availability_status='temporarily_unavailable', availability_revision=availability_revision+1 WHERE id=?")->execute([$id]);
         $message = 'Item restored. Select Make Available in Inventory to sell it.';
-    } elseif ($action === 'delete_item') {
-        $stmt = $pdo->prepare('SELECT name,category,price,medium_price,large_price,is_available,availability_status FROM menu_items WHERE id=? AND archived_at IS NULL FOR UPDATE');
-        $stmt->execute([$id]);
-        $auditBefore = $stmt->fetch();
-        if (!$auditBefore || $auditBefore['name'] !== $name) throw new RuntimeException('Item changed or removed. Refresh the menu.');
-        $stmt = $pdo->prepare('SELECT 1 FROM order_items WHERE menu_item_id=? LIMIT 1 FOR UPDATE');
-        $stmt->execute([$id]);
-        $archive = (bool)$stmt->fetchColumn();
-        if (($data['history'] ?? null) !== ($archive ? '1' : '0')) throw new RuntimeException('Order history changed. Refresh the menu and confirm again.');
-        if ($archive) {
-            $pdo->prepare("UPDATE menu_items SET archived_at=NOW(),is_available=0,availability_status='temporarily_unavailable',availability_revision=availability_revision+1 WHERE id=?")->execute([$id]);
-            $auditAction='item_archived';
-            $auditAfter=['is_available'=>0,'availability_status'=>'temporarily_unavailable','archived'=>true];
-            $message='Item archived. Past orders are preserved.';
-        } else {
-            $stock=$pdo->prepare('SELECT id FROM inventory_ingredients WHERE product_id=? AND current_stock>0 FOR UPDATE');
-            $stock->execute([$id]);
-            if ($stock->fetch()) throw new RuntimeException('Clear the product quantity in Inventory before deleting this item.');
-            $pdo->prepare('UPDATE inventory_ingredients SET is_active=0 WHERE product_id=?')->execute([$id]);
-            $pdo->prepare('DELETE FROM menu_recipe_ingredients WHERE menu_item_id=?')->execute([$id]);
-            $pdo->prepare('DELETE FROM menu_recipes WHERE menu_item_id=?')->execute([$id]);
-            $pdo->prepare('DELETE FROM menu_items WHERE id=?')->execute([$id]);
-            $auditAction='item_deleted';
-            $message='Item permanently deleted.';
-        }
+    } elseif (in_array($action,['archive_item','delete_item'],true)) {
+        $removal=snc_menu_remove($pdo,$id,$name,$action);
+        $auditBefore=$removal['before'];$auditAfter=$removal['after'];
+        $auditName=$name;$auditAction=$removal['action'];$message=$removal['message'];
     } elseif ($action === 'availability') {
         $stmt = $pdo->prepare('SELECT name,category,price,medium_price,large_price,is_available,availability_status FROM menu_items WHERE id = ? AND archived_at IS NULL FOR UPDATE');
         $stmt->execute([$id]);

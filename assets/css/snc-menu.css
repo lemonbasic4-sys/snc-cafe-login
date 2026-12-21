@@ -3,10 +3,10 @@
 .snc-menu-workspace .snc-dashboard__header { align-items: center; flex-wrap: wrap; }
 .snc-menu-panel { padding: 18px; }
 .snc-menu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.snc-menu-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 14px; border: 1px solid var(--snc-color-border); border-radius: 999px; background: var(--snc-color-ivory); color: var(--snc-text-secondary); box-shadow: -3px -3px 6px #fff, 3px 3px 7px #3824191f; font-family: inherit; font-size: 14px; font-weight: 650; line-height: 1.3; text-decoration: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-.snc-menu-button:hover { background: #fcf8f3; color: var(--snc-text-primary); border-color: #d3bda5; box-shadow: -4px -4px 8px #fff, 4px 4px 9px #38241926; }
-.snc-menu-button:active { box-shadow: inset 2px 2px 5px #38241926, inset -2px -2px 5px #fff; }
-.snc-menu-button--primary { background: var(--snc-color-bistre); color: var(--snc-text-on-dark); border-color: var(--snc-color-bistre); box-shadow: -3px -3px 7px #fff, 4px 4px 9px #38241930, inset 0 1px 0 #ffffff29; }
+.snc-menu-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 14px; border: 1px solid var(--snc-color-border); border-radius: 999px; background: var(--snc-color-ivory); color: var(--snc-text-secondary); box-shadow: 0 1px 3px #38241912; font-family: inherit; font-size: 14px; font-weight: 650; line-height: 1.3; text-decoration: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.snc-menu-button:hover { background: #fcf8f3; color: var(--snc-text-primary); border-color: #d3bda5; box-shadow: 0 2px 5px #3824191a; }
+.snc-menu-button:active { box-shadow: inset 0 1px 2px #3824191a; }
+.snc-menu-button--primary { background: var(--snc-color-bistre); color: var(--snc-text-on-dark); border-color: var(--snc-color-bistre); box-shadow: 0 1px 3px #3824191a; }
 .snc-menu-button--primary:hover { background: var(--snc-color-mocha); color: var(--snc-text-on-dark); }
 .snc-menu-button:disabled { opacity: 0.6; cursor: wait; box-shadow: none; }
 .snc-menu-button:focus-visible, .snc-menu-filters input:focus-visible, .snc-menu-filters select:focus-visible, .snc-menu-dialog input:focus-visible, .snc-menu-dialog select:focus-visible { outline: 3px solid var(--snc-color-gold); outline-offset: 2px; }

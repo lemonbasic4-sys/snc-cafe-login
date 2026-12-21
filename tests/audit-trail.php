@@ -13,8 +13,11 @@ try {
     audit_expect($detail['activity']==='Menu item updated'&&count($detail['changes'])===2,'menu before/after details and friendly activity labels');
     $q=$p->prepare('SELECT after_details FROM audit_events WHERE id=?');$q->execute([$id]);$raw=$q->fetchColumn();audit_expect(!str_contains($raw,'password')&&!str_contains($raw,'DO NOT LOG'),'sensitive fields excluded from audit snapshots');
     snc_audit_write($p,$owner,'menu','item_updated','menu_item',0,$tag,['name'=>$tag,'price'=>'1.00'],['price'=>'1.00','name'=>$tag]);
-    $r=snc_audit_report($p,['search'=>$tag]);audit_expect($r['total']===27&&count($r['rows'])===25&&$r['pages']===2,'count and pagination cover all matches; no-op changes not logged');
-    $r=snc_audit_report($p,['search'=>$tag],2);audit_expect(count($r['rows'])===2,'second page contains remaining records');
+    $r=snc_audit_report($p,['search'=>$tag]);audit_expect($r['total']===27&&count($r['rows'])===10&&$r['pages']===3,'count and pagination cover all matches; no-op changes not logged');
+    $r=snc_audit_report($p,['search'=>$tag],3);audit_expect(count($r['rows'])===7,'last page contains remaining records');
+    $r=snc_audit_report($p,['search'=>'Menu item updated','user'=>(string)$owner['id'],'category'=>'menu']);audit_expect($r['total']>=27,'friendly activity names are searchable alongside user and category filters');
+    audit_expect(snc_audit_report($p,['search'=>$tag,'category'=>'auth'])['total']===0,'authentication category excludes menu changes');
+    audit_reject(fn()=>snc_audit_report($p,['category'=>'invalid']),'unknown activity categories rejected');
     $today=$p->query('SELECT CURRENT_DATE')->fetchColumn();$r=snc_audit_report($p,['search'=>$tag,'user'=>(string)$owner['id'],'from'=>$today,'to'=>$today,'activity'=>'menu:item_updated']);audit_expect($r['total']===27,'inclusive date, user, search and activity filters combine');
     audit_reject(fn()=>snc_audit_report($p,['from'=>'2026-02-30']),'invalid dates rejected');
     audit_reject(fn()=>snc_audit_report($p,['from'=>'2026-11-28','to'=>'2026-11-27']),'reversed dates rejected');
@@ -36,6 +39,12 @@ try {
     $p->prepare("INSERT INTO auth_audit_logs(username_attempted,event_type) VALUES(?,'login_failed')")->execute([$tag]);
     $r=snc_audit_report($p,['search'=>$tag,'user'=>'unknown','activity'=>'auth:login_failed']);$row=$r['rows'][0];
     audit_expect($r['total']===1&&str_starts_with(snc_audit_actor($row),'Attempted: '),'failed sign-ins distinguish attempted identities from authenticated users');
+    $business=snc_audit_report($p,['search'=>$tag,'category'=>'business']);
+    $all=snc_audit_report($p,['search'=>$tag]);
+    audit_expect($all['total']===$business['total']+1,'business category excludes authentication while keeping other recorded sources');
+    audit_expect(snc_audit_report($p,['search'=>$tag,'category'=>'staff'])['total']===1,'staff category includes the staff log source');
+    audit_expect(snc_audit_report($p,['search'=>$tag,'category'=>'inventory'])['total']===2,'inventory category includes metadata changes and stock movements');
+    audit_expect(snc_audit_report($p,['search'=>$tag,'category'=>'business','activity'=>'auth:login_failed'])['total']===0,'category and action filters both apply to the result');
 }finally{$p->rollBack();}
 audit_expect(snc_audit_report($p,['search'=>$tag])['total']===0,'rolled-back changes leave no audit events or QA data');
 audit_reject(fn()=>snc_audit_write($p,['id'=>1,'full_name'=>'QA'],'menu','item_created','menu_item',0,$tag,null,['name'=>$tag]),'audit writes require a change transaction');

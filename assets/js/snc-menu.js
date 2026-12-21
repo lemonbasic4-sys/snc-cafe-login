@@ -529,21 +529,22 @@
   });
   const deleteDialog = document.getElementById('snc-delete-dialog');
   document.addEventListener('click', event => {
-      const button = event.target.closest('[data-delete-item]');
+      const button = event.target.closest('[data-archive-item], [data-delete-item]');
       if (!button) return;
       const form = deleteDialog.querySelector('form');
       if (form.dataset.saving === 'true') return;
-      const {deleteItem, name, history} = button.dataset;
-      const archive = history === '1';
-      form.elements.id.value = deleteItem;
+      const {deleteItem, archiveItem, name} = button.dataset;
+      const archive = Boolean(archiveItem);
+      form.elements.id.value = archiveItem || deleteItem;
       form.elements.name.value = name;
-      form.elements.history.value = history;
+      form.elements.action.value = archive ? 'archive_item' : 'delete_item';
       form.querySelector('[data-form-message]').textContent = '';
       document.getElementById('snc-delete-title').textContent = (archive ? 'Archive ' : 'Delete ') + name + '?';
       document.getElementById('snc-delete-detail').textContent = archive
-        ? 'This item has past orders. Archiving removes it from the menu and cashier POS while keeping order history and sales reports.'
-        : 'This permanently deletes the item, its photo and its recipe. This cannot be undone.';
+        ? 'Archiving stops new sales and removes this item from the active menu. Stock, recipes, photos, and past orders are kept. You can restore it later.'
+        : 'Only unused items with zero stock and no order or inventory history can be deleted. This permanently removes the item, its photo, and its recipe and cannot be undone.';
       form.querySelector('[type="submit"]').textContent = archive ? 'Archive Item' : 'Delete Permanently';
+      form.querySelector('[type="submit"]').className = archive ? 'snc-menu-button snc-menu-button--primary' : 'snc-menu-button snc-delete';
       button.closest('details')?.removeAttribute('open');
       deleteDialog.showModal();
   });
