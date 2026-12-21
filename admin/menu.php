@@ -35,7 +35,7 @@ try {
     $pages = max(1, (int) ceil($total / 12));
     $page = min($page, $pages);
     $offset = ($page - 1) * 12;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM inventory_ingredients i WHERE i.product_id=menu_items.id AND i.current_stock<>0) AS has_stock, EXISTS(SELECT 1 FROM inventory_ingredients i JOIN inventory_movements m ON m.ingredient_id=i.id WHERE i.product_id=menu_items.id) AS has_inventory_history, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
+    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM coffee_inventory_products c WHERE c.menu_item_id=menu_items.id) AS has_coffee_inventory, EXISTS(SELECT 1 FROM inventory_ingredients i WHERE i.product_id=menu_items.id AND i.current_stock<>0) AS has_stock, EXISTS(SELECT 1 FROM inventory_ingredients i JOIN inventory_movements m ON m.ingredient_id=i.id WHERE i.product_id=menu_items.id) AS has_inventory_history, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
     if (!$archive) $items = snc_menu_stock($pdo, $items, true);
@@ -52,13 +52,13 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="stylesheet" href="../assets/css/snc-navigation.css?v=1.4">
   <link rel="stylesheet" href="../assets/css/snc-dashboard.css?v=1.16">
   <link rel="stylesheet" href="../assets/css/snc-menu-card.css?v=2">
-  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.7">
+  <link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.9">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
   <link rel="stylesheet" href="../assets/css/snc-menu-grid.css?v=<?= filemtime(__DIR__ . '/../assets/css/snc-menu-grid.css') ?>">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.0" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.5" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -114,8 +114,8 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
                   <summary aria-label="More actions for <?= $name ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
                   <div class="snc-menu-product__popover">
                   <?php if ($archive): ?>
-                    <?php if ($product['has_orders']||$product['has_stock']||$product['has_inventory_history']): ?>
-                      <div class="snc-menu-product__retained"><strong>Deletion unavailable</strong><p><?= $product['has_orders']?'This item has past orders. Its records are preserved.':($product['has_inventory_history']?'This item has inventory history. Its records are preserved.':'This item still has stock. Restore it to manage quantities in Inventory.') ?></p></div>
+                    <?php if ($product['has_orders']||$product['has_stock']||$product['has_inventory_history']||$product['has_coffee_inventory']): ?>
+                      <div class="snc-menu-product__retained"><strong>Deletion unavailable</strong><p><?= $product['has_orders']?'This item has past orders. Its records are preserved.':($product['has_inventory_history']?'This item has inventory history. Its records are preserved.':($product['has_coffee_inventory']?'This item has coffee supplies and recipes. Its records are preserved.':'This item still has stock. Restore it to manage quantities in Inventory.')) ?></p></div>
                     <?php else: ?>
                       <button class="snc-menu-button snc-delete" type="button" data-delete-item="<?= (int)$product['id'] ?>" data-name="<?= snc_menu_escape($product['name']) ?>">Delete permanently</button>
                     <?php endif; ?>
@@ -198,17 +198,27 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
       <h2 id="snc-item-title">Add Item</h2>
       <button class="snc-menu-button" type="button" data-close-dialog aria-label="Close">&times;</button>
     </div>
-    <form data-menu-save id="snc-item-form" enctype="multipart/form-data">
+    <form data-menu-save id="snc-item-form" enctype="multipart/form-data"<?= ($_GET['new_coffee']??'')==='1'?' data-new-coffee':'' ?><?= ($_GET['new_shared']??'')==='1'?' data-new-shared':'' ?>>
       <input type="hidden" name="action" value="save_item"><input type="hidden" name="id" value="0">
       <div class="snc-item-fields">
         <label>Item name<input name="name" maxlength="120" required placeholder="e.g. Iced Spanish Latte"></label>
         <label>Category<select name="category_id" required><option value="">Choose a category</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>" data-category-name="<?= snc_menu_escape($cat['name']) ?>"><?= snc_menu_escape($cat['name']) ?></option><?php endforeach; ?></select></label>
+        <fieldset class="snc-item-fields__wide snc-stock-mode" data-item-type-field><legend>Stock tracking</legend><div class="snc-stock-mode__choices">
+          <label><input type="radio" name="stock_mode" value="piece" checked><span><strong>Per piece</strong><small>Count individual items</small></span></label>
+          <label><input type="radio" name="stock_mode" value="weight"><span><strong>Shared stock (grams)</strong><small>For fries and size portions</small></span></label>
+          <label><input type="radio" name="stock_mode" value="coffee"><span><strong>Coffee recipe</strong><small>Separate recipe per coffee</small></span></label>
+        </div><p data-coffee-next hidden></p></fieldset>
         <?php if (!$categories): ?><p class="snc-menu-hint snc-item-fields__wide">Add a category using Manage Categories first.</p><?php endif; ?>
-        <label>Pricing<select name="pricing"><option value="single">Single price</option><option value="sizes">Small / Medium / Large</option></select></label>
-        <label><span id="snc-price-label">Price (₱)</span><input name="price" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00"></label>
+        <fieldset class="snc-item-fields__wide snc-stock-mode"><legend>Sizes</legend><div class="snc-stock-mode__choices snc-size-choices">
+          <label><input type="radio" name="pricing" value="single" checked><span><strong>One size</strong></span></label>
+          <label><input type="radio" name="pricing" value="sizes"><span><strong>Small, Medium, Large</strong></span></label>
+        </div></fieldset>
+        <div class="snc-item-fields__wide snc-item-prices" data-item-prices data-sized="false">
+        <label><span id="snc-price-label">Selling price (₱)</span><input name="price" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00"></label>
         <?php foreach (['medium'=>'Medium','large'=>'Large'] as $field=>$size): ?>
           <div data-size-price hidden><label><?= $size ?> (&#8369;)<input name="<?= $field ?>_price" type="number" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" disabled></label></div>
         <?php endforeach; ?>
+        </div>
         <section class="snc-item-fields__wide snc-photo-panel" aria-labelledby="snc-photo-title">
           <div class="snc-photo-panel__head">
             <div><strong id="snc-photo-title">Product image <small>(optional)</small></strong><p>JPEG, PNG or WebP &middot; Up to 2 MB</p></div>

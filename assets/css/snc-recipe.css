@@ -17,9 +17,65 @@
 .snc-recipe-warning { grid-column: 1 / -1; margin: 0; }
 .snc-recipe-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
 .snc-recipe-footer .snc-menu-hint { margin: 6px 0; }
+.snc-coffee-recipe-intro { margin-bottom:16px; padding:16px 18px; border:1px solid #e6d6c3; border-radius:10px; background:#faf4eb; }
+.snc-coffee-recipe-intro h2 { margin:0 0 6px; font-size:20px; }
+.snc-coffee-recipe-intro p { margin:0 0 8px; font-size:14px; line-height:1.5; }
+.snc-coffee-recipe-intro small { color:#715947; font-size:13px; }
+.snc-recipe-example { grid-column:1/-1; margin:0; color:#55705d; font-size:13px; }
+.snc-coffee-recipe .snc-recipe-row { padding:14px 0; row-gap:8px; }
+.snc-coffee-recipe .snc-recipe-footer { border-top:1px solid #e6d6c3; padding-top:16px; }
 @media (max-width: 700px) {
   .snc-recipe-product { align-items: flex-start; flex-direction: column; }
   .snc-recipe-row { grid-template-columns: minmax(0, 1fr) 64px; gap: 12px; }
   .snc-recipe-row > label:first-child { grid-column: 1 / -1; }
   .snc-recipe-row > button { grid-column: 1 / -1; justify-self: end; }
+}
+
+/* Coffee recipes use one compact editor rather than stacked guidance cards. */
+.snc-coffee-editor { display:block; width:100%; max-width:980px; margin-inline:auto; padding:22px; }
+.snc-coffee-editor__head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-bottom:20px; border-bottom:1px solid #e6d6c3; }
+.snc-coffee-editor__identity { display:flex; align-items:center; gap:12px; min-width:0; }
+.snc-coffee-editor__identity img { width:54px; height:54px; object-fit:cover; border-radius:9px; background:#f1e4d2; }
+.snc-coffee-editor__identity small { color:#715947; font-size:12px; }
+.snc-coffee-editor__identity h1 { margin:3px 0 0; font-size:24px; line-height:1.25; overflow-wrap:anywhere; }
+.snc-coffee-editor__toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 16px; }
+.snc-coffee-editor__toolbar h2 { display:flex; align-items:center; gap:8px; font-size:17px; margin:0; }
+.snc-coffee-editor__toolbar p { margin:5px 0 0; font-size:13px; color:#715947; }
+.snc-coffee-steps { display:flex; flex-wrap:wrap; gap:12px 24px; list-style:none; padding:16px 0; margin:0; border-bottom:1px solid #ecddcf; color:#8c7868; font-size:12px; }
+.snc-coffee-steps li { display:flex; align-items:center; gap:8px; }
+.snc-coffee-steps [aria-current="step"] { color:#402b1e; font-weight:700; }
+.snc-coffee-editor__empty { text-align:center; padding:32px 16px; margin:0; font-size:14px; color:#715947; }
+.snc-coffee-editor__columns[hidden],.snc-coffee-editor__empty[hidden] { display:none; }
+.snc-coffee-editor__columns,.snc-coffee-editor .snc-coffee-editor__row { display:grid; grid-template-columns:minmax(0,1fr) 190px 40px; gap:12px; align-items:center; }
+.snc-coffee-editor__columns { background:#f4e9da; border-radius:8px; padding:10px 12px; font-size:12px; font-weight:650; color:#715947; }
+.snc-coffee-editor .snc-coffee-editor__row { padding:12px; border-bottom:1px solid #ecddcf; }
+.snc-coffee-editor__row label { min-width:0; gap:0; }
+.snc-coffee-editor .snc-coffee-editor__row :is(input,select) { height:42px; min-height:42px; padding:9px 11px; font-size:14px; border-radius:8px; }
+.snc-coffee-field-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.snc-coffee-editor__amount { position:relative; }
+.snc-coffee-editor .snc-coffee-editor__amount input { padding-right:43px; appearance:textfield; }
+.snc-coffee-editor__amount input::-webkit-inner-spin-button,.snc-coffee-editor__amount input::-webkit-outer-spin-button { appearance:none; margin:0; }
+.snc-coffee-editor__amount [data-recipe-unit] { position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:13px; color:#715947; font-weight:500; pointer-events:none; }
+.snc-coffee-editor .snc-coffee-editor__row > button { width:38px; min-height:38px; padding:0; border:0; border-radius:7px; background:transparent; color:#8b6650; box-shadow:none; font-size:23px; line-height:1; }
+.snc-coffee-editor .snc-coffee-editor__row > button:hover { background:#f8e8df; color:#9e382b; }
+.snc-coffee-editor__footer { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:16px; padding-top:18px; margin-top:16px; border-top:1px solid #e6d6c3; }
+.snc-coffee-editor__footer p { margin:0; color:#715947; font-size:12px; line-height:1.5; }
+.snc-coffee-editor__footer small { display:block; margin-top:5px; color:#8c7868; font-size:11px; }
+.snc-coffee-editor .snc-menu-button { border-radius:8px; min-height:38px; box-shadow:none; }
+.snc-new-coffee-ingredient { width:min(440px,calc(100% - 24px)); max-height:calc(100dvh - 32px); overflow:auto; padding:22px; border:1px solid #decbb8; border-radius:14px; background:#fffdfa; color:#402b1e; }
+.snc-new-coffee-ingredient::backdrop { background:#2f201799; }
+.snc-new-coffee-ingredient h2 { margin:0; font-size:21px; }
+.snc-new-coffee-ingredient p { font-size:13px; line-height:1.5; color:#715947; }
+.snc-new-coffee-ingredient label { margin:14px 0; }
+.snc-new-coffee-ingredient .snc-menu-actions { justify-content:flex-end; margin-top:18px; }
+@media(max-width:600px){
+ .snc-coffee-editor { padding:16px; }
+ .snc-coffee-editor__head { flex-wrap:wrap; }
+ .snc-coffee-editor__identity h1 { font-size:21px; }
+ .snc-coffee-editor__columns { display:none; }
+ .snc-coffee-editor .snc-coffee-editor__row { grid-template-columns:minmax(0,1fr) 40px; padding:12px 0; }
+ .snc-coffee-editor .snc-coffee-editor__row > label:first-child { grid-column:1/-1; }
+ .snc-coffee-editor .snc-coffee-editor__row > button { grid-column:2; }
+ .snc-coffee-editor__toolbar { align-items:start; }
+ .snc-coffee-editor__footer .snc-menu-actions { width:100%; justify-content:flex-end; }
 }

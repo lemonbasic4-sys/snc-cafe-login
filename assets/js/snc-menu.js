@@ -308,7 +308,7 @@
   const saveItem = itemForm.querySelector('[type=submit]');
   const feedback = itemForm.querySelector('[data-form-message]');
   const inventoryLink = document.getElementById('snc-item-inventory-link');
-  const itemSnapshot = () => JSON.stringify(['name','category_id','pricing','price','medium_price','large_price'].map(name => itemForm.elements[name].disabled ? null : itemForm.elements[name].value));
+  const itemSnapshot = () => JSON.stringify(['name','category_id','stock_mode','pricing','price','medium_price','large_price'].map(name => itemForm.elements[name].disabled ? null : itemForm.elements[name].value));
   let itemBaseline = '';
   let photo, originalBlob, savedCrop, existingPhoto, cropNeedsSave = false, revision = 0;
 
@@ -325,7 +325,8 @@
     card.querySelector('.snc-menu-item__name').textContent = fields.name.value.trim() || 'Item name';
     card.querySelector('.snc-menu-item__cat').textContent = fields.category_id.selectedOptions[0]?.dataset.categoryName || 'Category';
     const sized = fields.pricing.value === 'sizes';
-    document.getElementById('snc-price-label').textContent = (sized ? 'Small' : 'Price') + ' (' + String.fromCharCode(8369) + ')';
+    document.getElementById('snc-price-label').textContent = (sized ? 'Small' : 'Selling price') + ' (' + String.fromCharCode(8369) + ')';
+    itemForm.querySelector('[data-item-prices]').dataset.sized = String(sized);
     const prices = [Number(fields.price.value)];
     itemForm.querySelectorAll('[data-size-price]').forEach(row => {
       row.hidden = !sized;
@@ -338,6 +339,19 @@
     badge.hidden = true;
   }
   itemForm.addEventListener('input', updateCard);
+  itemForm.querySelectorAll('[name="pricing"]').forEach(input=>input.addEventListener('change',updateCard));
+  function syncItemType() {
+    const creating = itemForm.elements.id.value === '0';
+    const coffee = creating && itemForm.elements.stock_mode.value === 'coffee';
+    const weight = creating && itemForm.elements.stock_mode.value === 'weight';
+    itemForm.querySelector('[data-item-type-field]').hidden = !creating;
+    itemForm.querySelectorAll('[name="stock_mode"]').forEach(input=>input.disabled=!creating);
+    itemForm.querySelector('[data-coffee-next]').hidden = !coffee && !weight;
+    itemForm.querySelector('[data-coffee-next]').textContent = weight ? 'Next: starting stock in grams and portion per size.' : 'Next: recipe and starting ingredient stock.';
+    title.textContent = creating ? (coffee ? 'New Coffee · Details' : 'Add Item') : 'Edit Item';
+    saveItem.textContent = coffee ? 'Continue to Recipe' : weight ? 'Continue to Stock Setup' : 'Save Item';
+  }
+  itemForm.querySelectorAll('[name="stock_mode"]').forEach(input=>input.addEventListener('change',syncItemType));
 
   function photoAdjusted() {
     return photo && (cropNeedsSave || JSON.stringify(cropState()) !== savedCrop);
@@ -473,8 +487,9 @@
   document.getElementById('snc-add-item')?.addEventListener('click', () => {
     itemForm.reset();
     itemForm.elements.id.value = '0';
+    itemForm.elements.stock_mode.value = itemForm.hasAttribute('data-new-coffee') ? 'coffee' : itemForm.hasAttribute('data-new-shared') ? 'weight' : 'piece';
     inventoryLink.hidden = true;
-    title.textContent = 'Add Item';
+    syncItemType();
     itemForm.querySelector('[data-form-message]').textContent = '';
 
     existingPhoto = null;
@@ -482,11 +497,13 @@
     itemDialog.showModal();
   });
   document.getElementById('snc-manage-categories')?.addEventListener('click', () => categoryDialog.showModal());
+  if (itemForm.hasAttribute('data-new-coffee')||itemForm.hasAttribute('data-new-shared')) document.getElementById('snc-add-item')?.click();
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-edit-item]');
     if (!button) return;
     const item = JSON.parse(button.dataset.editItem);
     itemForm.reset();
+    itemForm.elements.stock_mode.value = 'piece';
     ['id', 'name', 'price'].forEach((name) => { itemForm.elements[name].value = item[name]; });
     itemForm.elements.pricing.value = item.medium_price != null && item.large_price != null ? 'sizes' : 'single';
     itemForm.elements.medium_price.value = item.medium_price ?? '';
@@ -494,6 +511,8 @@
     const option = Array.from(itemForm.elements.category_id.options).find((entry) => entry.dataset.categoryName === item.category);
     itemForm.elements.category_id.value = option ? option.value : '';
     title.textContent = 'Edit Item';
+    itemForm.querySelector('[type="submit"]').textContent = 'Save Item';
+    syncItemType();
     itemForm.querySelector('[data-form-message]').textContent = '';
 
     existingPhoto = Number(item.has_image) ? '../api/menu-image.php?id=' + item.id + '&source=1' : null;
@@ -592,7 +611,11 @@
         syncCategories(result);
         return;
       }
-      window.location.reload();
+      if (Number.isSafeInteger(result.shared_stock_id) && result.shared_stock_id > 0) {
+        window.location.assign('shared-stock.php?item_id=' + result.shared_stock_id);
+      } else if ((formData.get('stock_mode') === 'coffee' || formData.get('coffee_setup') === '1') && Number.isSafeInteger(result.coffee_id) && result.coffee_id > 0) {
+        window.location.assign('recipe.php?item_id=' + result.coffee_id);
+      } else window.location.reload();
     } catch (error) {
       message.textContent = error.message || 'Unable to save changes. Please try again.';
     } finally {

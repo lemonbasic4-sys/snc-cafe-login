@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const el=()=>({events:{},dataset:{},addEventListener(type,fn){this.events[type]=fn;},value:''});
+const actual=el(),reason=el(),details={},preview={dataset:{}},balance={},status={};
+const parts=[{id:1,stock:'900',per:'100',active:true},{id:2,stock:'950',per:'50',active:true},{id:3,stock:'960',per:'40',active:true}];
+const form={dataset:{stockRecipe:JSON.stringify(parts),stockCurrent:'900',stockIngredient:'1',stockUnit:'g',sellingEnabled:'1',coffeeName:'Americano'},elements:{reason:{value:''},reason_choice:reason},querySelector:s=>({'[data-stock-actual]':actual,'[data-stock-reason]':reason,'[data-stock-reason-detail]':details,'[data-stock-preview]':preview,'[data-stock-preview-balance]':balance,'[data-stock-preview-status]':status}[s])};
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/js/snc-coffee-inventory.js'),'utf8'),{document:{querySelectorAll:s=>s==='[data-stock-update]'?[form]:[]},window:{addEventListener(){}}});
+assert(preview.hidden);actual.value='0';actual.events.input();assert.equal(preview.dataset.state,'out');assert.equal(status.textContent,'Americano will be out of stock.');assert.equal(balance.textContent,'900 g → 0 g');
+actual.value='1000';actual.events.input();assert.equal(status.textContent,'Americano will have 10 cups remaining.');
+actual.value='10000';actual.events.input();assert.equal(status.textContent,'Americano will have 19 cups remaining.','Other ingredients limit the preview');
+reason.value='Other';reason.events.change();assert.equal(details.hidden,false);assert.equal(form.elements.reason.required,true);
+reason.value='Spillage';reason.events.change();assert.equal(details.hidden,true);assert.equal(form.elements.reason.required,false);
+form.dataset.sellingEnabled='0';actual.events.input();assert.equal(preview.dataset.state,'paused');assert.match(status.textContent,/selling is paused/);
+actual.value='';actual.events.input();assert(preview.hidden);actual.value='-1';actual.events.input();assert(preview.hidden);
+form.dataset.stockUnit='pcs';actual.value='0.5';actual.events.input();assert(preview.hidden,'Fractional pieces are not previewed');
+assert.equal(parts[0].stock,'900','Preview does not mutate the recorded stock snapshot');
+console.log('PASS: stock change and availability previews account for other ingredients, paused selling, invalid quantities and reason details.');

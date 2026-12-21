@@ -29,6 +29,10 @@ function snc_recipe_save(PDO $pdo, array $user, int $itemId, mixed $revision, mi
         $stmt=$pdo->prepare('SELECT id,name,medium_price,large_price FROM menu_items WHERE archived_at IS NULL AND id=? FOR UPDATE');
         $stmt->execute([$itemId]);
         $menuItem=$stmt->fetch();if (!$menuItem) throw new RuntimeException('Menu item no longer exists.',409);
+        $q=$pdo->prepare('SELECT 1 FROM coffee_inventory_products WHERE menu_item_id=?');$q->execute([$itemId]);$coffee=(bool)$q->fetchColumn();
+        if($coffee&&$tracking!=='recipe')throw new InvalidArgumentException('Coffee supplies require automatic recipe deduction.');
+        $q=$pdo->prepare('SELECT ingredient_id FROM shared_stock_products WHERE menu_item_id=?');$q->execute([$itemId]);$shared=$q->fetchColumn();
+        if($shared&&($tracking!=='recipe'||count($lines)!==1||!isset($lines[(int)$shared])))throw new InvalidArgumentException('Use this item’s shared supply and manage portions in Shared Stock.');
         if ($size !== '') {
             if (!isset($menuItem['medium_price'],$menuItem['large_price']) || !in_array($size,['Small','Medium','Large'],true)) throw new RuntimeException('Size options changed. Reload the menu.',409);
             $menuItem['name'].=' ('.$size.')';
@@ -44,6 +48,9 @@ function snc_recipe_save(PDO $pdo, array $user, int $itemId, mixed $revision, mi
             $stmt=$pdo->prepare('SELECT name,base_unit,is_active FROM inventory_ingredients WHERE product_id IS NULL AND id=? FOR UPDATE');
             $stmt->execute([$id]);$ingredient=$stmt->fetch();
             if (!$ingredient) throw new InvalidArgumentException('An ingredient no longer exists. Reload the page to refresh the list.');
+            $q=$pdo->prepare('SELECT menu_item_id FROM coffee_inventory_allocations WHERE ingredient_id=?');$q->execute([$id]);$owner=$q->fetchColumn();
+            if(($owner!==false&&(int)$owner!==$itemId)||($coffee&&$owner===false))throw new InvalidArgumentException('Use only ingredients allocated to this coffee. Other products cannot use its supply.');
+            $q=$pdo->prepare('SELECT menu_item_id FROM shared_stock_products WHERE ingredient_id=?');$q->execute([$id]);$sharedOwner=$q->fetchColumn();if($sharedOwner!==false&&(int)$sharedOwner!==$itemId)throw new InvalidArgumentException('This supply belongs to another product.');
             if (!(int)$ingredient['is_active'] && !in_array($id,array_map('intval',$previous),true)) throw new InvalidArgumentException('Only active ingredients can be added to a recipe.');
             if ($tracking==='recipe'&&!(int)$ingredient['is_active']) throw new InvalidArgumentException('Activate or remove '.$ingredient['name'].' before enabling automatic deduction.');
             if ($ingredient['base_unit']==='pcs' && $quantity%1000) throw new InvalidArgumentException($ingredient['name'].' must use whole pieces.');

@@ -43,10 +43,14 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
     if ($owns) $pdo->beginTransaction();
     try {
         if ($id) {
+            $shared=$pdo->prepare('SELECT 1 FROM shared_stock_products WHERE ingredient_id=?');$shared->execute([$id]);if($shared->fetchColumn())throw new InvalidArgumentException('Manage this supply using Manage Stock in Product Stock.');
+            $allocated=$pdo->prepare('SELECT 1 FROM coffee_inventory_allocations WHERE ingredient_id=?');$allocated->execute([$id]);
+            if($allocated->fetchColumn())throw new InvalidArgumentException('Manage this allocated ingredient in the Coffee tab.');
             $link=$pdo->prepare('SELECT product_id,product_size FROM inventory_ingredients WHERE id=?');
             $link->execute([$id]);
             $product=$link->fetch();
             if ($product && $product['product_id']!==null) {
+                $shared=$pdo->prepare('SELECT 1 FROM shared_stock_products WHERE menu_item_id=?');$shared->execute([$product['product_id']]);if($shared->fetchColumn())throw new InvalidArgumentException('Manage this product’s shared stock in Inventory. Its old piece counts are retained as history.');
                 if ($action!=='movement') throw new InvalidArgumentException('Update product details in Menu Management.');
                 $check=$pdo->prepare('SELECT medium_price FROM menu_items WHERE id=? AND archived_at IS NULL FOR UPDATE');
                 $check->execute([$product['product_id']]);

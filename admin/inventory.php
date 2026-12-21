@@ -4,7 +4,10 @@ require_once __DIR__.'/../config/database.php';
 require_once __DIR__.'/../includes/auth.php';
 require_once __DIR__.'/../includes/inventory.php';
 require_once __DIR__.'/../includes/inventory-view.php';
+require_once __DIR__.'/../includes/menu-sizes.php';
 $user=snc_require_auth(['admin']); $csrfToken=snc_csrf_token(); $flash=snc_pop_flash();
+if(($_GET['view']??'')==='coffee'){require __DIR__.'/../includes/coffee-inventory-page.php';exit;}
+if(in_array($_GET['view']??'',['shared','ingredients'],true)){require __DIR__.'/../includes/shared-stock-page.php';exit;}
 $products=($_GET['view']??'products')!=='ingredients';
 $focusedItem=filter_input(INPUT_GET,'item_id',FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
 $search=is_string($_GET['search']??null)?mb_substr(trim($_GET['search']),0,120):'';
@@ -27,12 +30,18 @@ try {
         $stmt->execute($params);
         $total=(int)$stmt->fetchColumn();
         $pages=max(1,(int)ceil($total/$productPageSize));$page=min($page,$pages);$offset=($page-1)*$productPageSize;
-        $stmt=$pdo->prepare("SELECT m.id,m.name,m.category,EXISTS(SELECT 1 FROM menu_item_images img WHERE img.menu_item_id=m.id) AS has_image,m.is_available,m.medium_price,m.large_price,
+        $stmt=$pdo->prepare("SELECT m.id,m.name,m.category,m.price,EXISTS(SELECT 1 FROM coffee_inventory_products c WHERE c.menu_item_id=m.id) AS coffee_inventory,
+            (SELECT s.ingredient_id FROM shared_stock_products s WHERE s.menu_item_id=m.id) AS shared_stock,
+            (SELECT i.current_stock FROM shared_stock_products s JOIN inventory_ingredients i ON i.id=s.ingredient_id WHERE s.menu_item_id=m.id) AS shared_quantity,
+            EXISTS(SELECT 1 FROM menu_item_images img WHERE img.menu_item_id=m.id) AS has_image,m.is_available,m.medium_price,m.large_price,
             m.small_status,m.medium_status,m.large_status,m.availability_revision
             {$where} ORDER BY m.category,m.name,m.id LIMIT {$productPageSize} OFFSET {$offset}");
         $stmt->execute($params);$items=$stmt->fetchAll();
+        $snapshots=array_column(snc_menu_stock($pdo,$items,true),null,'id');
         $balances=$pdo->prepare("SELECT i.id,i.name,i.base_unit,i.current_stock,i.product_size,
-            COALESCE(r.stock_tracking,d.stock_tracking,'manual') AS tracking
+            COALESCE(r.stock_tracking,d.stock_tracking,'manual') AS tracking,
+            EXISTS(SELECT 1 FROM menu_recipe_ingredients l WHERE l.menu_item_id=i.product_id AND l.serving_size=CASE WHEN r.menu_item_id IS NOT NULL THEN r.serving_size ELSE '' END) AS has_recipe,
+            (SELECT l.quantity FROM menu_recipe_ingredients l JOIN shared_stock_products s ON s.menu_item_id=l.menu_item_id AND s.ingredient_id=l.ingredient_id WHERE l.menu_item_id=i.product_id AND l.serving_size=CASE WHEN r.menu_item_id IS NOT NULL THEN r.serving_size ELSE '' END) AS portion_quantity
             FROM inventory_ingredients i
             LEFT JOIN menu_recipes r ON r.menu_item_id=i.product_id AND r.serving_size=i.product_size
             LEFT JOIN menu_recipes d ON d.menu_item_id=i.product_id AND d.serving_size=''
@@ -41,10 +50,18 @@ try {
         foreach ($items as $index=>$product) {
             $balances->execute([$product['id'],(int)isset($product['medium_price'],$product['large_price'])]);
             $items[$index]['balances']=$balances->fetchAll();
+            if(!empty($product['coffee_inventory'])){
+                foreach(array_keys(snc_menu_sizes($product)?:[''=>0]) as $size){
+                    if(in_array($size,array_column($items[$index]['balances'],'product_size'),true))continue;
+                    $recipe=snc_order_recipe($pdo,(int)$product['id'],$size);
+                    $items[$index]['balances'][]=['id'=>0,'name'=>$product['name'],'base_unit'=>'pcs','current_stock'=>0,'product_size'=>$size,'tracking'=>'recipe','has_recipe'=>!empty($recipe['parts'])];
+                }
+            }
+            foreach($items[$index]['balances'] as &$balance){$balance['remaining']=(int)($snapshots[$product['id']]['stock_remaining'][$balance['product_size']?:'Standard']??0);}unset($balance);
         }
     } else {
-    $stats=$pdo->query('SELECT COALESCE(SUM(is_active=1),0) AS active, COALESCE(SUM(is_active=1 AND current_stock>0 AND current_stock<=low_stock_threshold),0) AS low, COALESCE(SUM(is_active=1 AND current_stock=0),0) AS out_count FROM inventory_ingredients WHERE product_id IS NULL')->fetch();
-    $conditions=['product_id IS NULL'];$params=[];
+    $stats=$pdo->query('SELECT COALESCE(SUM(is_active=1),0) AS active, COALESCE(SUM(is_active=1 AND current_stock>0 AND current_stock<=low_stock_threshold),0) AS low, COALESCE(SUM(is_active=1 AND current_stock=0),0) AS out_count FROM inventory_ingredients WHERE product_id IS NULL AND NOT EXISTS(SELECT 1 FROM coffee_inventory_allocations a WHERE a.ingredient_id=inventory_ingredients.id) AND NOT EXISTS(SELECT 1 FROM shared_stock_products s WHERE s.ingredient_id=inventory_ingredients.id)')->fetch();
+    $conditions=['product_id IS NULL','NOT EXISTS(SELECT 1 FROM coffee_inventory_allocations a WHERE a.ingredient_id=inventory_ingredients.id)','NOT EXISTS(SELECT 1 FROM shared_stock_products s WHERE s.ingredient_id=inventory_ingredients.id)'];$params=[];
     if($search!==''){$conditions[]='LOCATE(?,name)>0';$params[]=$search;}
     $states=['active'=>'is_active=1','healthy'=>'is_active=1 AND current_stock>low_stock_threshold','low'=>'is_active=1 AND current_stock>0 AND current_stock<=low_stock_threshold','out'=>'is_active=1 AND current_stock=0','inactive'=>'is_active=0'];
     if(isset($states[$status]))$conditions[]=$states[$status];
@@ -62,8 +79,9 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
   <section class="snc-card snc-stock-panel<?= $products?' snc-stock-workspace':'' ?>">
     <div class="snc-stock-tools">
   <nav class="snc-menu-actions" aria-label="Inventory views">
-    <a href="inventory.php" class="snc-menu-button<?= $products?' snc-menu-button--primary':'' ?>">Product Stock</a>
-    <a href="inventory.php?view=ingredients" class="snc-menu-button<?= !$products?' snc-menu-button--primary':'' ?>">Ingredients</a>
+    <a href="inventory.php" class="snc-menu-button<?= $products?' snc-menu-button--primary':'' ?>">All Products</a>
+    <a href="inventory.php?view=shared" class="snc-menu-button">Shared Stock</a>
+    <a href="inventory.php?view=coffee" class="snc-menu-button">Coffee</a>
   </nav>
       <?php if ($products): ?>
         <form class="snc-stock-search" method="get" action="inventory.php">

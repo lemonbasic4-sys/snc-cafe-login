@@ -5,6 +5,8 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/audit.php';
 require_once __DIR__ . '/../includes/menu-categories.php';
 require_once __DIR__ . '/../includes/menu-removal.php';
+require_once __DIR__ . '/../includes/coffee-inventory.php';
+require_once __DIR__ . '/../includes/shared-stock.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 function snc_menu_json(int $status, array $data): void {
@@ -27,6 +29,13 @@ $action = $data['action'] ?? '';
 $categoryActions=['add_category','rename_category','archive_category','restore_category','delete_category'];
 if (!in_array($action, ['restore_item', 'archive_item', 'delete_item', 'save_item', 'availability', ...$categoryActions], true)) snc_menu_json(422, ['ok' => false, 'message' => 'Invalid menu action.']);
 $id = filter_var($data['id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+if(!in_array($data['coffee_setup']??'0',['0','1'],true))snc_menu_json(422,['ok'=>false,'message'=>'Choose a valid item type.']);
+$coffeeSetup=($data['coffee_setup']??'0')==='1';
+$stockMode=$data['stock_mode']??($coffeeSetup?'coffee':'piece');
+if(!in_array($stockMode,['piece','weight','coffee'],true))snc_menu_json(422,['ok'=>false,'message'=>'Choose a stock tracking method.']);
+$coffeeSetup=$stockMode==='coffee';$weightSetup=$stockMode==='weight';
+if($weightSetup&&($action!=='save_item'||$id!==0))snc_menu_json(422,['ok'=>false,'message'=>'Use Manage Stock in Inventory to change an existing item.']);
+if($coffeeSetup&&($action!=='save_item'||$id!==0))snc_menu_json(422,['ok'=>false,'message'=>'Create a new coffee or choose an existing drink in Coffee inventory.']);
 if ($id === false || ($id===0 && $action!=='add_category' && $action!=='save_item')) snc_menu_json(422, ['ok' => false, 'message' => 'Choose a valid item or category.']);
 $name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
 if (!in_array($action, ['availability','restore_item'], true)) {
@@ -162,6 +171,7 @@ try {
             $status=$oldItem['availability_status'];
             $available=$oldItem['is_available'];
             if (isset($oldItem['medium_price']) !== ($pricing==='sizes')) {
+                $shared=$pdo->prepare('SELECT 1 FROM shared_stock_products WHERE menu_item_id=?');$shared->execute([$id]);if($shared->fetchColumn())throw new RuntimeException('Keep the existing sizes for this shared-stock item. Update its portions in Inventory.');
                 $check=$pdo->prepare('SELECT id FROM inventory_ingredients WHERE product_id=? AND current_stock>0 FOR UPDATE');
                 $check->execute([$id]);
                 if ($check->fetch()) throw new RuntimeException('Clear remaining product quantities in Inventory before changing the pricing type.');
@@ -205,6 +215,8 @@ try {
     }
     if($action==='rename_category'&&$oldName===$name)$auditAfter=$auditBefore;
     snc_audit_write($pdo,$user,'menu',$auditAction,$auditType,$auditTarget,$auditName,$auditBefore,$auditAfter);
+    if($coffeeSetup)snc_coffee_mutate($pdo,$user,['action'=>'enroll','item_id'=>$auditTarget,'request_key'=>bin2hex(random_bytes(16))]);
+    if($weightSetup)snc_shared_stock_enroll($pdo,$user,$auditTarget);
     if (in_array($action, $categoryActions, true)) {
         $allCategories=snc_menu_categories($pdo);
         $categories=array_values(array_filter($allCategories,fn($c)=>$c['archived_at']===null));
@@ -213,7 +225,7 @@ try {
     }
     $pdo->commit();
     snc_set_flash('success', $message, 'Menu Updated');
-    snc_menu_json(200, ['ok' => true, 'message' => $message]);
+    snc_menu_json(200, ['ok' => true, 'message' => $message, 'coffee_id'=>$coffeeSetup?$auditTarget:null,'shared_stock_id'=>$weightSetup?$auditTarget:null]);
 } catch (Throwable $e) {
     if ($pdo && $pdo->inTransaction()) $pdo->rollBack();
     if ($e instanceof PDOException && (string) $e->getCode() === '23000') snc_menu_json(409, ['ok' => false, 'message' => 'That name already exists. Use a different name.']);

@@ -16,6 +16,9 @@ function snc_menu_remove(PDO $pdo,int $id,string $name,string $action): array
         return ['before'=>$before,'after'=>array_replace($before,['archived'=>true,'is_available'=>0,'availability_status'=>'temporarily_unavailable']),'action'=>'item_archived','message'=>'Item archived. Stock, recipes, photos, and past orders are preserved.'];
     }
     if($item['archived_at']===null)throw new RuntimeException('Archive this item first. Permanent deletion is only for unused archived items.');
+    $q=$pdo->prepare('SELECT 1 FROM coffee_inventory_products WHERE menu_item_id=?');$q->execute([$id]);
+    if($q->fetchColumn())throw new RuntimeException('This item has a coffee inventory setup. Keep it archived to preserve its supplies and history.');
+    $q=$pdo->prepare('SELECT 1 FROM shared_stock_products WHERE menu_item_id=?');$q->execute([$id]);if($q->fetchColumn())throw new RuntimeException('This item has shared stock. Keep it archived to preserve its supply and history.');
     $q=$pdo->prepare('SELECT 1 FROM order_items WHERE menu_item_id=? LIMIT 1 FOR UPDATE');$q->execute([$id]);
     if($q->fetchColumn())throw new RuntimeException('This item has order history. Keep it archived to preserve its records.');
     $q=$pdo->prepare('SELECT id,current_stock FROM inventory_ingredients WHERE product_id=? ORDER BY id FOR UPDATE');$q->execute([$id]);$stock=$q->fetchAll();

@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../assets/js/snc-menu.js'),'utf8');
+const priceLabel={},layout={dataset:{}},badge={},preview={};
+const fields={name:{value:'Latte'},category_id:{selectedOptions:[{dataset:{categoryName:'Coffee'}}]},pricing:{value:'single'},price:{value:'129'},stock_mode:{value:'coffee'}};
+const extra=[{value:'149'},{value:'169'}],rows=extra.map(input=>({input,querySelector:()=>input}));
+const context={itemForm:{elements:fields,querySelector:()=>layout,querySelectorAll:()=>rows},card:{querySelector:s=>preview[s]||(preview[s]={})},badge,currency:new Intl.NumberFormat('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}),document:{getElementById:()=>priceLabel}};
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('  function updateCard()'),source.indexOf("  itemForm.addEventListener('input', updateCard)")),context);
+context.updateCard();assert.equal(priceLabel.textContent,'Selling price (₱)');assert.equal(layout.dataset.sized,'false');assert(extra.every(i=>i.disabled&&!i.required));assert(rows.every(r=>r.hidden));
+fields.pricing.value='sizes';context.updateCard();assert.equal(priceLabel.textContent,'Small (₱)');assert.equal(layout.dataset.sized,'true');assert(extra.every(i=>!i.disabled&&i.required));assert(rows.every(r=>!r.hidden));assert.match(preview['.snc-menu-item__price'].textContent,/From ₱129.00/);
+fields.pricing.value='single';fields.price.value='139';context.updateCard();assert.equal(preview['.snc-menu-item__price'].textContent,'₱139.00');assert.equal(fields.stock_mode.value,'coffee','Size selection keeps stock tracking independent');
+console.log('PASS: one-size and three-size price labels, required fields, layout, preview and independent coffee tracking.');
