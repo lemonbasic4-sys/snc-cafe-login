@@ -59,12 +59,12 @@ try {
   <title>Cashier POS | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.17">
+  <link rel="stylesheet" href="../assets/css/snc-pos.css?v=3.18">
   <link rel="stylesheet" href="../assets/css/snc-discounts.css?v=1.7">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-pos-workspace.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-pos.js?v=3.23" defer></script>
+  <script src="../assets/js/snc-pos.js?v=3.24" defer></script>
   <script src="../assets/js/snc-active-orders.js?v=1.2" defer></script>
   <script src="../assets/js/snc-void-order.js?v=1.1" defer></script>
   <script src="../assets/js/snc-void-request.js?v=1.1" defer></script>

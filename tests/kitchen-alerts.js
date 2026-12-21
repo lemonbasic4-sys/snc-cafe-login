@@ -151,6 +151,8 @@ class Element {
   assert.equal(card(0).querySelector('.snc-ticket__completion-note').children[1].textContent,'Ready for serving');
   now+=10000;context.qa.updateTicketAges();assert.equal(card(0).querySelector('.snc-ticket__prep-time').textContent,'02:00');
   assert.equal(card(0).querySelector('.snc-ticket__check'),undefined);
+  assert.equal(card(0).querySelectorAll('.snc-ticket__prepared-step').length,0,'Ready cards have no quantity buttons');
+  assert.equal(card(0).querySelector('.snc-ticket__prepared-count'),undefined,'Ready cards omit redundant per-item preparation counts');
   assert.equal(card(0).querySelectorAll('.snc-ticket__prepared-icon').length,2);
   assert.match(card(0).querySelector('.snc-ticket__prepared-icon').attributes['aria-label'],/prepared/);
   assert.equal(card(0).querySelector('.snc-ticket__prepare-all'),undefined);
@@ -165,8 +167,9 @@ class Element {
   assert.equal(card(0).querySelector('.snc-ticket__prepare-all'),undefined);
   assert(!card(0).querySelector('.snc-ticket__btn').disabled);
   assert.equal(card(0).querySelector('.snc-ticket__progress-head').children[0].textContent,'Prepared: 5 / 5');
-  orders=[order(17,'pending',10)];await context.qa.fetchOrders();
+  orders=[{...order(17,'pending',10),items:[{id:71,name:'Latte',quantity:2,prepared_quantity:0}]}];await context.qa.fetchOrders();
   assert.equal(card(0).querySelector('.snc-ticket__prepare-all'),undefined);
+  assert.equal(card(0).querySelector('.snc-ticket__prepared-control'),undefined,'Pending cards show only ordered quantities');
   console.log('PASS: per-order Mark all prepared handles multiple units and completed items, enables Mark Ready separately, and is absent on Pending/Ready orders.');
   console.log('PASS: checklist progress, multi-unit preparation, Ready gating, prominent table labels, ticking preparation and frozen Ready timers.');
   console.log('PASS: quiet initial load, new arrivals, refresh/status deduplication, filter-independent sounds, mute, playback recovery, failed refresh retention, overdue boundary, Ready exclusion, saved preferences, timer formatting, volume levels, fullscreen entry/exit, Escape synchronization, and fullscreen failure recovery.');

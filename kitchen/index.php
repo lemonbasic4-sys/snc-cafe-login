@@ -15,11 +15,11 @@ $flash = snc_pop_flash();
   <title>Kitchen Orders | SNC 2018 Café &amp; Resto</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/snc-dreamcatcher-emblem.svg">
   <link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=2.13">
+  <link rel="stylesheet" href="../assets/css/snc-kitchen.css?v=<?= filemtime(__DIR__ . '/../assets/css/snc-kitchen.css') ?>">
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-kitchen-availability.js?v=1.2" defer></script>
-  <script src="../assets/js/snc-kitchen.js?v=2.14" defer></script>
+  <script src="../assets/js/snc-kitchen-availability.js?v=<?= filemtime(__DIR__ . '/../assets/js/snc-kitchen-availability.js') ?>" defer></script>
+  <script src="../assets/js/snc-kitchen.js?v=2.16" defer></script>
   <link rel="stylesheet" href="../assets/css/snc-staff-workspace.css?v=1.1">
 </head>
 <body class="snc-staff-surface"<?= $flash ? ' data-snc-flash="' . htmlspecialchars((string) json_encode($flash), ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
@@ -89,10 +89,10 @@ $flash = snc_pop_flash();
     </section>
   </main>
   <dialog class="snc-availability-dialog" id="snc-availability-dialog" aria-labelledby="snc-availability-title" aria-describedby="snc-availability-description">
-    <div class="snc-availability-head"><div><h2 id="snc-availability-title"><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5ZM3 8l9 5 9-5m-9 5v8"/></svg></span>Item availability</h2><p id="snc-availability-description">Product status applies to all sizes. Available sizes still require enough recipe stock.</p></div><button class="snc-kitchen-refresh" id="snc-availability-close" type="button">Close</button></div>
+    <div class="snc-availability-head"><div><h2 id="snc-availability-title"><span class="snc-staff-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5ZM3 8l9 5 9-5m-9 5v8"/></svg></span>Item availability</h2><p id="snc-availability-description">Unavailable items stay paused until you turn them back on. Stock is managed separately.</p></div><button class="snc-kitchen-refresh" id="snc-availability-close" type="button">Close</button></div>
     <div class="snc-availability-filters">
       <input id="snc-availability-search" type="search" placeholder="Search products or categories…" aria-label="Search products or categories">
-      <select id="snc-availability-filter" aria-label="Filter availability"><option value="all">All products</option><option value="available">Available</option><option value="sold_out">Sold out</option><option value="temporarily_unavailable">Temporarily unavailable</option></select>
+      <select id="snc-availability-filter" aria-label="Filter availability"><option value="all">All products</option><option value="available">Available</option><option value="unavailable">Unavailable</option></select>
       <button id="snc-availability-refresh" class="snc-kitchen-refresh" type="button">Refresh</button>
     </div>
     <p id="snc-availability-message" class="snc-availability-message" role="status">Loading availability…</p>

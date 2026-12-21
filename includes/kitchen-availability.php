@@ -18,7 +18,7 @@ function snc_availability_public(array $row): array {
 }
 function snc_availability_list(PDO $p,array $user): array {
     snc_availability_actor($p,$user);
-    return ['ok'=>true,'items'=>array_map('snc_availability_public',$p->query('SELECT id,name,category,medium_price,large_price,small_status,medium_status,large_status,is_available,availability_status,availability_revision FROM menu_items WHERE archived_at IS NULL ORDER BY category,name,id')->fetchAll())];
+    return ['ok'=>true,'items'=>array_map('snc_availability_public',$p->query('SELECT id,name,category,medium_price,large_price,small_status,medium_status,large_status,is_available,availability_status,availability_revision,EXISTS(SELECT 1 FROM menu_item_images image WHERE image.menu_item_id=menu_items.id) AS has_image FROM menu_items WHERE archived_at IS NULL ORDER BY category,name,id')->fetchAll())];
 }
 function snc_availability_save(PDO $p,array $user,array $data): array {
     snc_availability_actor($p,$user);

@@ -419,6 +419,10 @@ button:focus-visible {
 .snc-availability-list { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 18px; }
 
 .snc-availability-item strong { font-size: 13px; overflow-wrap: anywhere; }
+.snc-availability-product { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.snc-availability-product__details { min-width: 0; }
+.snc-availability-photo { flex: 0 0 56px; width: 56px; height: 42px; object-fit: cover; border-radius: 7px; background: #efe4d6; }
+.snc-availability-photo.is-placeholder { object-fit: contain; padding: 7px; }
 .snc-availability-category { margin: 3px 0 0; font-size: 11px; color: var(--snc-text-secondary); }
 .snc-availability-badge { display: inline-block; padding: 3px 7px; border-radius: 5px; background: #f4e5df; color: #85432c; font-size: 11px; font-weight: 650; }
 .snc-availability-badge[data-status="available"] { background: #dcf2e5; color: #1f593b; }
@@ -428,12 +432,20 @@ button:focus-visible {
 .snc-availability-dialog > :not(.snc-availability-list) { flex-shrink: 0; }
 .snc-availability-dialog [hidden] { display: none; }
 
-.snc-availability-table { width: 100%; min-width: 620px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.snc-availability-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; }
 .snc-availability-table th { position: sticky; top: 0; z-index: 1; padding: 10px 8px; background: #f9f3eb; color: var(--snc-text-secondary); text-align: left; font-size: 11px; }
-.snc-availability-table th:first-child { width: 35%; }
-.snc-availability-table th:nth-child(2) { width: 23%; }
-.snc-availability-table th:nth-child(3) { width: 30%; }
-.snc-availability-table th:last-child { width: 12%; }
+.snc-availability-table th:first-child { width: 60%; }
+.snc-availability-table th:last-child { width: 40%; }
+.snc-availability-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 2px; border: 0; background: transparent; color: var(--snc-text-secondary); font: 600 12px/1.4 system-ui,sans-serif; text-align: left; cursor: pointer; }
+.snc-availability-switch__track { position: relative; flex: 0 0 38px; width: 38px; height: 22px; border-radius: 999px; background: #968b80; }
+.snc-availability-switch__track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.snc-availability-switch[aria-checked="true"] { color: #2e6341; }
+.snc-availability-switch[aria-checked="true"] .snc-availability-switch__track { background: #557f42; }
+.snc-availability-switch[aria-checked="true"] .snc-availability-switch__track::after { transform: translateX(16px); }
+.snc-availability-switch:disabled { opacity: .6; cursor: not-allowed; }
+.snc-availability-switch[aria-busy="true"] { cursor: wait; }
+.snc-availability-switch:focus-visible { outline: 3px solid #a67a50; outline-offset: 2px; border-radius: 5px; }
+@media(prefers-reduced-motion:reduce) { .snc-availability-switch__track::after { transition: none; } }
 .snc-availability-table td { padding: 9px 8px; border-bottom: 1px solid var(--snc-color-border); vertical-align: middle; }
 .snc-availability-table select { width: 100%; min-width: 0; }
 .snc-availability-table .snc-kitchen-refresh { min-width: 0; width: 100%; height: 34px; padding: 0 8px; font-size: 12px; }

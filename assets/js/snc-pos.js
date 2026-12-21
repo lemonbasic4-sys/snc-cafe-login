@@ -216,9 +216,17 @@
   }
   async function dismissGeneralOrder(r){
     if(discountLocked())return;
-    if(!window.confirm('Remove held cart #'+r.id+'? This removes the saved cart and cannot be undone.'))return;
+    const isCurrent=Number(heldCartRef?.id)===Number(r.id);
+    const question=isCurrent?'Remove held cart #'+r.id+' and clear its resumed Current Order? This cannot be undone.':'Remove held cart #'+r.id+'? This removes the saved cart and cannot be undone.';
+    if(!window.confirm(question))return;
     discountBusy=true;updatePaymentDisplay();
-    try{await heldCartPost({action:'dismiss',held_cart:{id:Number(r.id),revision:Number(r.revision)}});if(heldCartRef?.id===Number(r.id))heldCartRef=null;await loadHeldOrders();heldEls.status.textContent='Held cart #'+r.id+' removed.';window.SncToast?.success(heldEls.status.textContent,'Hold Removed');}
+    try{
+      await heldCartPost({action:'dismiss',held_cart:{id:Number(r.id),revision:Number(r.revision)}});
+      if(isCurrent){resetCurrentCart();checkoutStatus.textContent='Held cart #'+r.id+' removed. Current Order cleared.';}
+      await loadHeldOrders();
+      heldEls.status.textContent='Held cart #'+r.id+' removed.'+(isCurrent?' Current Order cleared.':'');
+      window.SncToast?.success(heldEls.status.textContent,'Hold Removed');
+    }
     catch(error){heldEls.status.textContent=error.message;window.SncToast?.error(error.message,'Hold Not Removed');}
     finally{discountBusy=false;updatePaymentDisplay();}
   }

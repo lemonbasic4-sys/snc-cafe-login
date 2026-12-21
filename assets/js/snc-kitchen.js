@@ -331,7 +331,7 @@
           note.textContent = 'Note: ' + item.notes;
           li.appendChild(note);
         }
-        if(quantity>1){
+        if(quantity>1 && order.kitchen_status==='preparing'){
           const control=document.createElement('div');control.className='snc-ticket__prepared-control';
           control.setAttribute('role','group');control.setAttribute('aria-label',`Prepared quantity for ${item.name}`);
           const editable=!preparationBusy && order.kitchen_status==='preparing' && Boolean(item.id);
@@ -349,7 +349,10 @@
             if(!editable || prepared>=quantity)return;
             return savePreparation({action:'item',order_id:order.id,item_id:item.id,prepared_quantity:prepared+1,expected_quantity:prepared});
           });
-          control.appendChild(decrement);control.appendChild(count);control.appendChild(increment);li.appendChild(control);
+          if(order.kitchen_status==='preparing')control.appendChild(decrement);
+          control.appendChild(count);
+          if(order.kitchen_status==='preparing')control.appendChild(increment);
+          li.appendChild(control);
         }
         itemsList.appendChild(li);
       });
