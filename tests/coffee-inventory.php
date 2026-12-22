@@ -66,7 +66,7 @@ $stale=['item_id'=>$ids['Americano'],'request_key'=>bin2hex(random_bytes(16)),'a
 coffee_reject(fn()=>snc_coffee_stock_count($p,$owner,$stale),'stale physical count rejected after a sale');
 coffee_check($stock($a)===18.0&&$stock($milk)===100.0,'stale count rolls back previously counted rows');
 coffee_reject(fn()=>snc_coffee_stock_count($p,$owner,['item_id'=>$ids['Americano'],'request_key'=>bin2hex(random_bytes(16)),'actual'=>[$b=>'0'],'expected'=>[$b=>'35'],'reason'=>'Wrong coffee']),'stock count cannot change another coffee');
-coffee_reject(fn()=>snc_coffee_stock_count($p,$owner,array_replace($count,['request_key'=>bin2hex(random_bytes(16)),'reason'=>''])),'stock count requires a reason');
+snc_coffee_stock_count($p,$owner,['item_id'=>$ids['Americano'],'request_key'=>bin2hex(random_bytes(16)),'actual'=>[$a=>'18'],'expected'=>[$a=>'18'],'reason'=>'']);coffee_check($stock($a)===18.0,'stock count accepts a blank reason');
 $q=$p->prepare('SELECT availability_revision FROM menu_items WHERE id=?');$q->execute([$ids['Americano']]);$revision=(string)$q->fetchColumn();
 $pause=$request('availability',$ids['Americano'],['available'=>'0','revision'=>$revision]);snc_coffee_mutate($p,$owner,$pause);snc_coffee_mutate($p,$owner,$pause);
 coffee_reject(fn()=>snc_checkout_create($p,$cashier,$checkout($ids['Americano'])),'manual pause blocks sales even with stock');
@@ -89,5 +89,6 @@ $preset=['item_id'=>$ids['Americano'],'request_key'=>bin2hex(random_bytes(16)),'
 snc_coffee_stock_count($p,$owner,$preset);snc_coffee_stock_count($p,$owner,$preset);
 $q=$p->prepare("SELECT after_details FROM audit_events WHERE module='inventory' AND action='counted' AND target_id=? ORDER BY id DESC LIMIT 1");$q->execute([$a]);
 coffee_check(json_decode($q->fetchColumn(),true)['reason']==='Used up'&&$stock($a)===0.0,'preset reason is recorded server-side and remains safe to retry');
-coffee_reject(fn()=>snc_coffee_stock_count($p,$owner,array_replace($preset,['request_key'=>bin2hex(random_bytes(16)),'reason_choice'=>'Other'])),'Other reason requires an explanation');
+snc_coffee_stock_count($p,$owner,array_replace($preset,['request_key'=>bin2hex(random_bytes(16)),'reason_choice'=>'Other']));coffee_check($stock($a)===0.0,'Other reason accepts optional details');
+foreach([[],['reason'=>'   '],['reason_choice'=>'','reason'=>'']] as $optional){$optionalCount=$preset;unset($optionalCount['reason_choice'],$optionalCount['reason']);snc_coffee_stock_count($p,$owner,array_replace($optionalCount,['request_key'=>bin2hex(random_bytes(16))],$optional));}coffee_check($stock($a)===0.0,'stock count accepts omitted, whitespace and unselected reasons');
 coffee_reject(fn()=>snc_coffee_stock_count($p,$owner,array_replace($preset,['request_key'=>bin2hex(random_bytes(16)),'reason_choice'=>'Unknown'])),'invalid preset reason rejected');

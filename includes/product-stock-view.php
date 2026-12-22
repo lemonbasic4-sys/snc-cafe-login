@@ -9,7 +9,10 @@ $stockActions = static function (array $product, array $balance): void {
     $recipe=$balance['tracking']==='recipe';
 ?>
   <div class="snc-stock-row-actions">
-    <?php if (!$recipe || (int)$balance['current_stock']): ?>
+    <?php if(!$recipe): ?>
+      <button type="button" class="snc-menu-button snc-stock-adjust" data-piece-stock="<?= snc_inventory_escape(json_encode($balance)) ?>" data-piece-action="add" aria-label="Add stock for <?= snc_inventory_escape($label) ?>">Add Stock</button>
+      <button type="button" class="snc-menu-button" data-piece-stock="<?= snc_inventory_escape(json_encode($balance)) ?>" data-piece-action="count" aria-label="Update stock for <?= snc_inventory_escape($label) ?>">Update Stock</button>
+    <?php elseif ((int)$balance['current_stock']): ?>
       <button type="button" class="snc-menu-button snc-stock-adjust" data-stock-movement="<?= snc_inventory_escape(json_encode($balance)) ?>" aria-label="Adjust stock for <?= snc_inventory_escape($label) ?>"><?= $recipe?'Stored units ('.(int)$balance['current_stock'].')':'Adjust stock' ?></button>
     <?php else: ?><a class="snc-stock-derived" href="inventory.php?view=ingredients">Adjust ingredients</a><?php endif; ?>
     <a class="snc-menu-button snc-stock-history" href="inventory-history.php?ingredient_id=<?= (int)$balance['id'] ?>" aria-label="Stock history for <?= snc_inventory_escape($label) ?>">History</a>
@@ -69,7 +72,7 @@ $readyStatus=static function(array $product,array $balances):array {
           </button>
           <small role="alert" class="snc-menu-error"></small>
         </div></td>
-        <td><?php if(!empty($product['shared_stock'])): ?><a class="snc-menu-button" href="shared-stock.php?item_id=<?= (int)$product['id'] ?>">Manage Stock</a><?php elseif ($sized&&empty($product['coffee_inventory'])&&$tracking==='Per piece'): ?><a class="snc-menu-button" href="shared-stock.php?item_id=<?= (int)$product['id'] ?>">Set Up Shared Stock</a><?php elseif ($sized): ?><span class="snc-stock-derived">Choose a size to manage</span><?php elseif ($balance): $stockActions($product,$balance); else: ?><span class="snc-stock-derived">Not configured</span><?php endif; ?></td>
+        <td><?php if(!empty($product['shared_stock'])): ?><a class="snc-menu-button" href="shared-stock.php?item_id=<?= (int)$product['id'] ?>">Manage Stock</a><?php elseif ($sized): ?><span class="snc-stock-derived">Manage stock by size</span><?php elseif ($balance): $stockActions($product,$balance); else: ?><span class="snc-stock-derived">Not configured</span><?php endif; ?></td>
       </tr>
     </tbody>
     <?php if ($sized): ?>
@@ -81,7 +84,7 @@ $readyStatus=static function(array $product,array $balances):array {
       <tr>
         <th scope="row"><span class="snc-stock-child-name"><?= snc_inventory_escape($size) ?><small><?= $productName ?></small></span></th>
         <td><?php $stockQuantity($balance,$product); ?></td>
-        <td><?php if(!empty($product['shared_stock'])): ?><span class="snc-stock-derived"><?= !empty($balance['portion_quantity'])?snc_inventory_qty($balance['portion_quantity']).' g per serving':'Portion not set' ?></span><?php else: ?><span class="snc-stock-tracking"><?= !empty($product['coffee_inventory'])?'Coffee recipe':($balance['tracking']==='recipe'?'Recipe':'Per piece') ?></span><?php endif; ?></td>
+        <td><?php if(!empty($product['shared_stock'])): ?><span class="snc-stock-derived"><?= !empty($balance['portion_quantity'])?snc_inventory_qty($balance['portion_quantity']).' g per serving':'Portion not set' ?></span><?php elseif(!empty($product['coffee_inventory'])||$balance['tracking']==='recipe'): ?><span class="snc-stock-tracking"><?= !empty($product['coffee_inventory'])?'Coffee recipe':($balance['tracking']==='recipe'?'Recipe':'Per piece') ?></span><?php endif; ?></td>
         <td><?php [$state,$label]=$readyStatus($product,[$balance]); ?><span class="snc-stock-derived"><?= $state==='healthy'?'Available':'Unavailable' ?></span></td>
         <td><?php if(empty($product['shared_stock']))$stockActions($product,$balance); ?></td>
       </tr>
@@ -96,6 +99,7 @@ $readyStatus=static function(array $product,array $balances):array {
 </div>
 <?php
 $pageFilters=['search'=>$search,'category'=>$category];
+if(!empty($pieceOnly))$pageFilters['view']='piece';
 if (isset($_GET['item_id'])) $pageFilters['item_id']=$focusedItem;
 ?>
 <footer class="snc-stock-footer">

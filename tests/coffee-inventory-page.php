@@ -9,11 +9,14 @@ function coffee_page_render(array $get):string {
     ob_start();try{require __DIR__.'/../includes/coffee-inventory-page.php';return ob_get_clean();}catch(Throwable $e){ob_end_clean();throw $e;}
 }
 $html=coffee_page_render(['view'=>'coffee']);
-foreach(['Coffee ingredient supplies','cups remaining','snc-coffee-capacity','Per cup','In stock','Update Stock','Refill Ingredients','Add Coffee','Existing menu item','Create New Coffee','Continue to Recipe'] as $text)if(!str_contains($html,$text))throw new LogicException('Missing UI: '.$text);
-foreach(['Stock Count','Actual remaining','Nothing left','How much is actually left?','Currently recorded','data-stock-preview','reason_choice','Spillage','Make Unavailable','Amount to add','Add to Stock','data-refill-preview'] as $text)if(!str_contains($html,$text))throw new LogicException('Missing count/refill UI: '.$text);
+if(!str_contains($html,'href="inventory.php?view=piece">Per Piece</a>'))throw new LogicException('Coffee navigation must retain Per Piece.');
+foreach(['Coffee ingredient supplies','cups remaining','snc-coffee-capacity','Used per cup','Current stock','Update Stock','Add Ingredient Stock','Add Coffee','Use an existing menu item','data-coffee-add-choices','Create new coffee','Continue to Recipe'] as $text)if(!str_contains($html,$text))throw new LogicException('Missing UI: '.$text);
+foreach(['Update all stock','Actual remaining','Nothing left','How much is actually left?','Currently recorded','data-stock-preview','reason_choice','Spillage','role="switch"','Amount to add','Add Stock','data-refill-preview'] as $text)if(!str_contains($html,$text))throw new LogicException('Missing count/refill UI: '.$text);
+if(str_contains($html,'For a known amount lost')||preg_match('/data-coffee-refill-open="coffee-waste-/',$html))throw new LogicException('Waste shortcut remains in stock count.');
 if(str_contains($html,'Coffee inventory is unavailable'))throw new LogicException('Coffee page failed');
 if(str_contains($html,'[C'))throw new LogicException('Internal balance labels exposed');
-foreach(['snc-coffee-footer','Count Stock','>History</button>','>Record Waste</button>','id="coffee-history-','id="coffee-waste-','data-waste-ingredient'] as $text)if(!str_contains($html,$text))throw new LogicException('Missing compact coffee tools: '.$text);
+foreach(['snc-coffee-footer','Update all stock','>History</a>','inventory-history.php?coffee_id=','id="coffee-waste-','data-waste-ingredient'] as $text)if(!str_contains($html,$text))throw new LogicException('Missing compact coffee tools: '.$text);
+if(!preg_match('/<nav class="snc-coffee-footer"[^>]*>(.*?)<\/nav>/s',$html,$footer)||str_contains($footer[1],'Record Waste')||str_contains($html,'>In stock</span>'))throw new LogicException('Coffee card still repeats healthy status or waste actions.');
 if(str_contains($html,'More actions')||str_contains($html,'Record waste or correct stock')||str_contains($html,'snc-coffee-history-links'))throw new LogicException('Expanded coffee tools remain.');
 $focus=(int)$p->query('SELECT menu_item_id FROM coffee_inventory_products ORDER BY menu_item_id LIMIT 1')->fetchColumn();
 $html=coffee_page_render(['view'=>'coffee','coffee_id'=>(string)$focus,'setup'=>'stock']);

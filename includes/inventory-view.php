@@ -19,9 +19,9 @@ function snc_inventory_page_start(array $user, string $csrfToken, string $title,
   <link rel="stylesheet" href="../assets/css/snc-recipe.css?v=1.5">
   <link rel="stylesheet" href="../assets/css/snc-inventory.css?v=1.5">
   <link rel="stylesheet" href="../assets/css/snc-products.css?v=1.0">
-  <link rel="stylesheet" href="../assets/css/snc-stock-workspace.css?v=1.8">
-  <link rel="stylesheet" href="../assets/css/snc-coffee-inventory.css?v=3.4">
-  <script src="../assets/js/snc-coffee-inventory.js?v=1.7" defer></script>
+  <link rel="stylesheet" href="../assets/css/snc-stock-workspace.css?v=2.0">
+  <link rel="stylesheet" href="../assets/css/snc-coffee-inventory.css?v=4.9">
+  <script src="../assets/js/snc-coffee-inventory.js?v=2.2" defer></script>
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>

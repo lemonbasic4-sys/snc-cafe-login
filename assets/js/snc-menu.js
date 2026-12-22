@@ -308,6 +308,7 @@
   const saveItem = itemForm.querySelector('[type=submit]');
   const feedback = itemForm.querySelector('[data-form-message]');
   const inventoryLink = document.getElementById('snc-item-inventory-link');
+  const sharedSwitchLink = itemForm.querySelector('[data-switch-shared]');
   const itemSnapshot = () => JSON.stringify(['name','category_id','stock_mode','pricing','price','medium_price','large_price'].map(name => itemForm.elements[name].disabled ? null : itemForm.elements[name].value));
   let itemBaseline = '';
   let photo, originalBlob, savedCrop, existingPhoto, cropNeedsSave = false, revision = 0;
@@ -344,10 +345,12 @@
     const creating = itemForm.elements.id.value === '0';
     const coffee = creating && itemForm.elements.stock_mode.value === 'coffee';
     const weight = creating && itemForm.elements.stock_mode.value === 'weight';
-    itemForm.querySelector('[data-item-type-field]').hidden = !creating;
+    itemForm.querySelector('[data-item-type-field]').hidden = false;
     itemForm.querySelectorAll('[name="stock_mode"]').forEach(input=>input.disabled=!creating);
-    itemForm.querySelector('[data-coffee-next]').hidden = !coffee && !weight;
-    itemForm.querySelector('[data-coffee-next]').textContent = weight ? 'Next: starting stock in grams and portion per size.' : 'Next: recipe and starting ingredient stock.';
+    itemForm.querySelector('[data-coffee-next]').hidden = creating && !coffee && !weight;
+    itemForm.querySelector('[data-coffee-next]').textContent = !creating ? 'Stock tracking is managed in Inventory.' : weight ? 'Next: starting stock in grams and portion per size.' : 'Next: recipe and starting ingredient stock.';
+    sharedSwitchLink.hidden = creating || itemForm.elements.stock_mode.value !== 'piece';
+    sharedSwitchLink.href = 'shared-stock.php?item_id=' + encodeURIComponent(itemForm.elements.id.value);
     title.textContent = creating ? (coffee ? 'New Coffee · Details' : 'Add Item') : 'Edit Item';
     saveItem.textContent = coffee ? 'Continue to Recipe' : weight ? 'Continue to Stock Setup' : 'Save Item';
   }
@@ -473,12 +476,12 @@
   upload.addEventListener('change', loadPhoto);
   zoom.addEventListener('input', drawPhoto);
   editor.querySelector('[data-reset-photo]').addEventListener('click', resetPhoto);
-  inventoryLink.addEventListener('click', event => {
+  [inventoryLink, sharedSwitchLink].forEach(link=>link.addEventListener('click', event => {
     if (itemForm.dataset.saving==='true') { event.preventDefault(); return; }
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const photoChanged=photo && JSON.stringify(cropState())!==savedCrop;
     if ((itemSnapshot()!==itemBaseline || upload.files.length>0 || photoChanged) && !window.confirm('Leave without saving your item changes and open Inventory?')) event.preventDefault();
-  });
+  }));
   itemDialog.addEventListener('close', () => {
     revision++;
     photo?.close();
@@ -503,7 +506,7 @@
     if (!button) return;
     const item = JSON.parse(button.dataset.editItem);
     itemForm.reset();
-    itemForm.elements.stock_mode.value = 'piece';
+    itemForm.elements.stock_mode.value = Number(item.has_coffee_inventory) ? 'coffee' : Number(item.has_shared_stock) ? 'weight' : 'piece';
     ['id', 'name', 'price'].forEach((name) => { itemForm.elements[name].value = item[name]; });
     itemForm.elements.pricing.value = item.medium_price != null && item.large_price != null ? 'sizes' : 'single';
     itemForm.elements.medium_price.value = item.medium_price ?? '';

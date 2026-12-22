@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const panel={dataset:{}},balances={},status={};
+const inputs=[['1','Beans','g','1000'],['2','Milk','ml','100'],['3','Unused','g','0']].map(([id,name,unit,current])=>({value:'',dataset:{countIngredient:id,countName:name,countUnit:unit,countCurrent:current},addEventListener(type,fn){this.update=fn;}}));
+const form={dataset:{coffeeName:'Latte',sellingEnabled:'1',countRecipe:JSON.stringify([{id:1,stock:'1000',per:'100',active:true},{id:2,stock:'100',per:'50',active:true}])},querySelectorAll:()=>inputs,querySelector:s=>({'[data-count-preview-panel]':panel,'[data-count-preview-balances]':balances,'[data-count-preview-status]':status})[s]};
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/js/snc-coffee-inventory.js'),'utf8'),{document:{querySelectorAll:s=>s==='[data-count-preview]'?[form]:[]},window:{addEventListener(){}}});
+assert(panel.hidden);
+inputs[0].value='500';inputs[0].update();assert.equal(balances.textContent,'Beans: 1,000 g → 500 g');assert.match(status.textContent,/2 cups remaining/);
+inputs[1].value='0';inputs[1].update();assert.equal(panel.dataset.state,'out');assert.equal(status.textContent,'Latte will be out of stock.');
+inputs[1].value='';inputs[2].value='0';inputs[2].update();assert.equal(panel.dataset.state,'normal');assert.match(status.textContent,/2 cups remaining/);
+form.dataset.sellingEnabled='0';inputs[0].update();assert.equal(panel.dataset.state,'paused');assert.match(status.textContent,/selling is paused/);
+inputs[0].value='-1';inputs[0].update();assert(panel.hidden);
+inputs[0].value='';inputs[2].dataset.countUnit='pcs';inputs[2].value='0.5';inputs[2].update();assert(panel.hidden);
+console.log('PASS: batch count previews show balances, preserve skipped ingredients, limit cups, warn on empty recipes, respect pauses and reject invalid quantities.');

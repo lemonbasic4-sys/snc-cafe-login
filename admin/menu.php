@@ -35,7 +35,7 @@ try {
     $pages = max(1, (int) ceil($total / 12));
     $page = min($page, $pages);
     $offset = ($page - 1) * 12;
-    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM coffee_inventory_products c WHERE c.menu_item_id=menu_items.id) AS has_coffee_inventory, EXISTS(SELECT 1 FROM inventory_ingredients i WHERE i.product_id=menu_items.id AND i.current_stock<>0) AS has_stock, EXISTS(SELECT 1 FROM inventory_ingredients i JOIN inventory_movements m ON m.ingredient_id=i.id WHERE i.product_id=menu_items.id) AS has_inventory_history, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
+    $stmt = $pdo->prepare("SELECT id, name, category, price, medium_price, large_price, is_available, availability_status, small_status, medium_status, large_status, archived_at, availability_revision, EXISTS(SELECT 1 FROM order_items o WHERE o.menu_item_id=menu_items.id) AS has_orders, EXISTS(SELECT 1 FROM coffee_inventory_products c WHERE c.menu_item_id=menu_items.id) AS has_coffee_inventory, EXISTS(SELECT 1 FROM shared_stock_products s WHERE s.menu_item_id=menu_items.id) AS has_shared_stock, EXISTS(SELECT 1 FROM inventory_ingredients i WHERE i.product_id=menu_items.id AND i.current_stock<>0) AS has_stock, EXISTS(SELECT 1 FROM inventory_ingredients i JOIN inventory_movements m ON m.ingredient_id=i.id WHERE i.product_id=menu_items.id) AS has_inventory_history, EXISTS(SELECT 1 FROM menu_item_images i WHERE i.menu_item_id=menu_items.id) AS has_image FROM menu_items{$where} ORDER BY {$order} LIMIT 12 OFFSET {$offset}");
     $stmt->execute($params);
     $items = $stmt->fetchAll();
     if (!$archive) $items = snc_menu_stock($pdo, $items, true);
@@ -58,7 +58,7 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.1" defer></script>
-  <script src="../assets/js/snc-menu.js?v=3.5" defer></script>
+  <script src="../assets/js/snc-menu.js?v=3.7" defer></script>
 </head>
 <body<?= $flash ? ' data-snc-flash="' . snc_menu_escape(json_encode($flash)) . '"' : '' ?>>
   <div class="snc-shell" id="snc-shell" data-compact-default>
@@ -138,7 +138,9 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
                     <?php if (!$archive && isset($product['stock_remaining'][$size])):
                       $remaining=(int)$product['stock_remaining'][$size];
                       $recipe=$product['stock_tracking'][$size]==='recipe';
-                    ?><dd class="snc-menu-product__stock" data-empty="<?= $remaining===0?'1':'0' ?>" title="<?= $recipe?'Servings possible from current ingredients; shared ingredients may also be used by other sizes or items.':'Current product stock. Adjust quantities in Inventory.' ?>"><?= number_format($remaining) ?><?= $recipe?' servings available':' in stock' ?></dd><?php endif; ?>
+                      $coffeeStock=!empty($product['has_coffee_inventory']);
+                      $stockText=$coffeeStock?($remaining===1?' cup remaining':' cups remaining'):($recipe?' servings available':' in stock');
+                    ?><dd class="snc-menu-product__stock" data-empty="<?= $remaining===0?'1':'0' ?>" title="<?= $coffeeStock?'Cups possible from this coffee’s own ingredient supply.':($recipe?'Servings possible from current ingredients; shared ingredients may also be used by other sizes or items.':'Current product stock. Adjust quantities in Inventory.') ?>"><?= number_format($remaining) ?><?= $stockText ?></dd><?php endif; ?>
                   </div>
                 <?php endforeach; ?>
               </dl>
@@ -207,7 +209,7 @@ $filters = ['view' => $archive ? 'archive' : 'menu', 'search' => $search, 'categ
           <label><input type="radio" name="stock_mode" value="piece" checked><span><strong>Per piece</strong><small>Count individual items</small></span></label>
           <label><input type="radio" name="stock_mode" value="weight"><span><strong>Shared stock (grams)</strong><small>For fries and size portions</small></span></label>
           <label><input type="radio" name="stock_mode" value="coffee"><span><strong>Coffee recipe</strong><small>Separate recipe per coffee</small></span></label>
-        </div><p data-coffee-next hidden></p></fieldset>
+        </div><p data-coffee-next hidden></p><a class="snc-menu-button" data-switch-shared hidden>Switch to shared stock (grams)</a></fieldset>
         <?php if (!$categories): ?><p class="snc-menu-hint snc-item-fields__wide">Add a category using Manage Categories first.</p><?php endif; ?>
         <fieldset class="snc-item-fields__wide snc-stock-mode"><legend>Sizes</legend><div class="snc-stock-mode__choices snc-size-choices">
           <label><input type="radio" name="pricing" value="single" checked><span><strong>One size</strong></span></label>

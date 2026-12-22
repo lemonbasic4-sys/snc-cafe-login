@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Presentation uses the selected recipe and raw selling switch, not another size's stock.
 function snc_coffee_status(array $coffee, string $size, array $parts, array $balances, int $servings): array
 {
-    if (!$coffee['manual_available']) return ['paused','Unavailable','Selling is manually turned off.'];
+    if (!$coffee['manual_available']) return ['paused','Unavailable','Paused for sale.'];
     if ($size !== '' && ($coffee[strtolower($size).'_status'] ?? 'available') !== 'available') {
         return ['paused','Unavailable',$size.' is turned off.'];
     }

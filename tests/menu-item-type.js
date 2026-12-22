@@ -5,7 +5,7 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../assets/j
 const field = {}, hint = {}, title = {}, saveItem = {};
 const elements = { id: { value: '0' }, stock_mode: { value: 'piece', disabled: false } };
 const radios=[{}, {}, {}];
-const context = { itemForm: { elements, querySelector: s => s === '[data-item-type-field]' ? field : hint,querySelectorAll:()=>radios }, title, saveItem };
+const context = { itemForm: { elements, querySelector: s => s === '[data-item-type-field]' ? field : hint,querySelectorAll:()=>radios }, title, saveItem, sharedSwitchLink:{} };
 vm.createContext(context);
 vm.runInContext(source.slice(source.indexOf('  function syncItemType()'), source.indexOf("  itemForm.querySelectorAll('[name=\"stock_mode\"]')" ,source.indexOf('  function syncItemType()')+700)), context);
 context.syncItemType();
@@ -21,7 +21,9 @@ elements.stock_mode.value = 'weight';context.syncItemType();assert.equal(saveIte
 elements.id.value = '42';
 context.syncItemType();
 assert(radios.every(r=>r.disabled),'Editing cannot accidentally change tracking');
-assert.equal(field.hidden, true);
+assert.equal(field.hidden, false);
+assert.equal(hint.hidden, false);
+assert.match(hint.textContent,/managed in Inventory/);
 assert.equal(saveItem.textContent, 'Save Item');
 elements.id.value = '0';
 elements.stock_mode.value = 'piece';

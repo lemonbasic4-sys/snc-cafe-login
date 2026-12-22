@@ -5,10 +5,11 @@ require_once __DIR__.'/../includes/auth.php';
 require_once __DIR__.'/../includes/recipe.php';
 require_once __DIR__.'/../includes/coffee-inventory.php';
 require_once __DIR__.'/../includes/kitchen-availability.php';
-$user=snc_require_auth(['admin']);$csrfToken=snc_csrf_token();$flash=snc_pop_flash();
+$user=snc_require_auth(['admin']);$csrfToken=snc_csrf_token();$flash=($_GET['modal']??'')==='1'?null:snc_pop_flash();
 header('Cache-Control: no-store');
 function snc_recipe_escape(mixed $value): string { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); }
-$itemId=filter_input(INPUT_GET,'item_id',FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+$itemId=filter_var($_GET['item_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+$modal=($_GET['modal']??'')==='1';
 $error='';$fatal=false;$item=null;$ingredients=[];$lines=[];$revision=0;$updated=null;$tracking='manual';$coffee=false;
 try {
     $pdo=snc_get_db();
@@ -23,7 +24,7 @@ try {
         if (!is_string($size) || ($size!=='' && !isset($sizes[$size]))) {
             http_response_code(409);exit('Size options changed. Return to Inventory.');
         }
-        $recipeUrl='recipe.php?item_id='.$itemId.($size!==''?'&size='.$size:'');
+        $recipeUrl='recipe.php?item_id='.$itemId.($size!==''?'&size='.$size:'').($modal?'&modal=1':'');
         if ($size!=='') {
             $item['name'].=' ('.$size.')';
             $item['price']=$sizes[$size];
@@ -50,6 +51,7 @@ try {
                     if($coffee)snc_coffee_recipe_save($pdo,$user,$itemId,$_POST['revision']??null,$_POST['ingredient_id']??[],$_POST['quantity']??[],$size);
                     else snc_recipe_save($pdo,$user,$itemId,$_POST['revision']??null,$_POST['ingredient_id']??[],$_POST['quantity']??[],$_POST['stock_tracking']??null,$size);
                     snc_set_flash('success',empty($_POST['ingredient_id'])?'Recipe cleared.':'Recipe saved for one menu item.','Recipe Updated');
+                    if($modal){header('Location: '.$recipeUrl.'&saved=1',true,303);exit;}
                     header('Location: '.($coffee?'inventory.php?view=coffee&coffee_id='.$itemId.'&setup=stock#coffee-'.$itemId:$recipeUrl),true,303);exit;
                 } catch (InvalidArgumentException $e) { http_response_code(422);$error=$e->getMessage(); }
                 catch (RuntimeException $e) {
@@ -88,6 +90,12 @@ function snc_recipe_row(array $line,array $ingredients,array $ingredientMap,bool
     <?php
 }
 ?>
+<?php if($modal): ?>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Edit Recipe</title>
+<link rel="stylesheet" href="../assets/css/snc-tokens.css?v=1.0"><link rel="stylesheet" href="../assets/css/snc-menu.css?v=2.9"><link rel="stylesheet" href="../assets/css/snc-recipe.css?v=1.6">
+<script src="../assets/js/snc-recipe.js?v=1.5" defer></script><script src="../assets/js/snc-recipe-frame.js?v=1.0" defer></script></head>
+<body class="snc-recipe-embedded snc-recipe-workspace snc-coffee-recipe"<?= ($_GET['saved']??'')==='1'?' data-recipe-saved':'' ?>><?php if($coffee&&!$fatal): require __DIR__.'/../includes/coffee-recipe-editor.php';else: ?><p role="alert"><?= snc_recipe_escape($error) ?></p><?php endif; ?></body></html>
+<?php exit;endif; ?>
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manage Recipe | SNC 2018 Café &amp; Resto</title>
@@ -100,7 +108,7 @@ function snc_recipe_row(array $line,array $ingredients,array $ingredientMap,bool
   <link rel="stylesheet" href="../assets/css/snc-notifications.css?v=1.0">
   <script src="../assets/js/snc-notifications.js?v=1.0" defer></script>
   <script src="../assets/js/snc-navigation.js?v=1.0" defer></script>
-  <script src="../assets/js/snc-recipe.js?v=1.4" defer></script>
+  <script src="../assets/js/snc-recipe.js?v=1.5" defer></script>
 </head><body<?= $flash?' data-snc-flash="'.snc_recipe_escape(json_encode($flash)).'"':'' ?>>
 <div class="snc-shell" id="snc-shell">
 <?php $adminPage='inventory'; require __DIR__.'/../includes/admin-shell.php'; ?>

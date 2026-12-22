@@ -29,7 +29,7 @@
       select.setCustomValidity(select.value && ids.filter(id => id === select.value).length > 1 ? 'This ingredient is already in the recipe. Combine its quantities into one row.' : '');
     });
     add.disabled = rows.length >= 100 || (!coffee && !document.getElementById('snc-recipe-row-template').content.querySelector('option[data-unit]'));
-    save.textContent = coffee?'Continue to Stock':(rows.length || form.elements.stock_tracking.value === 'recipe' ? 'Save Recipe' : 'Save Empty Recipe');
+    save.textContent = coffee?(form.dataset.recipeEditing==='true'?'Save Recipe':'Continue to Stock'):(rows.length || form.elements.stock_tracking.value === 'recipe' ? 'Save Recipe' : 'Save Empty Recipe');
     if(coffee)save.disabled=Boolean(form.dataset.saving)||!rows.length;
   }
   add.addEventListener('click', () => {

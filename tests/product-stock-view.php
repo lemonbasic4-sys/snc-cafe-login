@@ -17,6 +17,6 @@ if(str_contains($html,'From ingredients')||str_contains($html,'Coffee supplies')
 foreach(['>Out of stock<','>Ready to sell<','Selling enabled','Selling disabled','Selling &amp; availability'] as $label)if(str_contains($html,$label))throw new LogicException('Extra availability label remains: '.$label);
 foreach(['snc-stock-shared-amount','1,000 g','View sizes','10 servings','100 g per serving','150 g per serving','200 g per serving','All sizes use the same stock. These estimates are not added together.'] as $label)if(!str_contains($html,$label))throw new LogicException('Missing shared-stock display: '.$label);
 if(str_contains($html,'Managed together'))throw new LogicException('Repeated shared-stock action hint remains.');
-foreach(['Manage recipe','Use shared stock by weight'] as $label)if(str_contains($html,$label))throw new LogicException('Removed regular-item action remains: '.$label);
+foreach(['Manage recipe','Use shared stock by weight','Set Up Shared Stock'] as $label)if(str_contains($html,$label))throw new LogicException('Removed regular-item action remains: '.$label);
 if(!str_contains($html,'>History</a>')||str_contains($html,'popovertarget='))throw new LogicException('History must be directly accessible without a menu.');
 echo "PASS: coffee cup capacity, manual selling controls and actual readiness render separately.\n";

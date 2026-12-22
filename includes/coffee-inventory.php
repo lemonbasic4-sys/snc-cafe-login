@@ -55,12 +55,13 @@ function snc_coffee_refill(PDO $p,array $user,array $data): string {
 function snc_coffee_stock_count(PDO $p,array $user,array $data): string {
     $id=filter_var($data['item_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$key=$data['request_key']??'';$input=$data['actual']??null;$expected=$data['expected']??null;
     if(!$id||!is_string($key)||!preg_match('/^[a-f0-9]{32}$/D',$key)||!is_array($input)||!is_array($expected)||count($input)>100)throw new InvalidArgumentException('Reopen Stock Count and enter valid balances.');
-    $reasonInput=$data['reason']??null;
+    $reasonInput=$data['reason']??'';
     if(array_key_exists('reason_choice',$data)){
-        if(!in_array($data['reason_choice'],['Used up','Spillage','Stock count','Other'],true))throw new InvalidArgumentException('Choose a stock change reason.');
-        if($data['reason_choice']!=='Other')$reasonInput=$data['reason_choice'];
+        if(!in_array($data['reason_choice'],['','Used up','Spillage','Stock count','Other'],true))throw new InvalidArgumentException('Choose a valid stock change reason.');
+        if($data['reason_choice']!==''&&$data['reason_choice']!=='Other')$reasonInput=$data['reason_choice'];
     }
-    $reason=snc_inventory_text($reasonInput,220,'a stock count reason');if(mb_strlen($reason)<3)throw new InvalidArgumentException('Enter a stock count reason of at least three characters.');
+    if(!is_string($reasonInput))throw new InvalidArgumentException('Enter a valid stock count reason.');
+    $reason=trim($reasonInput)===''?'':snc_inventory_text($reasonInput,220,'a stock count reason');
     $counts=[];foreach($input as $ingredient=>$actual){$ingredient=filter_var($ingredient,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$ingredient)throw new InvalidArgumentException('Choose valid coffee ingredients.');if($actual==='')continue;$counts[$ingredient]=['actual'=>snc_inventory_parse($actual),'expected'=>snc_inventory_parse($expected[$ingredient]??null)];}
     if(!$counts)throw new InvalidArgumentException('Enter an actual remaining quantity for at least one ingredient, including zero if empty.');ksort($counts);
     $hash=hash('sha256',json_encode([$id,$counts,$reason],JSON_THROW_ON_ERROR));$owns=!$p->inTransaction();if($owns)$p->beginTransaction();
@@ -71,7 +72,7 @@ function snc_coffee_stock_count(PDO $p,array $user,array $data): string {
             if($before!==$count['expected'])throw new RuntimeException('Stock changed after this form loaded. Reload Stock Count and check the physical balance again. No count was saved.',409);
             if($stock['base_unit']==='pcs'&&$count['actual']%1000)throw new InvalidArgumentException('Pieces must be whole numbers.');
             $delta=$count['actual']-$before;
-            if($delta)snc_coffee_ledger($p,$actor,$stock,$delta>0?'correction_in':'correction_out',$delta,'Stock count: '.$reason,$hash);
+            if($delta)snc_coffee_ledger($p,$actor,$stock,$delta>0?'correction_in':'correction_out',$delta,$reason!==''?'Stock count: '.$reason:'Stock count',$hash);
             snc_audit_write($p,$actor,'inventory','counted','ingredient',$ingredient,$stock['name'],['stock'=>snc_inventory_decimal($before),'unit'=>$stock['base_unit']],['stock'=>snc_inventory_decimal($count['actual']),'unit'=>$stock['base_unit'],'quantity_delta'=>snc_inventory_decimal($delta),'reason'=>$reason]);
         }$p->prepare("UPDATE coffee_inventory_operations SET action='done:count' WHERE request_key=?")->execute([$key]);}
         if($owns)$p->commit();return $done?'This stock count was already recorded.':'Stock count saved. Coffee availability now reflects the counted quantities.';
@@ -125,7 +126,7 @@ function snc_coffee_mutate(PDO $p,array $user,array $data): string {
             }else{
                 $ingredient=filter_var($data['ingredient_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$ingredient)throw new InvalidArgumentException('Choose a coffee ingredient.');$stock=snc_coffee_private_balance($p,$id,$ingredient);
                 $quantity=snc_inventory_parse($data['quantity']??null);if($quantity<=0||($stock['base_unit']==='pcs'&&$quantity%1000))throw new InvalidArgumentException('Enter a positive amount; pieces must be whole numbers.');
-                $reason=snc_inventory_text($data['reason']??null,240,'a reason');$type=$data['movement_type']??'';if(!in_array($type,['waste','correction_out','correction_in'],true))throw new InvalidArgumentException('Choose waste or a stock correction.');
+                $note=$data['reason']??'';if(!is_string($note))throw new InvalidArgumentException('Enter a valid reason.');$reason=trim($note)===''?'':snc_inventory_text($note,240,'a reason');$type=$data['movement_type']??'';if(!in_array($type,['waste','correction_out','correction_in'],true))throw new InvalidArgumentException('Choose waste or a stock correction.');
                 snc_coffee_ledger($p,$actor,$stock,$type,$type==='correction_in'?$quantity:-$quantity,$reason,$hash);$message='Coffee stock adjustment recorded.';
             }
         }

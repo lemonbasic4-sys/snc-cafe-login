@@ -1,15 +1,40 @@
 .snc-coffee-workspace { display:block; }
+.snc-recipe-modal { position:relative; width:min(920px,calc(100% - 28px)); height:min(680px,calc(100dvh - 40px)); padding:0; border:1px solid #decbb8; border-radius:14px; background:#fffdfa; overflow:hidden; }
+.snc-recipe-modal::backdrop { background:#2f201799; }
+.snc-recipe-modal iframe { width:100%; height:100%; border:0; display:block; }
+.snc-recipe-modal__close { position:absolute; right:18px; top:18px; z-index:1; width:34px; min-height:34px; padding:0; font-size:22px; }
 .snc-shared-editor { max-width:900px; }
 .snc-shared-editor h2 { font-size:19px; margin:24px 0 8px; }
 .snc-shared-editor .snc-coffee-editor__head p { margin:6px 0 0; font-size:13px; color:#715947; }
 .snc-shared-summary { display:grid; gap:6px; padding:20px 0; font-size:13px; color:#715947; }
 .snc-shared-summary strong { font-size:30px; color:#402b1e; }
+.snc-shared-saved-portions { margin-top:24px; padding-top:4px; border-top:1px solid #e6d6c3; }
+.snc-shared-saved-portions p { font-size:14px; color:#715947; }
+.snc-shared-portion-dialog .snc-coffee-refill__body { padding-top:16px; padding-bottom:20px; }
+.snc-shared-portion-dialog .snc-shared-portions input { box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:11px 36px 11px 12px; border:1px solid #d4bfaa; border-radius:8px; background:#fffdfa; color:#402b1e; font:inherit; font-size:14px; font-weight:400; }
+.snc-shared-portion-dialog .snc-shared-portions input:focus-visible { outline:2px solid #c5a36e; outline-offset:2px; }
+.snc-shared-portion-dialog .snc-shared-portions label { min-width:0; }
+.snc-shared-portion-dialog .snc-shared-portions { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+.snc-shared-portion-dialog .snc-shared-portions--single { max-width:none; }
 .snc-shared-changes { display:flex; flex-wrap:wrap; gap:12px; }
 .snc-shared-changes details { flex:1 1 240px; }
 .snc-shared-changes summary { cursor:pointer; padding:10px 14px; border:1px solid #dfcbb7; border-radius:8px; font-weight:600; font-size:13px; }
 .snc-shared-portions { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:16px; }
 .snc-shared-portions label,.snc-shared-start { display:grid; gap:8px; font-size:13px; font-weight:600; }
+.snc-shared-portions label { align-content:start; }
+.snc-shared-portions [data-shared-preview] { min-height:18px; }
+.snc-shared-portions [data-shared-preview][hidden] { display:block!important; visibility:hidden; }
+.snc-shared-unit-field input[type="number"] { appearance:textfield; -moz-appearance:textfield; }
+.snc-shared-unit-field input::-webkit-inner-spin-button,.snc-shared-unit-field input::-webkit-outer-spin-button { appearance:none; -webkit-appearance:none; margin:0; }
 .snc-shared-start { max-width:320px; }
+.snc-shared-portions--single { max-width:320px; }
+.snc-shared-field-hint { font-size:12px; font-weight:400; color:#715947; }
+.snc-shared-review { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; padding:20px 0; }
+.snc-shared-review > div { display:grid; gap:8px; padding:16px; border:1px solid #e6d6c3; border-radius:9px; }
+.snc-shared-review span { font-size:13px; color:#715947; }
+.snc-shared-review strong { font-size:24px; font-variant-numeric:tabular-nums; }
+.snc-shared-review-actions { display:flex; justify-content:flex-end; gap:8px; padding-top:18px; margin-top:18px; border-top:1px solid #e6d6c3; }
+.snc-shared-sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .snc-shared-intro { margin:20px 0; }
 .snc-shared-unit-field { position:relative; display:block!important; }
 .snc-shared-unit-field input { padding-right:36px; }
@@ -19,14 +44,15 @@
 .snc-shared-editor input { width:100%; padding:11px; border:1px solid #d4bfaa; border-radius:8px; background:#fffdfa; color:#402b1e; font:inherit; }
 .snc-shared-portions small { color:#715947; font-weight:400; }
 .snc-coffee-card .snc-shared-list-table { min-width:560px; }
+.snc-coffee-card .snc-shared-list-table th:first-child { width:40%; }
+.snc-coffee-card .snc-shared-list-table :is(th,td):nth-child(2),.snc-coffee-card .snc-shared-list-table :is(th,td):nth-child(3) { width:30%; text-align:right; padding-right:24px; font-variant-numeric:tabular-nums; }
+.snc-coffee-card__title .snc-stock-availability { display:inline-flex; align-items:center; gap:8px; }
+.snc-coffee-card__title [role="alert"] { color:#963029; font-size:12px; }
 .snc-shared-list-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-top:14px; font-size:12px; color:#715947; }
 .snc-shared-list-footer a { color:#704726; text-underline-offset:3px; }
+.snc-shared-highlight { outline:2px solid #c5a36e; outline-offset:3px; scroll-margin-top:90px; }
 .snc-coffee-workspace > nav:first-child { margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid #e6d6c3; }
 .snc-coffee-add-button { border-radius:8px; background:#f5e8d5; margin-left:auto; }
-.snc-coffee-add-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:12px; }
-.snc-coffee-add-options > div { padding:16px; border:1px solid #e6d6c3; border-radius:10px; }
-.snc-coffee-add-options strong { font-size:15px; }
-.snc-coffee-add-options p { color:#715947; font-size:13px; margin:6px 0 12px; }
 .snc-coffee-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
 .snc-coffee-search { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin:0 0 18px; }
 .snc-coffee-search > label:first-of-type { flex:1 1 240px; }
@@ -66,10 +92,10 @@
 .snc-coffee-card td { border-top:1px solid #ecddcf; font-size:14px; }
 .snc-coffee-card td:nth-child(2) { font-weight:600; }
 .snc-coffee-card .snc-coffee-ingredients { min-width:680px; }
-.snc-coffee-card .snc-coffee-ingredients th:nth-child(2) { width:18%; }
-.snc-coffee-card .snc-coffee-ingredients th:nth-child(3) { width:16%; }
 .snc-coffee-card .snc-coffee-ingredients :is(th,td):nth-child(2),.snc-coffee-card .snc-coffee-ingredients :is(th,td):nth-child(3) { text-align:right; padding-right:24px; font-variant-numeric:tabular-nums; }
-.snc-coffee-card .snc-coffee-ingredients :is(th,td):nth-child(4) { padding-left:32px; }
+.snc-coffee-card .snc-coffee-ingredients th:first-child { width:32%; }
+.snc-coffee-card .snc-coffee-ingredients th:nth-child(2),.snc-coffee-card .snc-coffee-ingredients th:nth-child(3) { width:18%; }
+.snc-coffee-card .snc-coffee-ingredients :is(th,td):last-child { width:32%; }
 .snc-coffee-card .snc-table-wrap { overflow-x:auto; }
 .snc-coffee-ingredient-status { display:inline-block; padding:4px 8px; border-radius:20px; font-size:12px; font-weight:600; white-space:nowrap; }
 .snc-coffee-ingredient-status.is-healthy { background:#e3f0e7; color:#245d39; }
@@ -88,6 +114,9 @@
 .snc-coffee-footer svg { width:14px; height:14px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .snc-coffee-footer :is(a,button):focus-visible { outline:2px solid #c5a36e; outline-offset:4px; border-radius:3px; }
 .snc-coffee-tool .snc-coffee-refill__body { display:grid; gap:14px; padding:18px 22px; }
+.snc-coffee-tool [data-shared-zero],.snc-coffee-tool [data-piece-zero] { justify-self:start; min-height:32px; padding:6px 11px; border:1px solid #deccba; border-radius:7px; background:transparent; font-size:12px; box-shadow:none; }
+.snc-coffee-tool [data-shared-adjust] .snc-coffee-hint { margin:0; }
+.snc-coffee-tool [data-shared-adjust] .snc-coffee-stock-preview { margin:0; }
 .snc-coffee-tool label { display:grid; gap:7px; font-size:13px; font-weight:600; }
 .snc-coffee-tool :is(input,select) { width:100%; min-width:0; padding:11px; border:1px solid #cdb8a3; border-radius:8px; background:#fffdfa; color:#402b1e; font:inherit; }
 .snc-coffee-refill { width:min(560px,calc(100% - 24px)); max-height:calc(100dvh - 32px); padding:0; border:1px solid #decbb8; border-radius:14px; background:#fffdfa; color:#402b1e; box-shadow:0 20px 60px #2f201744; font-size:14px; }
@@ -104,6 +133,15 @@
 .snc-coffee-refill__row [data-refill-preview] { color:#276344; font-weight:600; }
 .snc-coffee-refill__labels { display:flex; justify-content:space-between; gap:12px; padding-top:14px; color:#715947; font-size:11px; font-weight:650; }
 .snc-coffee-selling-form { margin:0; }
+.snc-coffee-toggle { display:inline-flex; align-items:center; gap:9px; border:0; padding:4px 0; background:transparent; color:#402b1e; font:inherit; font-size:13px; cursor:pointer; }
+.snc-coffee-toggle > span { width:36px; height:21px; border-radius:20px; background:#b5aaa0; position:relative; flex-shrink:0; }
+.snc-coffee-toggle > span::after { content:''; position:absolute; width:17px; height:17px; left:2px; top:2px; border-radius:50%; background:white; }
+.snc-coffee-toggle[aria-checked="true"] > span { background:#537e42; }
+.snc-coffee-toggle[aria-checked="true"] > span::after { left:17px; }
+.snc-coffee-toggle:focus-visible { outline:2px solid #c5a36e; outline-offset:4px; }
+.snc-coffee-footer__note { margin-right:auto; font-size:12px; color:#715947; }
+.snc-coffee-tool-link { border:0; background:transparent; padding:0; color:#704726; font:inherit; text-decoration:underline; cursor:pointer; }
+.snc-coffee-tool-link svg { display:none; }
 .snc-coffee-card .snc-coffee-update-stock { min-height:34px; padding:7px 11px; border-radius:7px; font-size:12px; box-shadow:none; }
 .snc-coffee-card table th:last-child,.snc-coffee-card table td:last-child { width:145px; text-align:right; }
 .snc-coffee-update .snc-coffee-refill__body { padding-top:14px; }
@@ -122,6 +160,7 @@
 .snc-coffee-stock-preview { display:grid; gap:7px; padding:14px; border-radius:9px; margin:18px 0 12px; background:#f5eee6; }
 .snc-coffee-stock-preview > span { font-size:12px; color:#715947; }
 .snc-coffee-stock-preview strong { font-size:20px; font-variant-numeric:tabular-nums; }
+.snc-coffee-stock-preview .snc-coffee-count-balances { white-space:pre-line; font-size:16px; line-height:1.7; }
 .snc-coffee-stock-preview p { margin:0; font-size:13px; line-height:1.5; }
 .snc-coffee-stock-preview[data-state="out"] { background:#faedeb; }
 .snc-coffee-stock-preview[data-state="out"] p { color:#963029; font-weight:600; }
@@ -132,10 +171,18 @@
 .snc-coffee-refill footer { display:flex; flex-shrink:0; gap:10px; padding:14px 22px; border-top:1px solid #ecddcf; background:#faf5ed; }
 .snc-coffee-refill footer button { flex:1; min-height:40px; border-radius:8px; box-shadow:none; }
 .snc-coffee-refill footer button[type="submit"] { flex:1.5; }
-.snc-coffee-add { width:min(660px,calc(100% - 24px)); }
+.snc-coffee-add { width:min(540px,calc(100% - 24px)); }
 .snc-coffee-add header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .snc-coffee-add header > button { padding:0; width:34px; min-height:34px; font-size:22px; box-shadow:none; }
-.snc-coffee-add .snc-coffee-refill__body { padding:4px 22px 20px; }
+.snc-coffee-add .snc-coffee-refill__body { padding:20px 22px 4px; }
+.snc-coffee-add__choices { display:grid; gap:12px; padding-bottom:16px; }
+.snc-coffee-add__choice { display:flex; align-items:center; gap:14px; width:100%; padding:18px; border:1px solid #dfcbb7; border-radius:9px; background:#fffdfa; color:#402b1e; text-align:left; font:inherit; text-decoration:none; cursor:pointer; }
+.snc-coffee-add__choice:hover { border-color:#ac8965; background:#faf5ed; }
+.snc-coffee-add__choice:focus-visible { outline:2px solid #c5a36e; outline-offset:3px; }
+.snc-coffee-add__choice > span:first-child { font-size:24px; }
+.snc-coffee-add__choice > span:last-child { margin-left:auto; font-size:24px; }
+.snc-coffee-add__choice strong { display:block; font-size:15px; }
+.snc-coffee-add__choice small { display:block; margin-top:5px; font-size:13px; color:#715947; line-height:1.4; }
 .snc-coffee-add__select { display:grid; gap:8px; font-size:13px; font-weight:600; }
 .snc-coffee-add__select select { width:100%; min-width:0; padding:11px; border:1px solid #cdb8a3; border-radius:8px; background:#fffdfa; color:#402b1e; font:inherit; }
 .snc-coffee-workspace [hidden] { display:none!important; }

@@ -31,9 +31,9 @@ function snc_inventory_qty(mixed $value): string
 function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
 {
     $action = $data['action'] ?? '';
-    if (!in_array($action, ['save_ingredient', 'movement'], true)) throw new InvalidArgumentException('Choose a valid inventory action.');
+    if (!in_array($action, ['save_ingredient', 'movement', 'piece_count'], true)) throw new InvalidArgumentException('Choose a valid inventory action.');
     $id = filter_var($data['id'] ?? '0', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-    if ($id === false || ($action === 'movement' && !$id)) throw new InvalidArgumentException('Choose a valid ingredient.');
+    if ($id === false || (in_array($action,['movement','piece_count'],true) && !$id)) throw new InvalidArgumentException('Choose a valid ingredient.');
     $requestKey = $data['request_key'] ?? '';
     if (!is_string($requestKey) || !preg_match('/^[a-f0-9]{32}$/D', $requestKey)) throw new InvalidArgumentException('Refresh and reopen the form before saving.');
     // Stable across retries; include every submitted field except the request key.
@@ -51,7 +51,7 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
             $product=$link->fetch();
             if ($product && $product['product_id']!==null) {
                 $shared=$pdo->prepare('SELECT 1 FROM shared_stock_products WHERE menu_item_id=?');$shared->execute([$product['product_id']]);if($shared->fetchColumn())throw new InvalidArgumentException('Manage this product’s shared stock in Inventory. Its old piece counts are retained as history.');
-                if ($action!=='movement') throw new InvalidArgumentException('Update product details in Menu Management.');
+                if (!in_array($action,['movement','piece_count'],true)) throw new InvalidArgumentException('Update product details in Menu Management.');
                 $check=$pdo->prepare('SELECT medium_price FROM menu_items WHERE id=? AND archived_at IS NULL FOR UPDATE');
                 $check->execute([$product['product_id']]);
                 $menu=$check->fetch();
@@ -98,6 +98,20 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
         } else {
             if (!(int) $ingredient['is_active']) throw new RuntimeException('Activate this ingredient before recording a movement.', 409);
             $name = $ingredient['name']; $unit = $ingredient['base_unit'];
+            if($action==='piece_count'){
+                if($unit!=='pcs'||empty($ingredient['product_id']))throw new InvalidArgumentException('Choose a per-piece product.');
+                $recipeCheck=$pdo->prepare("SELECT stock_tracking FROM menu_recipes WHERE menu_item_id=? AND serving_size IN (?, '') ORDER BY serving_size DESC LIMIT 1");
+                $recipeCheck->execute([$ingredient['product_id'],$ingredient['product_size']]);
+                if($recipeCheck->fetchColumn()==='recipe')throw new InvalidArgumentException('Manage recipe stock through its ingredients.');
+                $before=snc_inventory_parse($ingredient['current_stock']);
+                if(snc_inventory_parse($data['expected_stock']??null)!==$before)throw new RuntimeException('Stock changed. Refresh and count the remaining pieces again.',409);
+                $after=snc_inventory_parse($data['quantity']??null);
+                if($after%1000)throw new InvalidArgumentException('Pieces must use whole numbers.');
+                $amount=$after-$before;$type=$amount<0?'correction_out':'correction_in';
+                $note=$data['reason']??'';
+                if(!is_string($note))throw new InvalidArgumentException('Enter a valid stock count reason.');
+                $reason=trim($note)!==''?snc_inventory_text($note,240,'a stock count reason'):'Stock count';
+            }else{
             $type = $data['movement_type'] ?? '';
             if (!in_array($type, SNC_MANUAL_MOVEMENTS, true)) throw new InvalidArgumentException('Choose a movement type.');
             $entryUnit = $data['entry_unit'] ?? '';
@@ -116,6 +130,7 @@ function snc_inventory_mutate(PDO $pdo, array $user, array $data): array
             $after = $before + $amount;
             if ($after < 0) throw new RuntimeException('Not enough stock. Refresh to check the current balance, then try again.', 409);
             if ($after > 9999999999) throw new InvalidArgumentException('The resulting stock exceeds 9,999,999.999 base units.');
+            }
             $stmt = $pdo->prepare('UPDATE inventory_ingredients SET current_stock = ? WHERE id = ?');
             $stmt->execute([snc_inventory_decimal($after), $id]);
             $message = 'Stock movement recorded.';

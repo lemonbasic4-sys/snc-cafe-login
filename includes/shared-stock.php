@@ -44,7 +44,9 @@ function snc_shared_stock_save(PDO $p,array $user,array $data): void {
             if($action!=='add'&&(string)$stock['current_stock']!==($data['expected_stock']??null))throw new RuntimeException('Stock changed after this form opened. Reload and count again.',409);
             if($action==='add'&&$amount===0)throw new InvalidArgumentException('Enter an amount above zero.');
             $after=$action==='add'?$before+$amount:$amount;if($after>9999999999)throw new InvalidArgumentException('Stock exceeds the supported limit.');
-            $reason=$action==='setup'?'Measured starting stock for shared-weight tracking':snc_inventory_text($data['reason']??null,220,'a stock change reason');
+            $note=$data['reason']??'';
+            if($action!=='setup'&&!is_string($note))throw new InvalidArgumentException('Enter a valid stock change reason.');
+            $reason=$action==='setup'?'Measured starting stock for shared-weight tracking':(trim($note)===''?'':snc_inventory_text($note,220,'a stock change reason'));
             $delta=$after-$before;$type=$action==='setup'?'opening':($action==='add'?'delivery':($delta<0?'correction_out':'correction_in'));
             $p->prepare('UPDATE inventory_ingredients SET current_stock=? WHERE id=?')->execute([snc_inventory_decimal($after),$stock['id']]);
             if($delta!==0||$action==='setup')$p->prepare('INSERT INTO inventory_movements(ingredient_id,ingredient_name,base_unit,movement_type,quantity_delta,balance_before,balance_after,reason,actor_id,actor_name,request_key,request_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')->execute([$stock['id'],$stock['name'],'g',$type,snc_inventory_decimal($delta),snc_inventory_decimal($before),snc_inventory_decimal($after),$reason,$user['id'],$user['full_name'],bin2hex(random_bytes(16)),$hash]);

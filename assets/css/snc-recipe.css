@@ -79,3 +79,6 @@
  .snc-coffee-editor__toolbar { align-items:start; }
  .snc-coffee-editor__footer .snc-menu-actions { width:100%; justify-content:flex-end; }
 }
+body.snc-recipe-embedded { margin:0; background:#fffdfa; color:#402b1e; }
+.snc-recipe-embedded .snc-coffee-editor { margin:0; max-width:none; padding:22px; border:0; border-radius:0; box-shadow:none; }
+.snc-recipe-embedded .snc-coffee-editor__head { padding-right:44px; }

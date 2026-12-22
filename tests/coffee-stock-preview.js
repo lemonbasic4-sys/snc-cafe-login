@@ -7,7 +7,7 @@ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../asset
 assert(preview.hidden);actual.value='0';actual.events.input();assert.equal(preview.dataset.state,'out');assert.equal(status.textContent,'Americano will be out of stock.');assert.equal(balance.textContent,'900 g → 0 g');
 actual.value='1000';actual.events.input();assert.equal(status.textContent,'Americano will have 10 cups remaining.');
 actual.value='10000';actual.events.input();assert.equal(status.textContent,'Americano will have 19 cups remaining.','Other ingredients limit the preview');
-reason.value='Other';reason.events.change();assert.equal(details.hidden,false);assert.equal(form.elements.reason.required,true);
+reason.value='Other';reason.events.change();assert.equal(details.hidden,false);assert.equal(form.elements.reason.required,false);
 reason.value='Spillage';reason.events.change();assert.equal(details.hidden,true);assert.equal(form.elements.reason.required,false);
 form.dataset.sellingEnabled='0';actual.events.input();assert.equal(preview.dataset.state,'paused');assert.match(status.textContent,/selling is paused/);
 actual.value='';actual.events.input();assert(preview.hidden);actual.value='-1';actual.events.input();assert(preview.hidden);

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const element=()=>({value:'',dataset:{},events:{},textContent:'',addEventListener(name,fn){this.events[name]=fn;},focus(){this.focused=true;}});
+const fields=Object.fromEntries(['quantity','action','id','request_key','expected_stock','reason'].map(name=>[name,element()]));
+const ui=Object.fromEntries(['data-piece-preview-status','data-piece-preview','data-piece-zero','data-piece-result','data-form-message','data-piece-submit','data-piece-question','data-piece-subtitle'].map(name=>[`[${name}]`,element()]));
+const title=element(),form={elements:fields,dataset:{},reset(){fields.quantity.value='';},querySelector:s=>ui[s]};
+const dialog={querySelector:()=>form,events:{},showModal(){this.open=true;},addEventListener(name,fn){this.events[name]=fn;}};
+const buttons=['add','count'].map(action=>Object.assign(element(),{dataset:{pieceAction:action,pieceStock:JSON.stringify({id:5,name:'Fries (Small)',current_stock:'3.000'})}}));
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/js/snc-piece-stock.js'),'utf8'),{document:{getElementById:id=>id==='snc-piece-stock-dialog'?dialog:title,querySelectorAll:()=>buttons},crypto:require('node:crypto').webcrypto,Uint8Array});
+buttons[0].events.click();assert.equal(title.textContent,'Add Stock');assert.equal(fields.action.value,'movement');assert(ui['[data-piece-preview]'].hidden);
+fields.quantity.value='5';fields.quantity.events.input();assert.equal(ui['[data-piece-result]'].textContent,'3 pcs → 8 pcs');assert.match(fields.request_key.value,/^[a-f0-9]{32}$/);
+buttons[1].events.click();assert.equal(title.textContent,'Update Stock');assert.equal(fields.action.value,'piece_count');assert.equal(fields.expected_stock.value,'3.000');
+ui['[data-piece-zero]'].events.click();assert.equal(fields.quantity.value,'0');assert.equal(ui['[data-piece-preview]'].dataset.state,'out');assert.match(ui['[data-piece-preview-status]'].textContent,/Fries \(Small\) will be out of stock/);assert.equal(ui['[data-piece-result]'].textContent,'3 pcs → 0 pcs');
+fields.quantity.value='1.5';fields.quantity.events.input();assert(ui['[data-piece-preview]'].hidden);
+form.dataset.saving='true';let blocked=false;dialog.events.cancel({preventDefault(){blocked=true;}});assert(blocked);
+console.log('PASS: per-piece add/count modes, previews, whole pieces, zero shortcut and busy dismissal.');

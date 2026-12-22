@@ -14,9 +14,17 @@ assert.equal(wasteUnit.textContent,'(g)');assert.equal(wasteQuantity.step,'0.001
 empty.events.click();assert.equal(actual.value,'0');assert.equal(countForm.elements.reason.value,'Physical stock depleted');
 countForm.elements.reason.value='Closing count';empty.events.click();assert.equal(countForm.elements.reason.value,'Closing count');
 countForm.dataset.saving='true';actual.value='9';empty.events.click();assert.equal(actual.value,'9');
-assert(preview.hidden);refill.value='100';refill.events.input();assert.equal(preview.textContent,`900 g + 100 g → ${(1000).toLocaleString()} g`);refill.value='';refill.events.input();assert(preview.hidden);
+assert(preview.hidden);refill.value='100';refill.events.input();assert.equal(preview.textContent,`After adding: ${(1000).toLocaleString()} g`);refill.value='';refill.events.input();assert(preview.hidden);
 open.events.click();assert(dialog.open);cancel.events.click();assert(!dialog.open);
 open.events.click();form.events.submit({preventDefault(){throw Error('first submit blocked');}});assert(submit.disabled);assert.equal(submit.textContent,'Saving…');
 let prevented=false;form.events.submit({preventDefault(){prevented=true;}});assert(prevented);
 cancel.events.click();assert(dialog.open);prevented=false;dialog.events.cancel({preventDefault(){prevented=true;}});assert(prevented);
 console.log('PASS: refill dialog opens/cancels, duplicate submits and busy dismissal are blocked, with independent coffee forms.');
+const capacityInputs=[{value:'100',dataset:{refillIngredient:'1',refillUnit:'g'},addEventListener(type,fn){this.update=fn;}},{value:'',dataset:{refillIngredient:'2',refillUnit:'ml'},addEventListener(type,fn){this.update=fn;}}],capacityPreview={};
+const capacityForm={dataset:{sellingEnabled:'1',refillRecipe:JSON.stringify([{id:1,stock:'0',per:'10',active:true},{id:2,stock:'20',per:'10',active:true}])},querySelectorAll:()=>capacityInputs,querySelector:()=>capacityPreview};
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/js/snc-coffee-inventory.js'),'utf8'),{document:{querySelectorAll:s=>s==='[data-refill-capacity]'?[capacityForm]:[]},window:{addEventListener(){}}});
+assert.equal(capacityPreview.textContent,'Enough for 2 cups after saving.');
+capacityInputs[1].value='80';capacityInputs[1].update();assert.equal(capacityPreview.textContent,'Enough for 10 cups after saving.');
+capacityForm.dataset.sellingEnabled='0';capacityInputs[1].update();assert.match(capacityPreview.textContent,/Selling remains paused/);
+capacityInputs[0].value='-2';capacityInputs[0].update();assert.equal(capacityPreview.hidden,true);
+console.log('PASS: refill capacity includes unchanged ingredients, limiting balances, paused selling and invalid amounts.');

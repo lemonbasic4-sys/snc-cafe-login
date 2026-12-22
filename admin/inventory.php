@@ -9,6 +9,7 @@ $user=snc_require_auth(['admin']); $csrfToken=snc_csrf_token(); $flash=snc_pop_f
 if(($_GET['view']??'')==='coffee'){require __DIR__.'/../includes/coffee-inventory-page.php';exit;}
 if(in_array($_GET['view']??'',['shared','ingredients'],true)){require __DIR__.'/../includes/shared-stock-page.php';exit;}
 $products=($_GET['view']??'products')!=='ingredients';
+$pieceOnly=($_GET['view']??'')==='piece';
 $focusedItem=filter_input(INPUT_GET,'item_id',FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
 $search=is_string($_GET['search']??null)?mb_substr(trim($_GET['search']),0,120):'';
 $status=in_array($_GET['status']??'', ['active','all','healthy','low','out','inactive'],true)?$_GET['status']:'active';
@@ -17,9 +18,14 @@ $items=[];$stats=null;$error='';$total=0;$pages=1;$productPageSize=6;
 try {
     $pdo=snc_get_db();
     if ($products) {
+        $pieceCondition='';
+        if($pieceOnly){
+            $activeBalances=" FROM inventory_ingredients i LEFT JOIN menu_recipes r ON r.menu_item_id=i.product_id AND r.serving_size=i.product_size LEFT JOIN menu_recipes d ON d.menu_item_id=i.product_id AND d.serving_size='' WHERE i.product_id=m.id AND (i.product_size<>'')=(m.medium_price IS NOT NULL AND m.large_price IS NOT NULL)";
+            $pieceCondition=" AND NOT EXISTS(SELECT 1 FROM coffee_inventory_products c WHERE c.menu_item_id=m.id) AND NOT EXISTS(SELECT 1 FROM shared_stock_products s WHERE s.menu_item_id=m.id) AND EXISTS(SELECT 1".$activeBalances." AND i.base_unit='pcs' AND COALESCE(r.stock_tracking,d.stock_tracking,'manual')='manual') AND NOT EXISTS(SELECT 1".$activeBalances." AND (i.base_unit<>'pcs' OR COALESCE(r.stock_tracking,d.stock_tracking,'manual')<>'manual'))";
+        }
         $category=is_string($_GET['category']??null)?$_GET['category']:'';
-        $categories=$pdo->query("SELECT DISTINCT category FROM menu_items WHERE archived_at IS NULL AND category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
-        $where=" FROM menu_items m WHERE m.archived_at IS NULL AND LOCATE(?,m.name)>0";
+        $categories=$pdo->query("SELECT DISTINCT m.category FROM menu_items m WHERE m.archived_at IS NULL AND m.category<>''".$pieceCondition." ORDER BY m.category")->fetchAll(PDO::FETCH_COLUMN);
+        $where=" FROM menu_items m WHERE m.archived_at IS NULL AND LOCATE(?,m.name)>0".$pieceCondition;
         $params=[$search];
         if (isset($_GET['item_id'])) { $where.=' AND m.id=?'; $params[]=$focusedItem; }
         if ($category!=='') {
@@ -79,12 +85,14 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
   <section class="snc-card snc-stock-panel<?= $products?' snc-stock-workspace':'' ?>">
     <div class="snc-stock-tools">
   <nav class="snc-menu-actions" aria-label="Inventory views">
-    <a href="inventory.php" class="snc-menu-button<?= $products?' snc-menu-button--primary':'' ?>">All Products</a>
+    <a href="inventory.php" class="snc-menu-button<?= $products&&!$pieceOnly?' snc-menu-button--primary':'' ?>"<?= !$pieceOnly?' aria-current="page"':'' ?>>All Products</a>
+    <a href="inventory.php?view=piece" class="snc-menu-button<?= $pieceOnly?' snc-menu-button--primary':'' ?>"<?= $pieceOnly?' aria-current="page"':'' ?>>Per Piece</a>
     <a href="inventory.php?view=shared" class="snc-menu-button">Shared Stock</a>
     <a href="inventory.php?view=coffee" class="snc-menu-button">Coffee</a>
   </nav>
       <?php if ($products): ?>
         <form class="snc-stock-search" method="get" action="inventory.php">
+          <?php if($pieceOnly): ?><input type="hidden" name="view" value="piece"><?php endif; ?>
           <?php if (isset($_GET['item_id'])): ?><input type="hidden" name="item_id" value="<?= $focusedItem ?>"><?php endif; ?>
           <label>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
@@ -97,7 +105,7 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
             <?php endforeach; ?>
           </select>
           <button class="snc-menu-button" type="submit">Search</button>
-          <?php if ($search!=='' || $category!=='' || isset($_GET['item_id'])): ?><a class="snc-menu-button" href="inventory.php">Reset</a><?php endif; ?>
+          <?php if ($search!=='' || $category!=='' || isset($_GET['item_id'])): ?><a class="snc-menu-button" href="inventory.php<?= $pieceOnly?'?view=piece':'' ?>">Reset</a><?php endif; ?>
         </form>
       <?php endif; ?>
     </div>
@@ -141,4 +149,5 @@ snc_inventory_page_start($user,$csrfToken,'Inventory',$flash);
       <div class="snc-menu-actions"><button class="snc-menu-button" type="button" data-inventory-close>Cancel</button><button class="snc-menu-button snc-menu-button--primary" type="submit">Save Adjustment</button></div>
     </form>
   </dialog>
+<?php require __DIR__.'/../includes/piece-stock-dialog.php'; ?>
 <?php snc_inventory_page_end(); ?>
